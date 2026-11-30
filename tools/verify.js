@@ -498,7 +498,7 @@ for(const k of Object.keys(T))await T[k]();
     check(`${dn}: tray · ⋯ opens the Box tab for exact numbers and repeats`, (await sheet()).tab === 'box' && await shown('#pvBoxPanel') && !(await shown('#pvTray')), await sheet());
     await tp.evaluate(() => { window.__pv.setSheet('peek'); window.__pv.sel = null; window.__pv.render(); window.__pv.sync(); }); await tp.waitForTimeout(400);
     const spot = await tp.evaluate(() => { const W = document.querySelector('#canvasWrap').getBoundingClientRect(), sb = document.querySelector('.sidebar').getBoundingClientRect().top, faces = [...document.querySelectorAll('#geometry .pv-face')].map(f => f.getBoundingClientRect()), bot = Math.min(W.bottom, sb) - 30;
-      for (let y = bot; y > W.y + W.height * .55; y -= 12) for (let x = W.x + 30; x < W.right - 120; x += 12) if (!faces.some(r => x > r.left - 14 && x < r.right + 14 && y > r.top - 14 && y < r.bottom + 14)) return [x, y]; return null; });
+      for (let y = bot; y > W.y + W.height * .55; y -= 12) for (let x = W.x + 30; x < W.right - 120; x += 12) if (!faces.some(r => x > r.left - 14 && x < r.right + 14 && y > r.top - 14 && y < r.bottom + 14) && !document.elementFromPoint(x, y)?.closest('button,#pvPlan,.pv-boxbar')) return [x, y]; return null; });
     c0 = await n(); await tap(...spot); await tp.waitForTimeout(90); await tap(...spot); await tp.waitForTimeout(250);
     check(`${dn}: double-tap the floor adds a box there`, await n() === c0 + 1, spot);
     c0 = await n(); await tap(spot[0] + 4, spot[1] - 40); await tp.waitForTimeout(450); check(`${dn}: a single tap adds nothing`, await n() === c0);
@@ -1212,6 +1212,22 @@ for(const k of Object.keys(T))await T[k]();
     await scene('blank'); const hid = await rp.evaluate(() => window.__state.pv.boxes[0].id); await choose(hid); await rp.waitForTimeout(80);
     const geo = await rp.evaluate(id => { const P = window.__pv, h = document.querySelector('.pv-boxbar-hint').getBoundingClientRect(), pts = []; for (let x = h.left + 4; x < h.right; x += 12) for (const y of [h.top + 2, h.top + h.height / 2, h.bottom - 2]) pts.push((P.pickAt(x, y) || {}).id === id); return { over: pts.filter(Boolean).length, text: document.querySelector('.pv-boxbar-hint').textContent }; }, hid);
     check('The hint sits off the chosen shape and says only what a finger can do there (no “twist” on a vortex’s later copy)', !/twist/.test(vh) && /twist to turn/.test(geo.text) && geo.over === 0, { vh, geo });
+    // the second review: a thumb-anchored twist turns the shape; ◎ covers no shape; a wide low shape keeps its height handle; a third finger lifting doesn't end a pinch
+    await scene('blank'); const aid = await rp.evaluate(() => window.__state.pv.boxes[0].id); await rp.evaluate(id => { const S = window.__state, P = window.__pv; S.pv = { ...S.pv, boxes: S.pv.boxes.map(b => b.id === id ? { ...b, ry: 0 } : b) }; P.sel = { id, k: 0 }; P.render(); P.sync(); }, aid); await rp.waitForTimeout(60);
+    const ac = await centre(aid), anchor = [ac[0] - 40, ac[1]], ryA0 = (await boxOf(aid)).ry; await T('touchStart', [anchor, [anchor[0] + 100, anchor[1]]]);
+    for (let i = 1; i <= 10; i++) { const t = 45 * Math.PI / 180 * i / 10; await T('touchMove', [anchor, [anchor[0] + 100 * Math.cos(t), anchor[1] + 100 * Math.sin(t)]]); await rp.waitForTimeout(16); } await T('touchEnd', []); await rp.waitForTimeout(150);
+    const ryA1 = (await boxOf(aid)).ry;
+    check('A thumb planted on the shape and a finger sweeping 45° round it turns the shape (the commonest phone twist)', ryA1 !== ryA0, { ryA0, ryA1 });
+    const cover = []; for (const sc of ['platonic', 'blank', 'vortex']) { await scene(sc); cover.push(await rp.evaluate(sc => { const P = window.__pv, r = document.querySelector('#pvWalkRound').getBoundingClientRect(); let hit = 0; for (let x = r.left + 4; x < r.right; x += 8) for (let y = r.top + 4; y < r.bottom; y += 8) if (P.pickAt(x, y)) hit++; return { sc, hit, top: Math.round(r.top) }; }, sc)); }
+    check('◎ sits clear of the shapes in the Platonic, Blank and Vortex scenes', cover.every(c => c.hit === 0), cover);
+    await scene('blank'); const sid = await rp.evaluate(() => window.__state.pv.boxes[0].id); await rp.evaluate(id => { const S = window.__state, P = window.__pv; S.pv = { ...S.pv, boxes: S.pv.boxes.map(b => b.id === id ? { ...b, w: 48, h: 4, d: 48 } : b) }; P.sel = { id, k: 0 }; P.fit(true); P.render(); P.sync(); }, sid); await rp.waitForTimeout(80);
+    const slab = await rp.evaluate(() => ({ n: window.__pv.shownHandles, top: !!document.querySelector('#overlayLayer [data-pv="face:2"]') }));
+    check('A wide low slab keeps its handles on a phone, its height handle among them', slab.n >= 2 && slab.top, slab);
+    await scene('blank'); const zc = await rp.evaluate(() => { const r = document.querySelector('#geometry').getBoundingClientRect(); return [r.x + r.width / 2, r.y + 120]; }), zz0 = await rp.evaluate(() => window.__pv.viewS[0]); let zMid = 0;
+    await T('touchStart', [[zc[0] - 30, zc[1], 0], [zc[0] + 30, zc[1], 1]]);
+    for (let i = 1; i <= 12; i++) { const pts = [[zc[0] - 30 - i * 6, zc[1], 0], [zc[0] + 30 + i * 6, zc[1], 1]]; if (i === 5) { await T('touchStart', [...pts, [zc[0], zc[1] + 150, 2]]); await rp.waitForTimeout(16); await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [{ x: zc[0], y: zc[1] + 150, id: 2 }] }); zMid = await rp.evaluate(() => window.__pv.viewS[0]); } await T('touchMove', pts); await rp.waitForTimeout(16); }
+    await T('touchEnd', []); await rp.waitForTimeout(150); const zz1 = await rp.evaluate(() => window.__pv.viewS[0]);
+    check('A third finger brushing the screen mid-pinch doesn’t stop it: the picture keeps magnifying', zz1 > zMid * 1.2 && zMid > zz0, { zz0, zMid, zz1 });
     await rctx.close();
   }
   check('No script errors', errors.length === 0, errors);

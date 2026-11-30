@@ -1529,7 +1529,7 @@
       if(sel)list.filter(I=>I.b.id===sel.id).forEach(I=>outline(I,I.k===sel.k?'pv-sel':'pv-sel twin'));
       if(sel&&!harvesting&&!trayOn()){const G=gizmo();if(G){const at=w=>{const q=img(K,toCam(K,w));return q&&toSvg(q)};
         const tips=G.vc?G.faces.filter(F=>F.front).map(F=>at(F.tip)).filter(Boolean):[],hr=(coarse?29:12)*U,crowd=!(drag&&drag.type==='face')&&tips.some((a,i)=>tips.some((b,j)=>j>i&&Math.hypot(a[0]-b[0],a[1]-b[1])<1.5*hr));crowdSel=crowd?sel.id+':'+sel.k:crowdSel===sel.id+':'+sel.k?null:crowdSel;
-        const touchy=steady&&coarse,hull=touchy?hullOf((G.I.P||[]).map(at).filter(Boolean)):null,ext=k=>hull&&hull.length?(Math.max(...hull.map(q=>q[k]))-Math.min(...hull.map(q=>q[k])))/U:0,small=hull&&Math.min(ext(0),ext(1))<160;shownHandles=0;
+        const touchy=steady&&coarse,hull=touchy?hullOf((G.I.P||[]).map(at).filter(Boolean)):null,ext=k=>hull&&hull.length?(Math.max(...hull.map(q=>q[k]))-Math.min(...hull.map(q=>q[k])))/U:0,small=hull&&Math.max(ext(0),ext(1))<90;shownHandles=0;
         G.faces.forEach(F=>{if(!F.front||crowd)return;const a=at(F.c),t=at(F.tip);if(!a||!t)return;if(small&&nearHull(hull,t,8*U))return;shownHandles++;g.appendChild(svgEl('path',{d:`M${a[0]},${a[1]}L${t[0]},${t[1]}`,class:'pv-stalk'}));
           const h=svgEl('g',{'data-pv':'face:'+F.f,class:'pv-handle'}),hs=(coarse?14:10)*U;h.appendChild(svgEl('rect',{x:t[0]-hs/2,y:t[1]-hs/2,width:hs,height:hs}));h.appendChild(svgEl('circle',{cx:t[0],cy:t[1],r:(coarse?29:12)*U,class:'pv-handle-hit'}));g.appendChild(h);
           if(liveDim&&liveDim.f===F.f)g.appendChild(tag(t[0]+12,t[1]-10,liveDim.text,'start','vp-label pv-live'))});
@@ -1600,10 +1600,10 @@
     // two fingers may turn the chosen shape about the vertical when it stands upright and turning it turns only it
     function twistable(){if(!sel||!lastFrame)return null;const I=selInstance(lastFrame.list);if(!I)return null;const b=I.b,up=mv(I.R,[0,1,0]);if(Math.abs(up[1]-1)>1e-6||b.arr&&b.arr.type==='vortex'&&I.k>0)return null;return b}
     // a touch on the chosen shape's body slides it, even where a handle's (generous) hit circle overlaps the body; the handle's own square still stretches
-    function bodyFirst(p,f){if(lastPtr==='mouse'||!steady)return false;const G=gizmo();if(!G)return false;const K=camera(),q0=img(K,toCam(K,G.faces[f].tip)),t=q0&&toSvg(q0);if(!t||Math.hypot(t[0]-p[0],t[1]-p[1])<12*U)return false;return!!pick(p[0],p[1])}
-    // ◎ sits on the left edge, halfway down what the sheet leaves of the picture, and steps out of the way when there's no room
+    function bodyFirst(p,f){if(lastPtr==='mouse'||!steady)return false;const G=gizmo();if(!G)return false;const K=camera(),q0=img(K,toCam(K,G.faces[f].tip)),t=q0&&toSvg(q0);if(!t||Math.hypot(t[0]-p[0],t[1]-p[1])<14*U)return false;return!!pick(p[0],p[1])}
+    // ◎ sits at the bottom left of what the sheet leaves of the picture (the near floor, where shapes seldom stand), and steps out of the way when there's no room
     function placePuck(){try{const b=q('pvWalkRound');if(!b)return;const wr=els.wrap.getBoundingClientRect();let top0=wr.top+8,bot=wr.bottom-8;if(sheetMode()){const t=side.getBoundingClientRect().top;if(t<bot)bot=t-8}const room=bot-top0;
-      b.classList.toggle('pv-noroom',room<64);b.style.marginTop='0';b.style.top=Math.round(top0+Math.max(0,room/2-26)-wr.top)+'px'}catch{}}
+      b.classList.toggle('pv-noroom',room<64);b.style.marginTop='0';b.style.top=Math.round(Math.max(top0,bot-52)-wr.top)+'px'}catch{}}
     function startPuck(e,p){if(viewLock)return;closeShapeDrag();const K=camera(),F=focus(),E=K.E,r=Math.max(1,len(sub(E,F)));cancelAnimationFrame(glide);try{els.wrap.setPointerCapture(e.pointerId)}catch{}beginChange();interacting=true;
       drag={type:'orbit',p,F,r,az:Math.atan2(E[0]-F[0],E[2]-F[2])*R2D,el:Math.asin(clamp((E[1]-F[1])/r,-1,1))*R2D,moved:true,puck:e.pointerId,hold:e.pointerId,cx:e.clientX,cy:e.clientY,holdAt:[e.clientX,e.clientY]};q('pvWalkRound').classList.add('active');buzz(6)}
     // re-aim the walk-round from where the eye is now, steered by pointer id from (x, y)
@@ -1626,10 +1626,10 @@
         /* on the tap's own line of sight: at the light's height if that line reaches it, otherwise as far from you as the light was */
         if(L&&L.mode==='point'&&L.p){const d0=Math.max(12,len(sub(L.p,K.E))),level=planeHit(K,X,Y,[0,L.p[1],0],[0,1,0]),dl=level?len(sub(level,K.E)):0,ok=level&&dl<=4*d0+120&&dl>=d0/4;let q=ok?level:add(K.E,scl(rayDir(K,X,Y),d0));
           if(q[1]<0)q=planeHit(K,X,Y,[0,0,0],[0,1,0])||[q[0],0,q[2]];q=[q[0],Math.max(0,q[1]),q[2]];
-          setLight({...L,p:q.map(v=>Math.round(v*10)/10)});showToast(ok?'The light is there':`The light is there, ${fmtIn(Math.round(q[1]))} up`)}else sync();return}if(refMode()&&refLock){drag={type:'swipe',p,x:e.clientX,y:e.clientY};return}finishSettle();if(drag&&drag.hold!=null){steerPuck(drag,e.pointerId,e.clientX,e.clientY);try{els.wrap.setPointerCapture(e.pointerId)}catch{}return}   // ◎ held: another finger steers the walk-round
-      if(e.target.closest('#pvWalkRound')){startPuck(e,p);return}touches.set(e.pointerId,p);try{els.wrap.setPointerCapture(e.pointerId)}catch{}beginChange();
+          setLight({...L,p:q.map(v=>Math.round(v*10)/10)});showToast(ok?'The light is there':`The light is there, ${fmtIn(Math.round(q[1]))} up`)}else sync();return}if(refMode()&&refLock){drag={type:'swipe',p,x:e.clientX,y:e.clientY};return}finishSettle();if(drag&&drag.hold!=null){if(drag.puck===drag.hold){steerPuck(drag,e.pointerId,e.clientX,e.clientY);try{els.wrap.setPointerCapture(e.pointerId)}catch{}}return}   // ◎ held: another finger steers the walk-round
+      if(e.target.closest('#pvWalkRound')){startPuck(e,p);return}if(touches.size>=2&&!touches.has(e.pointerId))return;touches.set(e.pointerId,p);try{els.wrap.setPointerCapture(e.pointerId)}catch{}beginChange();
       if(touches.size>2)return;
-      if(touches.size===2){clearTimeout(holdT);closeShapeDrag();const [a,b]=[...touches.values()],H=chosenHull(),tb=steady&&!viewLock&&H&&[a,b,[(a[0]+b[0])/2,(a[1]+b[1])/2]].some(q=>nearHull(H,q,40*U))&&twistable();drag={type:'pinch',d:Math.hypot(a[0]-b[0],a[1]-b[1]),m:[(a[0]+b[0])/2,(a[1]+b[1])/2],s:view.s,ox:view.ox,oy:view.oy,a0:Math.atan2(b[1]-a[1],b[0]-a[0]),
+      if(touches.size===2){clearTimeout(holdT);closeShapeDrag();const [a,b]=[...touches.values()],H=chosenHull(),tb=steady&&!viewLock&&H&&[a,b,[(a[0]+b[0])/2,(a[1]+b[1])/2]].some(q=>nearHull(H,q,40*U))&&twistable();drag={type:'pinch',ids:[...touches.keys()],d:Math.hypot(a[0]-b[0],a[1]-b[1]),m:[(a[0]+b[0])/2,(a[1]+b[1])/2],s:view.s,ox:view.ox,oy:view.oy,a0:Math.atan2(b[1]-a[1],b[0]-a[0]),
         tw:tb?{id:tb.id,ry0:tb.ry||0,sg:camera().E[1]>=tb.y+tb.h/2?1:-1}:null,mode:null};return}
       if(guyHit&&!e.target.closest('[data-pv^="face"],[data-pv="turn"]')&&p[0]>=guyHit[0]&&p[0]<=guyHit[2]&&p[1]>=guyHit[1]&&p[1]<=guyHit[3]){interacting=true;drag={type:'guy',p,moved:false};return}
       const K=camera(),ctl=e.target.closest('[data-pv]')?.dataset.pv;
@@ -1661,8 +1661,8 @@
       if(drag.type==='pinch'){if(touches.size<2)return;const [a,b]=[...touches.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]),m=[(a[0]+b[0])/2,(a[1]+b[1])/2],f=d/drag.d;
         // two fingers on a chosen shape: a twist past 11.25° turns it, and only turns it; a pinch or a slide first moves the picture, and then that is what the gesture is
         if(drag.tw&&!drag.mode){const ang=wrap180((Math.atan2(b[1]-a[1],b[0]-a[0])-drag.a0)*R2D),shift=Math.hypot(m[0]-drag.m[0],m[1]-drag.m[1])/U;
-          const arc=Math.abs(ang)*D2R*d/2/U,spread=Math.abs(d-drag.d)/2/U;
-          if(Math.abs(ang)>11.25&&Math.abs(f-1)<.1&&shift<48&&arc>1.5*shift&&arc>2*spread){drag.mode='twist';view.s=drag.s;view.ox=drag.ox;view.oy=drag.oy;buzz(10)}else if(Math.abs(f-1)>=.15||shift>=48)drag.mode='view'}
+          const turn=Math.abs(ang)*D2R*d/U,spread=Math.abs(d-drag.d)/U;
+          if(Math.abs(ang)>11.25&&Math.abs(f-1)<.12&&shift<60&&turn>shift&&turn>2*spread){drag.mode='twist';view.s=drag.s;view.ox=drag.ox;view.oy=drag.oy;buzz(10)}else if(Math.abs(f-1)>=.15||shift>=48)drag.mode='view'}
         if(drag.mode==='twist'){const ang=wrap180((Math.atan2(b[1]-a[1],b[0]-a[0])-drag.a0)*R2D),t=Math.abs(ang)>11.25?ang-Math.sign(ang)*11.25:0;let ry=wrap180(drag.tw.ry0+drag.tw.sg*t);if(st().show.snap)ry=Math.abs(t)<7.5?drag.tw.ry0:wrap180(Math.round(ry/15)*15);
           if(ry!==(byId(drag.tw.id)||{}).ry){setBox(drag.tw.id,{ry});if(st().show.snap)buzz(6)}liveDim={f:'turn',text:`TURN ${Math.round(ry)}°`};paint();return}
         view.s=clamp(drag.s*f,.3,80);view.ox=m[0]-(drag.m[0]-drag.ox)*view.s/drag.s;view.oy=m[1]-(drag.m[1]-drag.oy)*view.s/drag.s;paint();return}
@@ -1702,6 +1702,7 @@
       touches.delete(e.pointerId);if(!drag)return;const d=drag;
       if(d.hold!=null&&e.pointerId!==d.hold){if(e.pointerId===d.puck)steerPuck(d,d.hold,d.holdAt[0],d.holdAt[1]);return}   // the steering finger lifts: the thumb on ◎ steers again
       if(d.pid!=null&&e.pointerId!==d.pid&&d.type!=='pinch')return;clearTimeout(holdT);
+      if(d.type==='pinch'&&d.ids&&!d.ids.includes(e.pointerId))return;
       if(d.type==='pinch'&&touches.size){drag=null;if(d.mode==='twist'){interacting=false;liveDim=null;render();sync();commitChange()}return}drag=null;interacting=false;snapNote=null;snapCue=null;liveDim=null;if(d.hold!=null)q('pvWalkRound').classList.remove('active');render();sync();renderShots();
       // a tap on a shape you hadn't chosen chooses it
       if(d.cand&&!d.moved){sel=d.cand;pin=null;lastTap=null;render();sync();commitChange();return}
