@@ -1037,6 +1037,36 @@ for(const k of Object.keys(T))await T[k]();
     const vs = await page.evaluate(() => { const s = document.querySelector('#pvScene'); s.value = 'vortex'; s.dispatchEvent(new Event('change')); const P = window.__pv, S = window.__state; return S.pv.boxes.map(b => [b.arr.n, P.instances(S.pv, b).length].join('/')); });
     check('Scene “Two vortices”: each spiral draws every copy it asks for', vs.every(v => { const [a, b] = v.split('/'); return a === b; }), vs);
   }
+  // ── the third review's findings, each held by a check
+  {
+    const blank = async () => { await page.evaluate(() => { const s = document.querySelector('#pvScene'); s.value = 'blank'; s.dispatchEvent(new Event('change')); }); await page.waitForTimeout(250); };
+    const scrOf = `(w => { const P = window.__pv, K = P.camera(), v = P.toSvg(P.img(K, P.toCam(K, w))), c = new DOMPoint(v[0], v[1]).matrixTransform(document.querySelector('#geometry').getScreenCTM()); return [c.x, c.y]; })`;
+    // "Where I tap" with the light just under your eye: a tap below the horizon never puts it in your face
+    await blank();
+    await page.evaluate(() => { const S = window.__state, P = window.__pv; S.pv = { ...S.pv, eye: { x: 0, y: 40, z: 0 }, yaw: 0, pitch: 0, light: { mode: 'point', p: [0, 38, 120], reach: 200 }, show: { ...S.pv.show, values: true } }; P.sel = null; P.render(); P.sync(); document.querySelector('#pvLightTap').click(); }); await page.waitForTimeout(60);
+    const nearPt = await page.evaluate(() => { const r = document.querySelector('#geometry').getBoundingClientRect(); return [r.x + r.width * .4, r.y + r.height * .72]; });
+    await page.mouse.click(nearPt[0], nearPt[1]); await page.waitForTimeout(150);
+    const near = await page.evaluate(([pt, scrOf]) => { const P = window.__pv, K = P.camera(), L = window.__state.pv.light, s = eval(scrOf)(L.p); return { p: L.p, dist: Math.hypot(...L.p.map((v, i) => v - K.E[i])), off: Math.hypot(s[0] - pt[0], s[1] - pt[1]) }; }, [nearPt, scrOf]);
+    check('Light: with the light just under your eye, a tap below the horizon keeps it at least a quarter as far as it was (not an inch from your eye), under your finger', near.dist >= 120 / 4 - 1e-6 && near.off < 3 && near.p[1] >= 0, near);
+    // the light's direction is named in plain words in curvilinear too
+    const cw = await page.evaluate(() => { const S = window.__state, P = window.__pv, say = dir => { S.pv = { ...S.pv, proj: 'curvi', yaw: 0, pitch: 0, light: { mode: 'vp', dir } }; P.render(); P.sync(); return document.querySelector('#pvLightNote').textContent; };
+      const out = { ahead: say([0, 0, 1]), behind: say([0, 0, -1]) }; S.pv = { ...S.pv, proj: 'linear' }; P.render(); P.sync(); return out; });
+    check('Light: in curvilinear the note reads “comes from straight ahead” (or “behind you”), never “from the ahead”', /comes from straight ahead/.test(cw.ahead) && /comes from (behind you|the direction you chose)/.test(cw.behind) && !/the ahead|the behind/.test(cw.ahead + cw.behind), cw);
+    // a file can't put a point light under the floor
+    const fl = await page.evaluate(() => { const P = window.__pv, S = window.__state, raw = JSON.parse(JSON.stringify(S.pv)); raw.light = { mode: 'point', p: [0, -50, 10], reach: 80 }; const n = P.norm(raw); return { p: n.pv.light.p, fixed: n.fixed.length > 0 }; });
+    check('Kept work: a point light from a file stands on or above the floor', fl.p[1] === 0 && fl.p[0] === 0 && fl.p[2] === 10 && fl.fixed, fl);
+    // a vortex copy too small to tell its handles apart has none; the first copy keeps them
+    const crowd = await page.evaluate(() => { const s = document.querySelector('#pvScene'); s.value = 'vortex'; s.dispatchEvent(new Event('change')); const P = window.__pv, count = k => { P.sel = { id: 1, k }; P.render(); P.sync(); return document.querySelectorAll('#geometry [data-pv^="face:"]').length; }; return { first: count(0), small: count(10), tiny: count(30) }; });
+    check('Vortex: a copy too small to tell its handles apart shows none (no grab lands on the wrong one); the first copy keeps them', crowd.first > 0 && crowd.small === 0 && crowd.tiny === 0, crowd);
+    // while you drag a smaller copy's face, the label gives that copy's own size
+    await blank();
+    await page.evaluate(() => { const P = window.__pv, S = window.__state; S.pv = { ...S.pv, eye: { x: 40, y: 40, z: 0 }, yaw: -24, pitch: -10, show: { ...S.pv.show, snap: false }, boxes: [{ id: 1, x: 0, y: 0, z: 90, w: 24, h: 24, d: 24, ry: 0, rx: 0, arr: { type: 'vortex', n: 6, n2: 3, gap: 0, span: 180, axis: 'across', twist: 0, plane: 'floor', levels: 1, lines: true, orbit: 0, radius: 0, shrink: 60 } }] }; P.sel = { id: 1, k: 3 }; P.render(); P.sync(); });
+    const lv = await page.evaluate(scrOf => { const scr = eval(scrOf), G = window.__pv.gizmo(), F = G.faces.find(f => f.dim === 'w' && f.front), a = scr(F.c), b = scr(F.tip), l = Math.hypot(b[0] - a[0], b[1] - a[1]); return { tip: b, dir: [(b[0] - a[0]) / l, (b[1] - a[1]) / l] }; }, scrOf);
+    await page.mouse.move(lv.tip[0], lv.tip[1]); await page.mouse.down(); for (let i = 1; i <= 6; i++) { await page.mouse.move(lv.tip[0] + lv.dir[0] * 3 * i, lv.tip[1] + lv.dir[1] * 3 * i); await page.waitForTimeout(10); }
+    const lab = await page.evaluate(() => { const t = document.querySelector('#geometry .pv-live'), G = window.__pv.gizmo(); return { text: t ? t.textContent : null, own: +(2 * G.I.hw).toFixed(1), first: window.__state.pv.boxes[0].w }; });
+    await page.mouse.up(); await page.waitForTimeout(80);
+    check('While you stretch a smaller copy, the label gives that copy’s own width, not the first copy’s', !!lab.text && Math.abs(parseFloat(lab.text.replace(/^\D+/, '')) - lab.own) < .11 && lab.first > 24, lab);
+  }
   check('No script errors', errors.length === 0, errors);
   await browser.close();
   const failed = results.filter(r => !r.ok);

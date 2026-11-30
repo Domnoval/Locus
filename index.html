@@ -1117,7 +1117,7 @@
       // the light: from the upper left, from a vanishing point (a direction), or from a point in the scene with a reach
       if(own(v,'light')){const L=part(v,'light','the light'),m=pick(L,'mode','sun',['sun','vp','point'],'the light'),v3=x=>Array.isArray(x)&&x.length===3&&x.every(far)?x.map(Number):null;
         if(m==='vp'&&v3(L.dir)&&Math.hypot(...L.dir)>1e-9)pv.light={mode:'vp',dir:v3(L.dir),name:typeof L.name==='string'?L.name.slice(0,40):''};
-        else if(m==='point'&&v3(L.p))pv.light={mode:'point',p:v3(L.p),reach:num(L,'reach',120,1,1e5,'the light')};else{if(m!=='sun')fix('the light');pv.light={mode:'sun'}}}
+        else if(m==='point'&&v3(L.p)){const p=v3(L.p);if(p[1]<0){p[1]=0;fix('the light')}pv.light={mode:'point',p,reach:num(L,'reach',120,1,1e5,'the light')}}else{if(m!=='sun')fix('the light');pv.light={mode:'sun'}}}
       return{pv,sel:s,fixed:R.fixed,dropped}}
     function initial(){let raw=null;try{raw=localStorage.getItem('locus-pv')}catch{}if(raw==null)return fromScene('overhead');
       let v=null;try{v=JSON.parse(raw)}catch{}const n=normPv(v);if(!n){keepNotes.push({area:'scene',lost:true});return fromScene('overhead')}
@@ -1523,7 +1523,8 @@
       if(hover&&!(sel&&hover.id===sel.id))list.filter(I=>I.b.id===hover.id).forEach(I=>outline(I,'pv-hover'));
       if(sel)list.filter(I=>I.b.id===sel.id).forEach(I=>outline(I,I.k===sel.k?'pv-sel':'pv-sel twin'));
       if(sel&&!harvesting&&!trayOn()&&!(steady&&coarse)){const G=gizmo();if(G){const at=w=>{const q=img(K,toCam(K,w));return q&&toSvg(q)};
-        G.faces.forEach(F=>{if(!F.front)return;const a=at(F.c),t=at(F.tip);if(!a||!t)return;g.appendChild(svgEl('path',{d:`M${a[0]},${a[1]}L${t[0]},${t[1]}`,class:'pv-stalk'}));
+        const tips=G.vc?G.faces.filter(F=>F.front).map(F=>at(F.tip)).filter(Boolean):[],hr=(coarse?24:12)*U,crowd=tips.some((a,i)=>tips.some((b,j)=>j>i&&Math.hypot(a[0]-b[0],a[1]-b[1])<1.5*hr));
+        G.faces.forEach(F=>{if(!F.front||crowd)return;const a=at(F.c),t=at(F.tip);if(!a||!t)return;g.appendChild(svgEl('path',{d:`M${a[0]},${a[1]}L${t[0]},${t[1]}`,class:'pv-stalk'}));
           const h=svgEl('g',{'data-pv':'face:'+F.f,class:'pv-handle'}),hs=(coarse?14:10)*U;h.appendChild(svgEl('rect',{x:t[0]-hs/2,y:t[1]-hs/2,width:hs,height:hs}));h.appendChild(svgEl('circle',{cx:t[0],cy:t[1],r:(coarse?24:12)*U,class:'pv-handle-hit'}));g.appendChild(h);
           if(liveDim&&liveDim.f===F.f)g.appendChild(tag(t[0]+12,t[1]-10,liveDim.text,'start','vp-label pv-live'))});
         if(G.dial){const a=at(G.base),t=at(G.dial);if(a&&t){g.appendChild(svgEl('path',{d:`M${a[0]},${a[1]}L${t[0]},${t[1]}`,class:'pv-stalk'}));const h=svgEl('g',{'data-pv':'turn',class:'pv-handle pv-dial'});
@@ -1583,7 +1584,7 @@
     function down(e){lastPtr=e.pointerType;if(walking){walkDown(e);return}const p=ev(e);
       if(placingLight){const L=st().light,K=camera(),[X,Y]=fromSvg(p[0],p[1]);placingLight=false;
         /* on the tap's own line of sight: at the light's height if that line reaches it, otherwise as far from you as the light was */
-        if(L&&L.mode==='point'&&L.p){const d0=Math.max(12,len(sub(L.p,K.E))),level=planeHit(K,X,Y,[0,L.p[1],0],[0,1,0]),ok=level&&len(sub(level,K.E))<=4*d0+120;let q=ok?level:add(K.E,scl(rayDir(K,X,Y),d0));
+        if(L&&L.mode==='point'&&L.p){const d0=Math.max(12,len(sub(L.p,K.E))),level=planeHit(K,X,Y,[0,L.p[1],0],[0,1,0]),dl=level?len(sub(level,K.E)):0,ok=level&&dl<=4*d0+120&&dl>=d0/4;let q=ok?level:add(K.E,scl(rayDir(K,X,Y),d0));
           if(q[1]<0)q=planeHit(K,X,Y,[0,0,0],[0,1,0])||[q[0],0,q[2]];q=[q[0],Math.max(0,q[1]),q[2]];
           setLight({...L,p:q.map(v=>Math.round(v*10)/10)});showToast(ok?'The light is there':`The light is there, ${fmtIn(Math.round(q[1]))} up`)}else sync();return}if(refMode()&&refLock){drag={type:'swipe',p,x:e.clientX,y:e.clientY};return}touches.set(e.pointerId,p);try{els.wrap.setPointerCapture(e.pointerId)}catch{}beginChange();
       if(touches.size===2){const [a,b]=[...touches.values()];drag={type:'pinch',d:Math.hypot(a[0]-b[0],a[1]-b[1]),m:[(a[0]+b[0])/2,(a[1]+b[1])/2],s:view.s,ox:view.ox,oy:view.oy};return}
@@ -1686,7 +1687,7 @@
       // the opposite face stays put: sideways faces shift the base centre by half the growth; the bottom face moves the base down. A smaller copy's box just grows (moving it would move the whole spiral)
       if(vc){}else if(dim==='h'){if(F[1]<0){patch.y=Math.max(0,b0.y-grow);patch.h=b0.h+(b0.y-patch.y)}}
       else{const o=mv(boxR(b0),[F[0]*grow/2,0,F[2]*grow/2]);patch.x=r1(b0.x+o[0]);patch.z=r1(b0.z+o[2])}
-      setBox(b0.id,patch);liveDim={f:d.f,text:`${{w:'WIDTH',h:'HEIGHT',d:'DEPTH'}[dim]} ${fmtIn(patch[dim]).toUpperCase()}`}}
+      setBox(b0.id,patch);liveDim={f:d.f,text:`${{w:'WIDTH',h:'HEIGHT',d:'DEPTH'}[dim]} ${fmtIn(vc?r1(patch[dim]*(d.k||1)):patch[dim]).toUpperCase()}`}}
     function dialAngle(d,p){const K=camera(),[X,Y]=fromSvg(p[0],p[1]),q=planeHit(K,X,Y,d.base,d.up);if(!q)return null;const v=sub(q,d.base);return Math.atan2(v[0],v[2])*R2D}
     function turnBy(d,p,fine){const a=dialAngle(d,p);if(a==null||d.a0==null)return;let ry=wrap180(d.ry0+a-d.a0);if(st().show.snap)ry=Math.round(ry/(fine?1:15))*(fine?1:15);setBox(sel.id,{ry});liveDim={f:'turn',text:`TURN ${Math.round(ry)}°`}}
     // flush: a moved box clicks against its neighbours' faces (touching or lined up) when it comes within a few inches
@@ -2123,7 +2124,7 @@
     function syncLight(K){const L=st().light||{mode:'sun'},m=L.mode||'sun';if(m!=='point')placingLight=false;$$('#pvLightMode button').forEach(x=>x.classList.toggle('active',x.dataset.v===m));q('pvLightVpRow').hidden=m!=='vp';q('pvLightPtRow').hidden=m!=='point';
       if(m==='vp'){const vs=lightVps(K),sel0=q('pvLightVp'),opt=(v,t)=>{const o=document.createElement('option');o.value=v;o.textContent=t;return o};sel0.replaceChildren(...vs.map((v,i)=>opt(i,v.name)));const i=vs.findIndex(v=>Math.abs(dot(unit(v.dir),unit(L.dir))-1)<1e-6);if(i<0)sel0.prepend(opt(-1,'the light’s direction'));sel0.value=String(i);sel0._vps=vs}
       if(m==='point'){q('pvLightY').value=L.p[1];q('pvLightYValue').textContent=fmtIn(L.p[1]);q('pvLightReach').value=L.reach;q('pvLightReachValue').textContent=fmtIn(L.reach);q('pvLightHeart').disabled=!heartOf();q('pvLightSel').disabled=!sel;q('pvLightTap').classList.toggle('active',placingLight)}
-      q('pvLightNote').textContent=m==='vp'?`The light comes from ${lightName(K)?'the '+lightName(K):'the direction you chose (its vanishing point is off this view)'}: every face turned toward it is lit, the rest fall into shadow, and the point glows.`:m==='point'?'A light in the scene: within its reach, what faces it is lit, brightest close up; beyond its reach the dark takes over. It glows where it is.':'Lit from the upper left, as a painter’s studio window.'}
+      q('pvLightNote').textContent=m==='vp'?`The light comes from ${(n=>n==='ahead'?'straight ahead':n==='behind'?'behind you':n?'the '+n:'the direction you chose (not one of this view’s vanishing points)')(lightName(K))}: every face turned toward it is lit, the rest fall into shadow, and the point glows.`:m==='point'?'A light in the scene: within its reach, what faces it is lit, brightest close up; beyond its reach the dark takes over. It glows where it is.':'Lit from the upper left, as a painter’s studio window.'}
     $$('#pvLightMode button').forEach(x=>x.addEventListener('click',()=>{const m=x.dataset.v,L=st().light||{mode:'sun'},was=placingLight;placingLight=false;if(m===(L.mode||'sun')){if(was)sync();return}
       if(m==='sun')setLight({mode:'sun'});
       else if(m==='vp'){const vs=lightVps(camera()),v=[...vs].sort((a,b)=>b.dir[1]-a.dir[1])[0];/* the most upward vanishing point there is: light from above */setLight(v?{mode:'vp',dir:v.dir,name:v.name}:{mode:'vp',dir:[0,1,0],name:'zenith'})}
