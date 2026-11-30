@@ -1523,7 +1523,7 @@
       if(hover&&!(sel&&hover.id===sel.id))list.filter(I=>I.b.id===hover.id).forEach(I=>outline(I,'pv-hover'));
       if(sel)list.filter(I=>I.b.id===sel.id).forEach(I=>outline(I,I.k===sel.k?'pv-sel':'pv-sel twin'));
       if(sel&&!harvesting&&!trayOn()&&!(steady&&coarse)){const G=gizmo();if(G){const at=w=>{const q=img(K,toCam(K,w));return q&&toSvg(q)};
-        const tips=G.vc?G.faces.filter(F=>F.front).map(F=>at(F.tip)).filter(Boolean):[],hr=(coarse?24:12)*U,crowd=tips.some((a,i)=>tips.some((b,j)=>j>i&&Math.hypot(a[0]-b[0],a[1]-b[1])<1.5*hr));
+        const tips=G.vc?G.faces.filter(F=>F.front).map(F=>at(F.tip)).filter(Boolean):[],hr=(coarse?24:12)*U,crowd=!(drag&&drag.type==='face')&&tips.some((a,i)=>tips.some((b,j)=>j>i&&Math.hypot(a[0]-b[0],a[1]-b[1])<1.5*hr));crowdSel=crowd?sel.id+':'+sel.k:crowdSel===sel.id+':'+sel.k?null:crowdSel;
         G.faces.forEach(F=>{if(!F.front||crowd)return;const a=at(F.c),t=at(F.tip);if(!a||!t)return;g.appendChild(svgEl('path',{d:`M${a[0]},${a[1]}L${t[0]},${t[1]}`,class:'pv-stalk'}));
           const h=svgEl('g',{'data-pv':'face:'+F.f,class:'pv-handle'}),hs=(coarse?14:10)*U;h.appendChild(svgEl('rect',{x:t[0]-hs/2,y:t[1]-hs/2,width:hs,height:hs}));h.appendChild(svgEl('circle',{cx:t[0],cy:t[1],r:(coarse?24:12)*U,class:'pv-handle-hit'}));g.appendChild(h);
           if(liveDim&&liveDim.f===F.f)g.appendChild(tag(t[0]+12,t[1]-10,liveDim.text,'start','vp-label pv-live'))});
@@ -2116,22 +2116,24 @@
     els.wrap.addEventListener('contextmenu',e=>{if(state.app==='perspective')e.preventDefault()});
     q('pvFreeCam').addEventListener('click',()=>{setSteady(!steady);showToast(steady?'Steady: touching the canvas only slides and magnifies the picture':'Drag moves the camera: drag to walk round, scroll to come closer')});
     /* ----- the light's controls ----- */
-    let placingLight=false;
+    let placingLight=false,crowdSel=null;
     const lightVps=K=>vanishing(K,directionsOf(st(),K)).filter(v=>!/behind/.test(v.name));
+    function lightFrom(n){const m=/^(box )?(ahead|behind)( \d+)?$/.exec(n||'');if(!n)return'the direction you chose (not one of this view’s vanishing points)';if(!m)return'the '+n;const where=m[2]==='ahead'?'ahead':'behind you';return m[1]?`the turned box’s vanishing point ${where}${m[3]||''}`:m[2]==='ahead'?'straight ahead':'behind you'}
     function lightName(K){const L=st().light;if(!L||L.mode!=='vp')return'';const v=vanishing(K,directionsOf(st(),K)).find(v=>Math.abs(dot(unit(v.dir),unit(L.dir))-1)<1e-6);return v?v.name:''}
     function heartOf(){const pv=st(),s=sel&&byId(sel.id),c=[s,...pv.boxes].find(b=>b&&b.arr&&b.arr.type==='vortex'&&(+b.arr.shrink||100)<100);return c?vortexOf(c).heart:null}
     function setLight(L){beginChange();set({light:L,show:{...st().show,values:true}});render();sync();commitChange()}
     function syncLight(K){const L=st().light||{mode:'sun'},m=L.mode||'sun';if(m!=='point')placingLight=false;$$('#pvLightMode button').forEach(x=>x.classList.toggle('active',x.dataset.v===m));q('pvLightVpRow').hidden=m!=='vp';q('pvLightPtRow').hidden=m!=='point';
       if(m==='vp'){const vs=lightVps(K),sel0=q('pvLightVp'),opt=(v,t)=>{const o=document.createElement('option');o.value=v;o.textContent=t;return o};sel0.replaceChildren(...vs.map((v,i)=>opt(i,v.name)));const i=vs.findIndex(v=>Math.abs(dot(unit(v.dir),unit(L.dir))-1)<1e-6);if(i<0)sel0.prepend(opt(-1,'the light’s direction'));sel0.value=String(i);sel0._vps=vs}
       if(m==='point'){q('pvLightY').value=L.p[1];q('pvLightYValue').textContent=fmtIn(L.p[1]);q('pvLightReach').value=L.reach;q('pvLightReachValue').textContent=fmtIn(L.reach);q('pvLightHeart').disabled=!heartOf();q('pvLightSel').disabled=!sel;q('pvLightTap').classList.toggle('active',placingLight)}
-      q('pvLightNote').textContent=m==='vp'?`The light comes from ${(n=>n==='ahead'?'straight ahead':n==='behind'?'behind you':n?'the '+n:'the direction you chose (not one of this view’s vanishing points)')(lightName(K))}: every face turned toward it is lit, the rest fall into shadow, and the point glows.`:m==='point'?'A light in the scene: within its reach, what faces it is lit, brightest close up; beyond its reach the dark takes over. It glows where it is.':'Lit from the upper left, as a painter’s studio window.'}
+      q('pvLightNote').textContent=m==='vp'?`The light comes from ${lightFrom(lightName(K))}: every face turned toward it is lit, the rest fall into shadow, and the point glows.`:m==='point'?'A light in the scene: within its reach, what faces it is lit, brightest close up; beyond its reach the dark takes over. It glows where it is.':'Lit from the upper left, as a painter’s studio window.'}
     $$('#pvLightMode button').forEach(x=>x.addEventListener('click',()=>{const m=x.dataset.v,L=st().light||{mode:'sun'},was=placingLight;placingLight=false;if(m===(L.mode||'sun')){if(was)sync();return}
       if(m==='sun')setLight({mode:'sun'});
       else if(m==='vp'){const vs=lightVps(camera()),v=[...vs].sort((a,b)=>b.dir[1]-a.dir[1])[0];/* the most upward vanishing point there is: light from above */setLight(v?{mode:'vp',dir:v.dir,name:v.name}:{mode:'vp',dir:[0,1,0],name:'zenith'})}
       else{const h=heartOf(),I=lastFrame&&selInstance(lastFrame.list),F=focus(),P=h||(I?add(I.c,[0,I.h*1.5,0]):add(F,[0,60,0]));setLight({mode:'point',p:P.map(v=>Math.round(v*10)/10),reach:h?Math.round(Math.max(60,len(sub(h,[h[0],0,h[2]]))*.6)):120})}}));
     q('pvLightVp').addEventListener('change',e=>{const vs=e.target._vps||[],v=vs[+e.target.value];if(v)setLight({mode:'vp',dir:v.dir,name:v.name})});
-    q('pvLightHeart').addEventListener('click',()=>{const h=heartOf(),L=st().light;if(h&&L&&L.mode==='point')setLight({...L,p:h.map(v=>Math.round(v*10)/10)})});
-    q('pvLightSel').addEventListener('click',()=>{const I=lastFrame&&selInstance(lastFrame.list),L=st().light;if(I&&L&&L.mode==='point')setLight({...L,p:I.c.map(v=>Math.round(v*10)/10)})});
+    q('pvLightHeart').addEventListener('click',()=>{const h=heartOf(),L=st().light;if(h&&L&&L.mode==='point')setLight({...L,p:onFloor(h)})});
+    q('pvLightSel').addEventListener('click',()=>{const I=lastFrame&&selInstance(lastFrame.list),L=st().light;if(I&&L&&L.mode==='point')setLight({...L,p:onFloor(I.c)})});
+    function onFloor(w){return[w[0],Math.max(0,w[1]),w[2]].map(v=>Math.round(v*10)/10)}
     q('pvLightTap').addEventListener('click',()=>{placingLight=!placingLight;sync();if(placingLight)showToast('Tap the drawing where the light goes')});
     [['pvLightY',v=>p=>[p[0],v,p[2]]],['pvLightReach',null]].forEach(([id,f])=>{const el=q(id);rangeHistory(el);el.addEventListener('input',()=>{const L=st().light;if(!L||L.mode!=='point')return;set({light:f?{...L,p:f(+el.value)(L.p)}:{...L,reach:+el.value}});render();sync(id)})});
     q('pvAim').addEventListener('click',()=>{beginChange();aim();render();sync();commitChange()});
@@ -2151,7 +2153,7 @@
         q('pvShrinkValue').textContent=shr>=100?'the same size':Math.abs(shr-100/PHI)<.15?`${shr.toFixed(1)}% · golden`:`${shr.toFixed(1)}%`;q('pvGolden').classList.toggle('active',Math.abs(shr-100/PHI)<.15);q('pvNoShrink').classList.toggle('active',shr>=100);showIf('pvAxisRow',t==='row');
         $$('#pvAxis button').forEach(x=>x.classList.toggle('active',x.dataset.v===a.axis));
         q('pvArrNote').textContent=sac?sac.note:{none:'',row:'Copies side by side, across or running away from you.',grid:'A grid of copies on the floor.',tower:'Copies stacked straight up.',vortex:'Copies spiralling up round an axis, each standing on the last. Shrink them and the spiral closes on one point in space, its heart: tip the box to tip the whole vortex, and put the light there (Guides → Light).',ring:'Copies in a circle around where you stand.',arch:'Copies swung over your head, from this box up and over to behind you.'}[t];
-        if(t!=='none'){const n=instances(st(),b).length;q('pvArrNote').textContent+=` Copy ${Math.min(sel.k,n-1)+1} of ${n} selected: moving or resizing it changes them all.`}
+        if(t!=='none'){const n=instances(st(),b).length;q('pvArrNote').textContent+=` Copy ${Math.min(sel.k,n-1)+1} of ${n} selected: moving or resizing it changes them all.`+(crowdSel===sel.id+':'+sel.k?' It is too small here for handles: magnify, or set its size above.':'')}
         const sh=b.shape||'box';$$('#pvShapes [data-shape]').forEach(x=>{const on=x.dataset.shape===sh;x.classList.toggle('on',on);x.setAttribute('aria-pressed',on)});q('pvPerfectName').textContent=`Perfect ${SOLIDS[sh].name.toLowerCase()}`;q('pvPerfect').classList.toggle('active',isPerfect(b))}
       q('pvFreeCam').classList.toggle('active',!steady);q('pvFreeCam').setAttribute('aria-pressed',!steady);
       syncLight(K);
