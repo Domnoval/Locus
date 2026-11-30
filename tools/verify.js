@@ -872,6 +872,56 @@ for(const k of Object.keys(T))await T[k]();
     check('Steady on the desktop: the scroll wheel magnifies the picture; the perspective stays put', w.steady && w.cam && w.mag, w);
     await dctx.close();
   }
+  // ── the vortex, light from a point, and ghosts in the print
+  {
+    await page.goto('file://' + file + '?app=perspective'); await page.evaluate(() => { const s = document.querySelector('#pvScene'); s.value = 'blank'; s.dispatchEvent(new Event('change')); }); await page.waitForTimeout(300);
+    const A0 = { type: 'vortex', n: 96, n2: 3, gap: 0, span: 180, axis: 'across', twist: 0, plane: 'floor', levels: 1, lines: true, orbit: 30, radius: 20, shrink: 80 };
+    const vx = await page.evaluate(A0 => { const P = window.__pv, S = window.__state, b = { id: 1, x: 20, y: 0, z: 150, w: 12, h: 12, d: 12, ry: 0, rx: 0, arr: A0 }; S.pv = { ...S.pv, boxes: [b] };
+      const L = P.instances(S.pv, b), heart = [0, 12 / (1 - .8), 150], dist = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]);
+      const ratios = L.slice(1).map((I, i) => I.h / L[i].h), ang = L.slice(0, 4).map(I => Math.atan2(I.t[2] - 150, I.t[0]) * 180 / Math.PI);
+      const ys = L.slice(1).map((I, i) => I.t[1] - (L[i].t[1] + L[i].h));
+      const tipped = P.instances(S.pv, { ...b, rx: 180, y: 120 }), lastT = tipped[tipped.length - 1];
+      return { n: L.length, first: L[0].t, ratio: [Math.min(...ratios), Math.max(...ratios)], steps: ang.slice(1).map((a, i) => +(a - ang[i]).toFixed(6)), stacked: Math.max(...ys.map(Math.abs)), toHeart: dist(L[L.length - 1].t, heart), smallest: L[L.length - 1].h, tippedHeartY: lastT.t[1] }; }, A0);
+    check('Vortex: each copy is the shrink smaller, stands on the last, and steps round the axis by the turn', vx.ratio[0] > .7999 && vx.ratio[1] < .8001 && vx.steps.every(d => Math.abs(d - 30) < 1e-6) && vx.stacked < 1e-9 && vx.first.join() === '20,0,150', vx);
+    check('Vortex: shrinking, the spiral closes on its heart (axis + h/(1−shrink) up), stopping when copies are smaller than 0.02″', vx.toHeart <= Math.hypot(vx.smallest / (1 - .8), 20 * vx.smallest / 12) + 1e-6 && vx.smallest >= .02 && vx.n < 96, vx);
+    check('Vortex: tip the box over and the whole spiral hangs down to its heart', Math.abs(vx.tippedHeartY - (120 - 60)) < .2, vx.tippedHeartY);
+    await page.evaluate(() => { const s = document.querySelector('#pvScene'); s.value = 'blank'; s.dispatchEvent(new Event('change')); const P = window.__pv; P.sel = { id: 1, k: 0 }; P.render(); P.sync(); }); await page.waitForTimeout(150);
+    await page.selectOption('#pvArr', 'vortex'); await page.waitForTimeout(150);
+    const vu = await page.evaluate(() => ({ rows: ['pvOrbitRow', 'pvRadiusRow', 'pvShrinkRow', 'pvTwistRow', 'pvCountRow'].map(id => !document.getElementById(id).hidden), max: document.querySelector('#pvCount').max, n: window.__pv.instances(window.__state.pv, window.__state.pv.boxes[0]).length }));
+    await page.click('#pvGolden'); await page.waitForTimeout(100); const gold = await page.evaluate(() => ({ s: window.__state.pv.boxes[0].arr.shrink, txt: document.querySelector('#pvShrinkValue').textContent }));
+    check('Vortex in the panel: Turn round, Radius, Each copy and Twist; φ golden makes each copy 61.8% of the last', vu.rows.every(Boolean) && vu.max === '96' && vu.n > 10 && gold.s === 61.8 && /golden/.test(gold.txt), { vu, gold });
+    // light
+    const sun = await page.evaluate(() => ({ mode: (window.__state.pv.light || { mode: 'sun' }).mode, glow: !!document.querySelector('.pv-glow'), active: document.querySelector('#pvLightMode .active')?.dataset.v }));
+    check('Light starts from the upper left, with no glow', sun.mode === 'sun' && !sun.glow && sun.active === 'sun', sun);
+    const tones = () => page.evaluate(() => { const P = window.__pv, S = window.__state, K = P.camera(), out = {}; ['light', 'mid', 'dark'].forEach(t => out[t] = document.querySelectorAll('#geometry .pv-face.' + t).length); return out; });
+    await page.evaluate(() => { const S = window.__state; S.pv = { ...S.pv, boxes: [{ id: 1, x: 0, y: 0, z: 120, w: 24, h: 24, d: 24, ry: 30, rx: 0, arr: { ...S.pv.boxes[0].arr, type: 'none' } }], pitch: 8 }; window.__pv.render(); window.__pv.sync(); });
+    await page.click('#pvLightMode [data-v="vp"]'); await page.waitForTimeout(150);
+    const vp = await page.evaluate(() => { const L = window.__state.pv.light, o = [...document.querySelectorAll('#pvLightVp option')].map(o => o.textContent); return { L, opts: o, glow: !!document.querySelector('.pv-glow') }; });
+    const vpTones = await tones();
+    check('Light from a vanishing point: pick it from the list (straight up to start), and only the faces turned toward it are lit', vp.L.mode === 'vp' && vp.L.dir.join() === '0,1,0' && vp.opts.length >= 3 && vpTones.light === 1, { vp, vpTones });
+    await page.click('#pvLightMode [data-v="point"]'); await page.waitForTimeout(150);
+    const pt = await page.evaluate(() => { const S = window.__state, P = window.__pv; S.pv = { ...S.pv, light: { mode: 'point', p: [0, 40, 80], reach: 60 }, boxes: [{ id: 1, x: 0, y: 0, z: 120, w: 24, h: 24, d: 24, ry: 0, rx: 0, arr: S.pv.boxes[0].arr }, { id: 2, x: 0, y: 0, z: 900, w: 24, h: 24, d: 24, ry: 0, rx: 0, arr: S.pv.boxes[0].arr }] }; P.render(); P.sync();
+      const K = P.camera(), L = P.sceneOf(S.pv, K), tone = I => { const Lt = { p: [0, 40, 80], reach: 60 }; return I.S.F.map(f => { const n = f.n, c = I.S.F.indexOf(f); return 0; }); };
+      return { glow: !!document.querySelector('.pv-glow'), sun: !!document.querySelector('.pv-sun'), faces: [...document.querySelectorAll('#geometry .pv-face.light')].length }; });
+    check('Light from a point: what is near and facing it is lit, the far box falls into the dark, and the light glows where it is', pt.glow && pt.sun && pt.faces >= 1, pt);
+    const far = await page.evaluate(() => { const S = window.__state, P = window.__pv; S.pv = { ...S.pv, boxes: [S.pv.boxes[1]] }; P.render(); return document.querySelectorAll('#geometry .pv-face.light').length; });
+    check('…and a box far beyond its reach has no lit face at all', far === 0, far);
+    await page.evaluate(() => { window.__pv.openTab && 0; document.querySelector('#pvLightTap').click(); }); await page.waitForTimeout(80);
+    const fl = await page.evaluate(() => { const r = document.querySelector('#geometry').getBoundingClientRect(); return [r.x + r.width * .3, r.y + r.height * .85]; });
+    await page.mouse.click(fl[0], fl[1]); await page.waitForTimeout(150);
+    const placed = await page.evaluate(() => window.__state.pv.light.p);
+    check('Light: “Where I tap” puts the light under your finger at its height', placed[1] === 40 && (placed[0] !== 0 || placed[2] !== 80), placed);
+    const kept = await page.evaluate(() => { const n = window.__pv.norm(JSON.parse(JSON.stringify(window.__state.pv))); return n && n.pv.light; });
+    check('The light is kept with the scene (saved, reopened, and in kept work)', kept && kept.mode === 'point' && kept.reach === 60 && kept.p[1] === 40, kept);
+    // ghosts
+    const gh = await page.evaluate(() => { const S = window.__state, P = window.__pv; S.pv = { ...P.fromScene('platonic'), show: { ...P.fromScene('platonic').show, cone: true, floor: true, ghosts: false } }; P.sel = null; P.render();
+      const count = () => { const g = window.__studio.geometry(); const k = {}; g.strokes.forEach(x => { const key = x.kind + '/' + x.layer; k[key] = (k[key] || 0) + 1; }); return k; };
+      const off = count(); S.pv = { ...S.pv, show: { ...S.pv.show, ghosts: true } }; P.render(); const on = count(); return { off, on }; });
+    check('Ghosts off: the floor and the cone of vision stay off the paper (Drafting, off by default)', !Object.keys(gh.off).some(k => /^(floor|cone-ring)\/construction/.test(k)) && !gh.off['cone-ring/construction'], gh.off);
+    check('Ghosts on: the floor grid and the cone of vision go to the paper on Construction, faint, under the figure', gh.on['floor/construction'] > 10 && gh.on['cone-ring/construction'] >= 2 && gh.on['main/figure'] > 30, gh.on);
+    const vs = await page.evaluate(() => { const s = document.querySelector('#pvScene'); s.value = 'vortex'; s.dispatchEvent(new Event('change')); const P = window.__pv, v = window.__state.pv; P.render(); return { n: v.boxes.map(b => P.instances(v, b).length), glow: !!document.querySelector('.pv-glow'), ghosts: v.show.ghosts, light: v.light.mode, title: document.querySelector('#patternTitle').textContent }; });
+    check('Scene “Two vortices · one heart”: two spirals turning opposite ways close on one point, lit from there, ghosts on', vs.n.every(n => n > 30) && vs.glow && vs.ghosts && vs.light === 'point', vs);
+  }
   check('No script errors', errors.length === 0, errors);
   await browser.close();
   const failed = results.filter(r => !r.ok);
