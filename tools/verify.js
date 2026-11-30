@@ -942,7 +942,7 @@ for(const k of Object.keys(T))await T[k]();
     // the normaliser keeps the vortex's numbers in range, and more than 48 copies only for a vortex
     const nr = await page.evaluate(A1 => { const P = window.__pv, S = window.__state, raw = JSON.parse(JSON.stringify(S.pv)); raw.boxes = [{ id: 1, x: 0, y: 0, z: 100, w: 12, h: 12, d: 12, arr: { ...A1, orbit: 1e9, radius: -5, shrink: 5 } }, { id: 2, x: 40, y: 0, z: 100, w: 12, h: 12, d: 12, arr: { ...A1, type: 'grid', n: 96, n2: 24 } }];
       const n = P.norm(raw), a = n.pv.boxes[0].arr; return { orbit: a.orbit, radius: a.radius, shrink: a.shrink, grid: n.pv.boxes[1].arr.n, fixed: n.fixed.length > 0 }; }, A1);
-    check('Kept work: a vortex’s turn, radius and shrink are held in range, and only a vortex may have more than 48 copies', nr.orbit === 360 && nr.radius === 0 && nr.shrink === 30 && nr.grid === 48 && nr.fixed, nr);
+    check('Kept work: a vortex’s turn, radius and shrink are held in range, and only a vortex may have more than 48 copies', nr.orbit === 180 && nr.radius === 0 && nr.shrink === 30 && nr.grid === 48 && nr.fixed, nr);
     // reach is reach: inside it a face turned to the light is lit, beyond it the dark takes over
     const reach = await page.evaluate(A1 => { const P = window.__pv, S = window.__state, mk = (id, z) => ({ id, x: 0, y: 0, z, w: 10, h: 10, d: 10, ry: 0, rx: 0, arr: { ...A1, type: 'none' } });
       const tones = z => { S.pv = { ...S.pv, eye: { x: 0, y: 30, z: 0 }, yaw: 0, pitch: 0, light: { mode: 'point', p: [0, 5, z - 5 - 1], reach: 60 }, boxes: [mk(1, z)], show: { ...S.pv.show, values: true } }; P.render(); return ['light', 'mid', 'dark'].map(t => document.querySelectorAll('#geometry .pv-face.' + t).length).join('/'); };
@@ -973,6 +973,69 @@ for(const k of Object.keys(T))await T[k]();
     await page.click('#stClose').catch(() => { }); await page.waitForTimeout(80);
     const sizes = [...html.matchAll(/Shape (\d): Cube, ([\d.]+) ×/g)].map(m => +m[2]);
     check('Setting-out sheet: each vortex copy is listed at its own size (24, 12, 6, 3)', sizes.join() === '24,12,6,3', sizes);
+  }
+  // ── the second review's findings, each held by a check
+  {
+    const blank = async () => { await page.evaluate(() => { const s = document.querySelector('#pvScene'); s.value = 'blank'; s.dispatchEvent(new Event('change')); }); await page.waitForTimeout(250); };
+    const A2 = { type: 'vortex', n: 6, n2: 3, gap: 0, span: 180, axis: 'across', twist: 0, plane: 'floor', levels: 1, lines: true, orbit: 0, radius: 0, shrink: 60 };
+    const scrOf = `(w => { const P = window.__pv, K = P.camera(), v = P.toSvg(P.img(K, P.toCam(K, w))), c = new DOMPoint(v[0], v[1]).matrixTransform(document.querySelector('#geometry').getScreenCTM()); return [c.x, c.y]; })`;
+    const dragAlong = async (from, dir, px) => { await page.mouse.move(from[0], from[1]); await page.mouse.down(); for (let i = 1; i <= 10; i++) { await page.mouse.move(from[0] + dir[0] * px * i / 10, from[1] + dir[1] * px * i / 10); await page.waitForTimeout(10); } await page.mouse.up(); await page.waitForTimeout(100); };
+    const handle = (f, sg) => page.evaluate(([f, sg, scrOf]) => { const scr = eval(scrOf), G = window.__pv.gizmo(), F = G.faces.find(x => x.dim === f && x.sg === sg); const a = scr(F.c), b = scr(F.tip), l = Math.hypot(b[0] - a[0], b[1] - a[1]); return { tip: b, dir: [(b[0] - a[0]) / l, (b[1] - a[1]) / l], front: F.front, k: G.I.k, h: G.I.h, hw: G.I.hw }; }, [f, sg, scrOf]);
+    // an ordinary thin box keeps the handles it always had: stalks at least 3 in long, the turn dial at least 8 in out from its face
+    await blank();
+    const thin = await page.evaluate(() => { const P = window.__pv, S = window.__state; S.pv = { ...S.pv, eye: { x: 30, y: 40, z: 0 }, yaw: -12, pitch: -8, light: { mode: 'sun' }, boxes: [{ id: 1, x: 0, y: 0, z: 90, w: 2, h: 40, d: 2, ry: 0, rx: 0, arr: { type: 'none', n: 1 } }] }; P.sel = { id: 1, k: 0 }; P.render(); P.sync();
+      const G = P.gizmo(), st = G.faces.map(F => Math.hypot(...F.tip.map((x, i) => x - F.c[i]))), dl = G.dial && Math.hypot(...G.dial.map((x, i) => x - G.base[i])); return { st: st.map(v => +v.toFixed(3)), dial: dl && +dl.toFixed(3), bottom: G.faces.some(F => F.dim === 'h' && F.sg < 0 && F.front) || null }; });
+    check('Handles: an ordinary thin box keeps its old handle sizes (3 in stalks, the turn dial 9 in from its centre), so they don’t crowd each other', thin.st.every(v => Math.abs(v - 3) < 1e-6) && Math.abs(thin.dial - 9) < 1e-6, thin);
+    // a vortex's later copies: no turn dial (it would turn the whole spiral) and no bottom handle (its foot stands on the copy below)
+    const vg = await page.evaluate(A2 => { const P = window.__pv, S = window.__state; S.pv = { ...S.pv, eye: { x: 30, y: 6, z: 0 }, yaw: -12, pitch: 6, boxes: [{ id: 1, x: 0, y: 0, z: 90, w: 24, h: 24, d: 24, ry: 0, rx: 0, arr: { ...A2 } }] };
+      const at = k => { P.sel = { id: 1, k }; P.render(); P.sync(); const G = P.gizmo(); return { dial: !!G.dial, bottom: G.faces.find(F => F.dim === 'h' && F.sg < 0).front, drawnDial: !!document.querySelector('[data-pv="turn"]'), drawnBottom: !!document.querySelector('[data-pv="face:3"]') }; };
+      return { first: at(0), later: at(2) }; }, A2);
+    check('Vortex: a later copy has no turn dial and no bottom handle; the first copy keeps both', vg.first.dial && vg.first.drawnDial && !vg.later.dial && !vg.later.drawnDial && !vg.later.bottom && !vg.later.drawnBottom, vg);
+    // a shrunk copy's top handle follows the pointer (its top rises with every copy at or below it)
+    await page.evaluate(A2 => { const P = window.__pv, S = window.__state; S.pv = { ...S.pv, eye: { x: 0, y: 70, z: 20 }, yaw: 0, pitch: -24, show: { ...S.pv.show, snap: false }, boxes: [{ id: 1, x: 0, y: 0, z: 90, w: 24, h: 24, d: 24, ry: 0, rx: 0, arr: { ...A2 } }] }; P.sel = { id: 1, k: 3 }; P.render(); P.sync(); }, A2);
+    const top0 = await handle('h', 1);
+    const tEnd = [top0.tip[0] + top0.dir[0] * 30, top0.tip[1] + top0.dir[1] * 30];
+    await dragAlong(top0.tip, top0.dir, 30);
+    const top1 = await handle('h', 1), tb = await page.evaluate(() => window.__state.pv.boxes[0]);
+    check('Vortex: dragging a shrunk copy’s top handle moves that top with the pointer, and the spiral stays where it is', top1.h > top0.h && Math.hypot(top1.tip[0] - tEnd[0], top1.tip[1] - tEnd[1]) < 6 && tb.x === 0 && tb.y === 0 && tb.z === 90, { top0, top1, tEnd, box: { x: tb.x, y: tb.y, z: tb.z, h: tb.h } });
+    // a copy of a vortex that doesn't shrink is still a copy: stretching it never moves the spiral
+    await page.evaluate(A2 => { const P = window.__pv, S = window.__state; S.pv = { ...S.pv, eye: { x: 40, y: 40, z: 0 }, yaw: -24, pitch: -10, show: { ...S.pv.show, snap: false }, boxes: [{ id: 1, x: 0, y: 0, z: 90, w: 12, h: 12, d: 12, ry: 0, rx: 0, arr: { ...A2, n: 4, shrink: 100 } }] }; P.sel = { id: 1, k: 2 }; P.render(); P.sync(); }, A2);
+    const side = await page.evaluate(scrOf => { const scr = eval(scrOf), G = window.__pv.gizmo(), F = G.faces.find(f => f.dim === 'w' && f.front), a = scr(F.c), b = scr(F.tip), l = Math.hypot(b[0] - a[0], b[1] - a[1]); return { sg: F.sg, tip: b, dir: [(b[0] - a[0]) / l, (b[1] - a[1]) / l] }; }, scrOf);
+    const sEnd = [side.tip[0] + side.dir[0] * 30, side.tip[1] + side.dir[1] * 30];
+    await dragAlong(side.tip, side.dir, 30);
+    const side1 = await page.evaluate(([sg, scrOf]) => { const scr = eval(scrOf), G = window.__pv.gizmo(), F = G.faces.find(f => f.dim === 'w' && f.sg === sg), b = window.__state.pv.boxes[0]; return { tip: scr(F.tip), x: b.x, z: b.z, w: b.w }; }, [side.sg, scrOf]);
+    check('Vortex: stretching a copy of an unshrunk spiral moves its face with the pointer and leaves the spiral where it is', side1.w > 12 && side1.x === 0 && side1.z === 90 && Math.hypot(side1.tip[0] - sEnd[0], side1.tip[1] - sEnd[1]) < 6, { side, side1, sEnd });
+    // "Where I tap": never under the floor, and never miles off when you tap near the horizon
+    await blank();
+    const tapAt = async (light, where) => { await page.evaluate(L => { const S = window.__state, P = window.__pv; S.pv = { ...S.pv, eye: { x: 0, y: 40, z: 0 }, yaw: 0, pitch: 0, light: L, show: { ...S.pv.show, values: true } }; P.sel = null; P.render(); P.sync(); document.querySelector('#pvLightTap').click(); }, light); await page.waitForTimeout(60);
+      const pt = await page.evaluate(([where, scrOf]) => { const r = document.querySelector('#geometry').getBoundingClientRect(); if (where === 'low') return [r.x + r.width * .45, r.y + r.height * .9]; const K = window.__pv.camera(), h = eval(scrOf)([K.E[0], K.E[1], K.E[2] + 1e6]); return [h[0] + 15, h[1] - 2]; }, [where, scrOf]);
+      await page.mouse.click(pt[0], pt[1]); await page.waitForTimeout(150);
+      return page.evaluate(([pt, d0, scrOf]) => { const P = window.__pv, K = P.camera(), L = window.__state.pv.light, s = eval(scrOf)(L.p); return { p: L.p, off: Math.hypot(s[0] - pt[0], s[1] - pt[1]), dist: Math.hypot(...L.p.map((v, i) => v - K.E[i])), d0, armed: P.placing }; }, [pt, Math.hypot(0, light.p[1] - 40, light.p[2]), scrOf]); };
+    const low = await tapAt({ mode: 'point', p: [0, 200, 600], reach: 200 }, 'low');
+    check('Light: a tap low in the picture with the light high above you puts it on the floor under your finger, never beneath it', low.p[1] >= 0 && low.p[1] < .5 && low.off < 3 && !low.armed, low);
+    const far = await tapAt({ mode: 'point', p: [0, 60, 80], reach: 200 }, 'horizon');
+    check('Light: a tap just above the horizon keeps the light within reach of where it was (under your finger, not 1,000 in away)', far.dist <= 4 * far.d0 + 120 && far.off < 3 && far.p[1] >= 0, far);
+    // the light's name reads right when its direction is no vanishing point in this view
+    const nm = await page.evaluate(() => { const S = window.__state, P = window.__pv; S.pv = { ...S.pv, light: { mode: 'vp', dir: [.3, .8, .5] } }; P.render(); P.sync(); const lab = document.querySelector('#geometry .pv-light-label'); return { note: document.querySelector('#pvLightNote').textContent, label: lab ? lab.textContent : null }; });
+    check('Light: a direction that is no vanishing point in view reads plainly (“the direction you chose”, the marker just says LIGHT)', /the direction you chose/.test(nm.note) && !/the its|its direction/i.test(nm.note) && (nm.label === null || nm.label === 'LIGHT'), nm);
+    // waiting for a tap ends with the scene: a new scene, a fresh start, a file opened
+    const disarm = await page.evaluate(() => { const S = window.__state, P = window.__pv, arm = () => { S.pv = { ...S.pv, light: { mode: 'point', p: [0, 60, 80], reach: 100 } }; P.sync(); P.placing = false; document.querySelector('#pvLightTap').click(); return P.placing; };
+      const out = {}; out.armed = arm(); const s = document.querySelector('#pvScene'); s.value = 'vortex'; s.dispatchEvent(new Event('change')); out.scene = P.placing;
+      arm(); P.clearAll(true); out.fresh = P.placing; return out; });
+    check('Light: waiting for “Where I tap” ends when a new scene comes in or you start fresh', disarm.armed === true && disarm.scene === false && disarm.fresh === false, disarm);
+    // a tap that lands on a handle while waiting places the light (it isn't swallowed)
+    await blank();
+    const onH = await page.evaluate(scrOf => { const S = window.__state, P = window.__pv; S.pv = { ...S.pv, eye: { x: 30, y: 40, z: 0 }, yaw: -12, pitch: -8, light: { mode: 'point', p: [0, 60, 80], reach: 100 }, boxes: [{ id: 1, x: 0, y: 0, z: 90, w: 12, h: 12, d: 12, ry: 0, rx: 0, arr: { type: 'none', n: 1 } }] }; P.sel = { id: 1, k: 0 }; P.render(); P.sync(); document.querySelector('#pvLightTap').click();
+      const r = document.querySelector('[data-pv^="face:"] rect').getBoundingClientRect(); return { pt: [r.x + r.width / 2, r.y + r.height / 2], p0: S.pv.light.p }; }, scrOf);
+    await page.mouse.click(onH.pt[0], onH.pt[1]); await page.waitForTimeout(150);
+    const onH2 = await page.evaluate(() => ({ p: window.__state.pv.light.p, armed: window.__pv.placing, w: window.__state.pv.boxes[0].w }));
+    check('Light: a tap that lands on a handle while waiting places the light there (and leaves the shape alone)', onH2.p.join() !== onH.p0.join() && !onH2.armed && onH2.w === 12, { onH, onH2 });
+    // the sliders and kept files agree on a vortex's ranges; the vortex scene draws every copy it asks for
+    const rng = await page.evaluate(() => { const P = window.__pv, S = window.__state, raw = JSON.parse(JSON.stringify(S.pv)); raw.boxes = [{ id: 1, x: 0, y: 0, z: 100, w: 12, h: 12, d: 12, arr: { type: 'vortex', n: 12, orbit: -200, radius: 0, shrink: 30 } }]; const a = P.norm(raw).pv.boxes[0].arr, i = id => document.querySelector('#' + id);
+      return { orbit: [i('pvOrbit').min, i('pvOrbit').max].join(), shrink: i('pvShrink').min, kept: [a.orbit, a.shrink].join() }; });
+    check('Vortex: the turn slider and kept files both run −180°…180°, the shrink slider and files both reach 30%', rng.orbit === '-180,180' && rng.shrink === '30' && rng.kept === '-180,30', rng);
+    const vs = await page.evaluate(() => { const s = document.querySelector('#pvScene'); s.value = 'vortex'; s.dispatchEvent(new Event('change')); const P = window.__pv, S = window.__state; return S.pv.boxes.map(b => [b.arr.n, P.instances(S.pv, b).length].join('/')); });
+    check('Scene “Two vortices”: each spiral draws every copy it asks for', vs.every(v => { const [a, b] = v.split('/'); return a === b; }), vs);
   }
   check('No script errors', errors.length === 0, errors);
   await browser.close();
