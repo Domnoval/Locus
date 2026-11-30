@@ -436,7 +436,7 @@
     body.pv-app .pv-lock{display:inline-flex}body.pv-ref .pv-lock{display:none}
     .pv-orbit{display:none;position:absolute;left:10px;top:50%;margin-top:-26px;z-index:4;width:52px;height:52px;padding:0;align-items:center;justify-content:center;border:1px solid var(--line);border-radius:50%;background:color-mix(in srgb,var(--panel) 88%,transparent);color:var(--muted);touch-action:none;cursor:grab}
     .pv-orbit svg{width:26px;height:26px;pointer-events:none}.pv-orbit:hover{color:var(--ink);border-color:var(--strong)}.pv-orbit.active{color:var(--accent-ink);background:var(--accent);border-color:var(--accent);cursor:grabbing}
-    body.pv-app .pv-orbit{display:inline-flex}body.pv-ref .pv-orbit,body.pv-locked .pv-orbit,body.pv-walk .pv-orbit{display:none}
+    body.pv-app .pv-orbit{display:inline-flex}body.pv-ref .pv-orbit,body.pv-locked .pv-orbit,body.pv-walk .pv-orbit,body.pv-app .pv-orbit.pv-noroom{display:none}
     body.pv-locked .pv-lock{color:var(--accent-ink);background:var(--accent);border-color:var(--accent)}
     body:not(.pv-locked) .pv-lock .shackle{transform:translate(4px,-1px) rotate(18deg);transform-origin:16px 11px}
     body.pv-locked .canvas-wrap{cursor:move}
@@ -1381,7 +1381,7 @@
       drawMarks(K);
       drawSquares();
       if(!harvesting){drawOverlay(K,list);const t=snapNote?snapNote.text:'';if(t&&t!==lastSnap&&drag)buzz();lastSnap=t}
-      if(!harvesting&&!walking){placeBoxBar(K,list);drawPlan(K,list);if(!interacting){readouts(K,list);renderShots()}heading(K);save()}}
+      if(!harvesting&&!walking){placeBoxBar(K,list);placePuck();drawPlan(K,list);if(!interacting){readouts(K,list);renderShots()}heading(K);save()}}
     // where the light is on the picture: a vanishing point's image, or a point's; null if it's behind you
     function lightSpot(K,pv=st()){const L=pv.light;if(!L||L.mode==='sun')return null;if(L.mode==='vp'){const q=dirImg(K,mv(K.CT,unit(L.dir)));return q&&Math.hypot(...q)<40*K.D?q:null}const c=toCam(K,L.p);return(!K.curvi&&c[2]<NEAR)?null:img(K,c)}
     function drawGlow(K){const q=lightSpot(K);if(!q)return;if(!els.svg.querySelector('#pvGlowGrad')){const d=svgEl('defs',{}),g=svgEl('radialGradient',{id:'pvGlowGrad'});[[0,.62],[.18,.34],[.5,.1],[1,0]].forEach(([o,a])=>g.appendChild(svgEl('stop',{offset:o,style:`stop-color:var(--lineage);stop-opacity:${a}`})));d.appendChild(g);els.svg.insertBefore(d,els.svg.firstChild)}
@@ -1601,6 +1601,9 @@
     function twistable(){if(!sel||!lastFrame)return null;const I=selInstance(lastFrame.list);if(!I)return null;const b=I.b,up=mv(I.R,[0,1,0]);if(Math.abs(up[1]-1)>1e-6||b.arr&&b.arr.type==='vortex'&&I.k>0)return null;return b}
     // a touch on the chosen shape's body slides it, even where a handle's (generous) hit circle overlaps the body; the handle's own square still stretches
     function bodyFirst(p,f){if(lastPtr==='mouse'||!steady)return false;const G=gizmo();if(!G)return false;const K=camera(),q0=img(K,toCam(K,G.faces[f].tip)),t=q0&&toSvg(q0);if(!t||Math.hypot(t[0]-p[0],t[1]-p[1])<12*U)return false;return!!pick(p[0],p[1])}
+    // ◎ sits on the left edge, halfway down what the sheet leaves of the picture, and steps out of the way when there's no room
+    function placePuck(){try{const b=q('pvWalkRound');if(!b)return;const wr=els.wrap.getBoundingClientRect();let top0=wr.top+8,bot=wr.bottom-8;if(sheetMode()){const t=side.getBoundingClientRect().top;if(t<bot)bot=t-8}const room=bot-top0;
+      b.classList.toggle('pv-noroom',room<64);b.style.marginTop='0';b.style.top=Math.round(top0+Math.max(0,room/2-26)-wr.top)+'px'}catch{}}
     function startPuck(e,p){if(viewLock)return;closeShapeDrag();const K=camera(),F=focus(),E=K.E,r=Math.max(1,len(sub(E,F)));cancelAnimationFrame(glide);try{els.wrap.setPointerCapture(e.pointerId)}catch{}beginChange();interacting=true;
       drag={type:'orbit',p,F,r,az:Math.atan2(E[0]-F[0],E[2]-F[2])*R2D,el:Math.asin(clamp((E[1]-F[1])/r,-1,1))*R2D,moved:true,puck:e.pointerId,hold:e.pointerId,cx:e.clientX,cy:e.clientY,holdAt:[e.clientX,e.clientY]};q('pvWalkRound').classList.add('active');buzz(6)}
     // re-aim the walk-round from where the eye is now, steered by pointer id from (x, y)
@@ -1982,6 +1985,7 @@
     // type into a size and the sheet lifts, with the field clear of the keyboard
     side.addEventListener('focusin',e=>{const t=e.target;if(!document.body.classList.contains('pv-touch')||!t.matches('input[type=number],input[type=text]'))return;if(sheetMode()&&side.dataset.sheet!=='full')setSheet('full');setTimeout(()=>t.scrollIntoView({block:'start'}),340)});
     function openTab(t){tabOf[state.app]=t;side.dataset.tab=t;if(side.dataset.sheet==='peek')setSheet('half');syncTouch()}
+    side.addEventListener('transitionend',()=>placePuck());addEventListener('resize',()=>placePuck());
     function setSheet(v){side.dataset.sheet=v;side.style.transform='';side.scrollTop=0;if(v==='peek')disarmBack();else armBack()}
     onTap($('#pvSheetBar'),'[data-t]',t=>{{if(side.dataset.tab===t.dataset.t&&side.dataset.sheet!=='peek')setSheet('peek');else openTab(t.dataset.t);syncTouch()}});
     // drag the sheet by its bar: it follows the finger, then settles on peek, half or full
