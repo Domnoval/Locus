@@ -277,7 +277,7 @@ tools/                  Playwright checks (see below)
 
 ```
 npm i -D playwright       # or set PLAYWRIGHT to an existing install
-node tools/verify.js              # 394 pass/fail checks: kernel provenance, 78 chords, Flower r = d, √3, the Sri Yantra, planner VPs and arcs, hidden lines, drag, export, and the planner on an emulated Galaxy S24 and Galaxy Tab S9 (upright and on its side) driven by real touch events …
+node tools/verify.js              # 396 pass/fail checks: kernel provenance, 78 chords, Flower r = d, √3, the Sri Yantra, planner VPs and arcs, hidden lines, drag, export, and the planner on an emulated Galaxy S24 and Galaxy Tab S9 (upright and on its side) driven by real touch events …
 node tools/output-check.js        # 56 pass/fail checks on what leaves the Studio, read from the real downloaded files: the same file at any magnification, slide, lock or window size; every line in a print, plotter or stencil file is a line on screen (every figure, four scenes); the grid's letters; thin things hiding what is behind them, against an independent ray cast; PNG shape, name and dpi; depth ink; millimetres (Inkscape reads the size too, if it is installed)
 node tools/sweep.js               # every figure × view × step × overlay, looking for script errors and for a step that does not show its own label; fails if it finds one
 node tools/studio-sweep.js        # print / plotter / stencil for every figure × view × primitive; fails on a script error or a number that is not finite
@@ -339,10 +339,11 @@ node tools/touch-check.js         # phone, tablet and desktop: each mode shows o
   - Then 4 more after a focused seventh review (390 in all):
     - **Frames you let go:** whether you let one go or the 24-frame limit pushed it out, it stays gone. No put-aside store, changed copy of the scene or undo brings it back, unless you keep that very view again.
     - **The Easel:** with a full undo history, a step there is still found by the step you were on, so it carries your own view.
-  - Then 4 more after two focused reviews (394 in all):
+  - Then 6 more after three focused reviews (396 in all):
     - **The "let go" memory is per scene.** The same view kept in two scenes is two frames.
     - **A Keep file you open keeps all its frames,** even ones let go since you saved it, for as long as you work in it. Undoing the open leaves a let-go frame gone.
     - **A damaged put-aside store is skipped.** Keeping and letting go still work.
+    - **Letting a frame go:** if you've opened the same file twice, it goes from both copies. After a reload, the scene you were working in keeps its frames as its own.
 - **v18, Sticky floor**: after "the controls just aren't intuitive", and six threads of research on why (`reports/Natural controls for Locus.md` in the Claude Master Folder).
   - The grabbed point stays exactly under your finger (Steady's speed cap, which made shapes lag behind the finger, is gone); a depth limit near the horizon replaces it.
   - Gestures are decided on first touch: tap chooses, hold picks up, drag on an unchosen shape slides the picture, two-finger twist turns the chosen shape past an 11.25° dead-zone.

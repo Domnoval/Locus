@@ -1553,6 +1553,20 @@ for(const k of Object.keys(T))await T[k]();
     await sp.goto('file://' + file + '?app=perspective&face=stage'); await sp.waitForTimeout(1200); await pick('room'); await sp.waitForTimeout(500); const dz0 = await nowN();
     await keep1(); await tap(200, 300); await sp.waitForTimeout(300); const dz1 = await nowN(); await letGo1(); const dz2 = await nowN();
     check('A damaged store of put-aside frames (values that are not lists) breaks nothing: keeping and letting go work, with no error', dz1 === dz0 + 1 && dz2 === dz0 && errors.length === ePre, { dz0, dz1, dz2, errs: errors.slice(ePre) });
+    // ── after a further focused review: a frame let go in a file stays gone from every copy of it; the scene you were in keeps its frames across a reload
+    await ringTo('edit'); await sp.evaluate(() => { const s = document.querySelector('#pvScene'); s.value = 'room'; s.dispatchEvent(new Event('change')); }); await sp.waitForTimeout(300);
+    await sp.evaluate(() => { const v = window.__state.pv; v.catches = [3, 7].map(i => ({ eye: { x: v.eye.x + i, y: v.eye.y, z: v.eye.z }, yaw: v.yaw, pitch: v.pitch, roll: 0, cv: { x: 0, y: 0 }, dist: v.dist, proj: v.proj })); });
+    const twoTxt = await sp.evaluate(() => window.__keep.keepFile()); await sp.evaluate(t => window.__keep.openFile(t, 'a.json'), twoTxt); await sp.waitForTimeout(200); await sp.evaluate(t => window.__keep.openFile(t, 'a.json'), twoTxt); await sp.waitForTimeout(200);
+    await sp.evaluate(() => document.querySelector('#pvStageBtn').click()); await sp.waitForTimeout(400); await letGo1(); const tw1 = await nowN(); await ringTo('edit'); await sp.evaluate(() => document.querySelector('#undoBtn').click()); await sp.waitForTimeout(250); const tw2 = await nowN();
+    check('A file opened twice: a frame let go in it stays gone when Undo goes back to the first copy', tw1 === 1 && tw2 === 1, { tw1, tw2 });
+    // reload while working in a file that holds a frame let go elsewhere: the frame is still the scene's own after a trip away and Undo back
+    await sp.evaluate(() => { const s = document.querySelector('#pvScene'); s.value = 'room'; s.dispatchEvent(new Event('change')); }); await sp.waitForTimeout(200);
+    await sp.evaluate(() => { const v = window.__state.pv; v.catches = [11, 13].map(i => ({ eye: { x: v.eye.x + i, y: v.eye.y, z: v.eye.z }, yaw: v.yaw, pitch: v.pitch, roll: 0, cv: { x: 0, y: 0 }, dist: v.dist, proj: v.proj })); });
+    const rTxt = await sp.evaluate(() => window.__keep.keepFile()); await sp.evaluate(() => document.querySelector('#pvStageBtn').click()); await sp.waitForTimeout(400); await letGo1(); await ringTo('edit');
+    await sp.evaluate(t => window.__keep.openFile(t, 'b.json'), rTxt); await sp.waitForTimeout(300); const rl0 = await nowN(); await sp.evaluate(() => window.__pv.stored() && null); await sp.waitForTimeout(600);
+    await sp.goto('file://' + file + '?app=perspective&face=edit'); await sp.waitForTimeout(1000); const rl1 = await nowN();
+    await sp.evaluate(() => { const s = document.querySelector('#pvScene'); s.value = 'tower'; s.dispatchEvent(new Event('change')); }); await sp.waitForTimeout(200); await sp.evaluate(() => document.querySelector('#undoBtn').click()); await sp.waitForTimeout(250); const rl2 = await nowN();
+    check('After a reload, the scene you were working in keeps the frames it holds as its own: another scene and Undo back, and they are all still there', rl0 === 2 && rl1 === 2 && rl2 === 2, { rl0, rl1, rl2 });
     await sctx.close();
   }
   check('No script errors', errors.length === 0, errors);

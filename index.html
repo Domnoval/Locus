@@ -1173,7 +1173,7 @@
       return{pv,sel:s,fixed:R.fixed,dropped}}
     function initial(){let raw=null;try{raw=localStorage.getItem('locus-pv')}catch{}if(raw==null)return fromScene('overhead');
       let v=null;try{v=JSON.parse(raw)}catch{}const n=normPv(v);if(!n){keepNotes.push({area:'scene',lost:true});return fromScene('overhead')}
-      if(n.fixed.length||n.dropped)keepNotes.push({area:'scene',fixed:n.fixed,dropped:n.dropped});sel=n.sel;return n.pv}
+      if(n.fixed.length||n.dropped)keepNotes.push({area:'scene',fixed:n.fixed,dropped:n.dropped});sel=n.sel;adopt(n.pv);return n.pv}   // the scene you were working in holds its frames as its own
     const st=()=>state.pv;
     // each piece of work (a scene picked, a file opened, a fresh start) is one identity, kept through its edits and its undo history: Stage's kept frames go with it
     const WORK=new WeakMap();let workN=0;const workOf=pv=>{if(!pv)return 0;let w=WORK.get(pv);if(!w)WORK.set(pv,w=++workN);return w},asWork=(pv,w)=>{WORK.set(pv,w);return pv},newWork=()=>WORK.set(state.pv,++workN);
@@ -1984,7 +1984,7 @@
     const ownFrames=new Map(),goneKey=(sc,c)=>(sc||'')+'|'+camKey(c),live=(C,sc,w)=>Array.isArray(C)?C.filter(c=>{if(!c||!c.eye)return false;const k=goneKey(sc,c);return!gone.has(k)||!!(w&&ownFrames.get(w)?.has(k))}):[],sceneOfKey=k=>k.slice(0,k.lastIndexOf(':')),writeGone=()=>{try{localStorage.setItem('locus-frames-gone',JSON.stringify([...gone].slice(-300)))}catch{}};
     function keepFrames(){const pv=st(),id=frameKey(pv),C=pv.catches||[];byWork.set(workOf(pv),C);if(!C.length)return;const prev=Array.isArray(framesBy[id])?framesBy[id]:[],seen=new Set(C.map(camKey));delete framesBy[id];framesBy[id]=live([...prev.filter(c=>c&&c.eye&&!seen.has(camKey(c))),...C],pv.scene).slice(-24);const ks=Object.keys(framesBy);ks.slice(0,Math.max(0,ks.length-40)).forEach(k=>delete framesBy[k]);try{localStorage.setItem('locus-frames',JSON.stringify(framesBy))}catch{}}
     function withFrames(pv){const C=live(framesBy[frameKey(pv)],pv.scene);if(!C.length)return pv;const n=normPv({...pv,catches:C});return n&&n.pv.catches.length?{...pv,catches:n.pv.catches}:pv}
-    function letGo(...cs){const sc=st().scene,own=ownFrames.get(workOf(st()));cs.forEach(c=>{gone.add(goneKey(sc,c));if(own)own.delete(goneKey(sc,c))});writeGone();Object.keys(framesBy).forEach(k=>{if(sceneOfKey(k)!==(sc||''))return;const L=live(framesBy[k],sc);if(L.length)framesBy[k]=L;else delete framesBy[k]});try{localStorage.setItem('locus-frames',JSON.stringify(framesBy))}catch{}}
+    function letGo(...cs){const sc=st().scene;cs.forEach(c=>{const k=goneKey(sc,c);gone.add(k);ownFrames.forEach(own=>own.delete(k))});writeGone();Object.keys(framesBy).forEach(k=>{if(sceneOfKey(k)!==(sc||''))return;const L=live(framesBy[k],sc);if(L.length)framesBy[k]=L;else delete framesBy[k]});try{localStorage.setItem('locus-frames',JSON.stringify(framesBy))}catch{}}
     // a file you open keeps the frames it holds (even ones let go elsewhere) as its own piece of work: undo back into it brings them, undoing the open or going to the stock scene does not
     function adopt(pv){if(pv)ownFrames.set(workOf(pv),new Set((pv.catches||[]).filter(c=>c&&c.eye).map(c=>goneKey(pv.scene,c))))}
     function carryFrames(next){const cur=st();if(!next||!cur)return next;const w=workOf(next);if(w===workOf(cur))return asWork({...next,catches:cur.catches||[]},w);keepFrames();const C=byWork.get(w);return asWork(C?{...next,catches:live(C,next.scene,w)}:framesBy[frameKey(next)]?withFrames(next):next,w)}
