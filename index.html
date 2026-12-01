@@ -1381,7 +1381,7 @@
       drawMarks(K);
       drawSquares();
       if(!harvesting){drawOverlay(K,list);const t=snapNote?snapNote.text:'';if(t&&t!==lastSnap&&drag)buzz();lastSnap=t}
-      if(!harvesting&&!walking){placeBoxBar(K,list);placePuck();drawPlan(K,list);if(!interacting){readouts(K,list);renderShots()}heading(K);save()}}
+      if(!harvesting&&!walking){placeBoxBar(K,list);queuePuck();drawPlan(K,list);if(!interacting){readouts(K,list);renderShots()}heading(K);save()}}
     // where the light is on the picture: a vanishing point's image, or a point's; null if it's behind you
     function lightSpot(K,pv=st()){const L=pv.light;if(!L||L.mode==='sun')return null;if(L.mode==='vp'){const q=dirImg(K,mv(K.CT,unit(L.dir)));return q&&Math.hypot(...q)<40*K.D?q:null}const c=toCam(K,L.p);return(!K.curvi&&c[2]<NEAR)?null:img(K,c)}
     function drawGlow(K){const q=lightSpot(K);if(!q)return;if(!els.svg.querySelector('#pvGlowGrad')){const d=svgEl('defs',{}),g=svgEl('radialGradient',{id:'pvGlowGrad'});[[0,.62],[.18,.34],[.5,.1],[1,0]].forEach(([o,a])=>g.appendChild(svgEl('stop',{offset:o,style:`stop-color:var(--lineage);stop-opacity:${a}`})));d.appendChild(g);els.svg.insertBefore(d,els.svg.firstChild)}
@@ -1601,14 +1601,18 @@
     function twistable(){if(!sel||!lastFrame)return null;const I=selInstance(lastFrame.list);if(!I)return null;const b=I.b,up=mv(I.R,[0,1,0]);if(Math.abs(up[1]-1)>1e-6||b.arr&&b.arr.type==='vortex'&&I.k>0)return null;return b}
     // a touch on the chosen shape's body slides it, even where a handle's (generous) hit circle overlaps the body; the handle's own square still stretches
     function bodyFirst(p,f){if(lastPtr==='mouse'||!steady)return false;const G=gizmo();if(!G)return false;const K=camera(),q0=img(K,toCam(K,G.faces[f].tip)),t=q0&&toSvg(q0);if(!t||Math.hypot(t[0]-p[0],t[1]-p[1])<14*U)return false;return!!pick(p[0],p[1])}
-    // ◎ sits on the left edge of what the sheet leaves of the picture, where it covers the fewest shapes and not the box bar (the near floor first, then the sky, then halfway), and steps out of the way when there's no room
-    let puckSig=null;
+    // ◎ sits on the left edge of what the sheet leaves of the picture, where it covers the fewest drawn shapes and not the box bar (the near floor first, then the sky, then halfway), and steps out of the way when there's no room. Each shape counts as a disc on screen, so it costs next to nothing in a scene of a thousand copies
+    let puckSig=null,puckQ=0;
+    // ◎'s place is worked out when the page is idle: reading where the picture and the sheet are inside a render would force a layout of the whole drawing (100 ms in a scene of a thousand copies)
+    function queuePuck(){if(puckQ)return;const ric=window.requestIdleCallback;puckQ=ric?ric(()=>{puckQ=0;placePuck()},{timeout:250}):setTimeout(()=>{puckQ=0;placePuck()},60)}
     function placePuck(){try{const b=q('pvWalkRound');if(!b)return;const wr=els.wrap.getBoundingClientRect();let top0=wr.top+8,bot=wr.bottom-8;if(sheetMode()){const t=side.getBoundingClientRect().top;if(t<bot)bot=t-8}const room=bot-top0;
       b.classList.toggle('pv-noroom',room<64);b.style.marginTop='0';if(room<64)return;
       const bar=boxBar.hidden?null:boxBar.getBoundingClientRect(),sig={pv:st(),s:view.s,ox:view.ox,oy:view.oy,t:Math.round(top0),bt:Math.round(bot),l:Math.round(wr.left),bar:bar?[bar.left,bar.top].map(Math.round).join():''};
       if(drag||interacting){if(puckSig)return}else if(puckSig&&Object.keys(sig).every(k=>sig[k]===puckSig[k]))return;puckSig=sig;
-      const m=els.svg.getScreenCTM(),inv=m&&m.inverse(),L=wr.left+10,cands=[bot-52,top0,top0+(room-52)/2];let best=cands[0],bestS=1e9;
-      for(const y of cands){let sc=0;if(bar&&L<bar.right&&L+52>bar.left&&y<bar.bottom&&y+52>bar.top)sc+=20;if(inv&&lastFrame)for(const fx of [.2,.5,.8])for(const fy of [.2,.5,.8]){const q2=new DOMPoint(L+52*fx,y+52*fy).matrixTransform(inv);if(pick(q2.x,q2.y))sc++}
+      const L=wr.left+10,cands=[bot-52,top0,top0+(room-52)/2];let best=cands[0],bestS=1e9;
+      // every shape as a disc on screen (its centre and radius, two projections each): cheap even for a thousand copies
+      const disks=[],K=lastFrame&&lastFrame.K,m=els.svg.getScreenCTM();if(K&&m){const right=mv(K.C,[1,0,0]);for(const I of lastFrame.list){const c=I.c||I.t,a=img(K,toCam(K,c));if(!a)continue;const r0=I.rad||Math.max(I.hw,I.h,I.hd),e=img(K,toCam(K,add(c,scl(right,r0)))),pa=toSvg(a),P=new DOMPoint(pa[0],pa[1]).matrixTransform(m);let r=24;if(e){const pe=toSvg(e);r=Math.hypot(pe[0]-pa[0],pe[1]-pa[1])*m.a}disks.push([P.x,P.y,r])}}
+      for(const y of cands){let sc=0;if(bar&&L<bar.right&&L+52>bar.left&&y<bar.bottom&&y+52>bar.top)sc+=20;for(const [x0,y0,r] of disks){const dx=x0-clamp(x0,L,L+52),dy=y0-clamp(y0,y,y+52);if(dx*dx+dy*dy<r*r)sc++}
         if(sc<bestS){best=y;bestS=sc;if(!sc)break}}
       b.style.top=Math.round(best-wr.top)+'px'}catch{}}
     // a twist turns more than the pair slides (by 30%) and more than twice its change in spread, keeps turning between two looks, and starts near its starting spread; a pinch or a slide is the picture's
@@ -1997,7 +2001,7 @@
     // type into a size and the sheet lifts, with the field clear of the keyboard
     side.addEventListener('focusin',e=>{const t=e.target;if(!document.body.classList.contains('pv-touch')||!t.matches('input[type=number],input[type=text]'))return;if(sheetMode()&&side.dataset.sheet!=='full')setSheet('full');setTimeout(()=>t.scrollIntoView({block:'start'}),340)});
     function openTab(t){tabOf[state.app]=t;side.dataset.tab=t;if(side.dataset.sheet==='peek')setSheet('half');syncTouch()}
-    side.addEventListener('transitionend',()=>placePuck());addEventListener('resize',()=>placePuck());
+    side.addEventListener('transitionend',()=>queuePuck());addEventListener('resize',()=>queuePuck());
     function setSheet(v){side.dataset.sheet=v;side.style.transform='';side.scrollTop=0;if(v==='peek')disarmBack();else armBack()}
     onTap($('#pvSheetBar'),'[data-t]',t=>{{if(side.dataset.tab===t.dataset.t&&side.dataset.sheet!=='peek')setSheet('peek');else openTab(t.dataset.t);syncTouch()}});
     // drag the sheet by its bar: it follows the finger, then settles on peek, half or full
