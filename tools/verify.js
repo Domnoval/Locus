@@ -1537,8 +1537,13 @@ for(const k of Object.keys(T))await T[k]();
     await sp.evaluate(() => document.querySelector('#pvStageBtn').click()); await sp.waitForTimeout(400); await pick('room'); await sp.waitForTimeout(500);
     await keep1(); await tap(200, 300); await sp.waitForTimeout(400); await keep1(); await tap(200, 300); await sp.waitForTimeout(300); const fileTxt = await sp.evaluate(() => window.__keep.keepFile()), kf0 = await nowN();
     await letGo1(); await sp.evaluate(() => window.__pv.setStage(false)); await sp.waitForTimeout(200); await sp.evaluate(t => window.__keep.openFile(t, 'room.json'), fileTxt); await sp.waitForTimeout(300); const kf1 = await nowN();
-    await sp.evaluate(() => document.querySelector('#pvStageBtn').click()); await sp.waitForTimeout(400); await pick('tower'); await pick('room'); await sp.waitForTimeout(300); const kf2 = await nowN();
-    check('A Keep file you open keeps all its frames, even one you had let go since you saved it, and they are there again after another scene and back', kf1 === kf0 && kf2 === kf0, { kf0, kf1, kf2 });
+    await sp.evaluate(() => document.querySelector('#pvStageBtn').click()); await sp.waitForTimeout(400); await pick('tower'); await ringTo('edit'); await sp.evaluate(() => document.querySelector('#undoBtn').click()); await sp.waitForTimeout(300); const kf2 = await nowN();
+    check('A Keep file you open keeps all its frames, even one you had let go since you saved it, and Undo back into it from another scene brings them all', kf1 === kf0 && kf2 === kf0, { kf0, kf1, kf2 });
+    // undoing the open: the frame you had let go is gone again, and stays gone in the scene
+    await sp.evaluate(() => document.querySelector('#pvStageBtn').click()); await sp.waitForTimeout(400); await pick('tower'); await pick('room'); const ko0 = await nowN(); await ringTo('edit');
+    await sp.evaluate(t => window.__keep.openFile(t, 'room.json'), fileTxt); await sp.waitForTimeout(300); const ko1 = await nowN(); await sp.evaluate(() => document.querySelector('#toast button').click()); await sp.waitForTimeout(300); const ko2 = await nowN();
+    await sp.evaluate(() => document.querySelector('#pvStageBtn').click()); await sp.waitForTimeout(400); await pick('tower'); await pick('room'); const ko3 = await nowN();
+    check('In the stock Room (the frame you let go is gone), open the file that has it, then Undo the open: it is gone again, and stays gone after another scene and back', ko0 === kf0 - 1 && ko1 === kf0 && ko2 === ko0 && ko3 === ko0, { kf0, ko0, ko1, ko2, ko3 });
     // the sameView view kept in two scenes: letting it go in one leaves it in the other
     const sameView = () => sp.evaluate(() => { const v = window.__state.pv; v.catches = [{ eye: { x: 11.5, y: 40, z: -230.25 }, yaw: 3, pitch: -4, roll: 0, cv: { x: 0, y: 0 }, dist: v.dist, proj: v.proj }]; });
     await pick('tower'); await sameView(); await pick('room'); await sameView(); await letGo1(); const sr0 = await nowN(); await pick('tower'); const st1 = await nowN();
