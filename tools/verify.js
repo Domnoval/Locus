@@ -1424,6 +1424,30 @@ for(const k of Object.keys(T))await T[k]();
     const el = () => sp.evaluate(() => { const v = window.__state.pv, S = window.__pv.spheres; let x = 0, y = 0, z = 0; S.forEach(s => { x += s.c[0]; y += s.c[1]; z += s.c[2]; }); x /= S.length; y /= S.length; z /= S.length; const h = Math.hypot(v.eye.x - x, v.eye.z - z); return { el: Math.atan2(v.eye.y - y, h) * 180 / Math.PI, d: Math.hypot(h, v.eye.y - y) }; });
     const r0 = await el(); await sp.waitForTimeout(6000); const r1 = await el(); const vr = (await st()).variant;
     check('Rise from a high view swings down toward eye level (and back), keeping its distance', vr === 'rise' && (r0.el > 40 ? r1.el < r0.el - 2 : r1.el > r0.el + 2) && Math.abs(r1.d / r0.d - 1) < .05, { vr, r0, r1 });
+    // ── after a fourth review: the Easel's Shots switch projection again; undo, the Easel and opening a file never cost you a view or a frame
+    await scene('street', true); await sp.waitForTimeout(400); await tap(200, 300); const ke4 = await keepRect(); await T('touchStart', [ke4.easel]); await sp.waitForTimeout(40); await T('touchEnd', []); await sp.waitForTimeout(500);
+    let shot = ''; for (let i = 0; i < 12 && !/Fisheye/.test(shot); i++) { await sp.keyboard.press('ArrowRight'); await sp.waitForTimeout(700); shot = await sp.evaluate(() => document.querySelector('#pvRefShot').textContent); }
+    const fish = await sp.evaluate(() => window.__state.pv.proj);
+    check('At the Easel, stepping the Shots to Fisheye gives the curvilinear picture (the projection switches as it should)', /Fisheye/.test(shot) && fish === 'curvi', { shot, fish });
+    // a grid turned on at the Easel stays undoable, with your own view in it
+    await sp.keyboard.press('g'); await sp.waitForTimeout(200); await sp.keyboard.press('Escape'); await sp.waitForTimeout(500); const h4 = await sp.evaluate(() => JSON.stringify([window.__pv.stage.home.eye, window.__pv.stage.home.yaw, window.__pv.stage.home.pitch]));
+    await ringTo('edit'); await sp.evaluate(() => document.querySelector('#undoBtn').click()); await sp.waitForTimeout(300); const u4 = await cam();
+    check('Something done at the Easel (the grid) then undone in the editor leaves your own view, never the Easel’s camera', u4 === h4, { u4, h4 });
+    // undo of a change to the shapes keeps the frames you kept since
+    await sp.evaluate(() => document.querySelector('#pvAdd').click()); await sp.waitForTimeout(200); const nb = await sp.evaluate(() => window.__state.pv.boxes.length);
+    await sp.evaluate(() => document.querySelector('#pvStageBtn').click()); await sp.waitForTimeout(800); const n40 = await sp.evaluate(() => (window.__state.pv.catches || []).length);
+    for (let i = 0; i < 2; i++) { await tap(200, 300); const kk = await keepRect(); await T('touchStart', [kk.keep]); await sp.waitForTimeout(40); await T('touchEnd', []); await sp.waitForTimeout(200); await tap(200, 300); await sp.waitForTimeout(500); }
+    await ringTo('edit'); await sp.evaluate(() => document.querySelector('#undoBtn').click()); await sp.waitForTimeout(200); const ub = await sp.evaluate(() => ({ boxes: window.__state.pv.boxes.length, n: (window.__state.pv.catches || []).length }));
+    check('Undoing a shape you added before keeping frames takes the shape away and keeps the frames', ub.boxes === nb - 1 && ub.n === n40 + 2, { nb, n40, ub });
+    // leaving Stage while it glides back to a kept frame leaves your view as it was
+    await sp.evaluate(() => document.querySelector('#pvStageBtn').click()); await sp.waitForTimeout(600); const h5 = await sp.evaluate(() => JSON.stringify([window.__pv.stage.home.eye, window.__pv.stage.home.yaw, window.__pv.stage.home.pitch]));
+    await ringTo('frames'); await sp.evaluate(() => document.querySelector('.pv-stage-frame button').click()); await sp.waitForTimeout(150); const kb = await sp.evaluate(() => document.querySelector('#pvStageKeep').hidden); await sp.keyboard.press('Escape'); await sp.waitForTimeout(800); const l5 = await cam();
+    check('Leaving Stage in the middle of a glide back to a kept frame leaves your view exactly as it was, and Keep waits until the glide lands', l5 === h5 && kb, { same: l5 === h5, keepHidden: kb });
+    // opening a file puts the scene's kept frames aside, to come back with the scene
+    const nf = await sp.evaluate(() => (window.__state.pv.catches || []).length), other = await sp.evaluate(() => { const v = window.__state.pv, f = JSON.parse(window.__keep.keepFile()); f.scene = { ...f.scene, scene: 'room', name: 'A room of cubes', boxes: f.scene.boxes.slice(0, 1), catches: [] }; return JSON.stringify(f); });
+    await sp.evaluate(t => window.__keep.openFile(t, 'other.json'), other); await sp.waitForTimeout(300); const inOther = await sp.evaluate(() => (window.__state.pv.catches || []).length);
+    await sp.evaluate(() => document.querySelector('#pvStageBtn').click()); await sp.waitForTimeout(400); await pick('street'); const backF = await sp.evaluate(() => (window.__state.pv.catches || []).length);
+    check('Opening a file puts the kept frames of the scene you were in aside; going back to that scene brings them back', nf > 0 && inOther === 0 && backF === nf, { nf, inOther, backF });
     await sctx.close();
   }
   check('No script errors', errors.length === 0, errors);
