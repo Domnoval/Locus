@@ -1542,7 +1542,7 @@ for(const k of Object.keys(T))await T[k]();
     // the sameView view kept in two scenes: letting it go in one leaves it in the other
     const sameView = () => sp.evaluate(() => { const v = window.__state.pv; v.catches = [{ eye: { x: 11.5, y: 40, z: -230.25 }, yaw: 3, pitch: -4, roll: 0, cv: { x: 0, y: 0 }, dist: v.dist, proj: v.proj }]; });
     await pick('tower'); await sameView(); await pick('room'); await sameView(); await letGo1(); const sr0 = await nowN(); await pick('tower'); const st1 = await nowN();
-    check('The sameView view kept in two scenes: letting it go in Room leaves it in Tower', sr0 === 0 && st1 === 1, { sr0, st1 });
+    check('The same view kept in two scenes: letting it go in Room leaves it in Tower', sr0 === 0 && st1 === 1, { sr0, st1 });
     // a damaged store of put-aside frames: letting go and keeping still work, with no error
     const ePre = errors.length; await sp.evaluate(() => localStorage.setItem('locus-frames', JSON.stringify({ 'room:x': { x: 5 }, 'tower:y': 7, junk: null })));
     await sp.goto('file://' + file + '?app=perspective&face=stage'); await sp.waitForTimeout(1200); await pick('room'); await sp.waitForTimeout(500); const dz0 = await nowN();
