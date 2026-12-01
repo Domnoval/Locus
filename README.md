@@ -64,6 +64,30 @@ The solids are 3D, so they start from canonical coordinates (noted on every vert
 
 Two worlds, both designed on purpose. **Night instrument** is the default: blue-black ground, bone-white hairlines, slate construction circles, one cinnabar accent on whatever the current step just built, and gold for lineage traces. **Geometer's notebook** is the light mode: warm paper with a faint grain, graphite lines, blue-pencil construction circles and red-pencil accents. Every centre is a compass pinhole. The theme button cycles System → Night → Paper and remembers your choice. Type is Instrument Serif for the figure's name, IBM Plex Sans for the interface, and IBM Plex Mono for labels and readouts. Panels are hairline rules rather than cards.
 
+## Stage (the moving picture)
+
+On a phone, Perspective opens on **Stage**: your scene full screen and moving, so you can see a form from every side before you paint one of them.
+
+- **Orbit** turns round the forms like a turntable. Height and tilt stay put, so your verticals stay as you set them.
+- **Fly** loops a figure-eight through the middle of the forms and rises over anything in the way.
+- **Build** lays the construction down as it moves: horizon and floor, then the forms one copy at a time, then the light, then the vanishing points.
+
+How to drive it:
+- **Tap** stops the picture and keeps that frame. **Tap again** to carry on.
+- **Drag** swings round by hand; the motion picks up from where you let go.
+- **Two fingers** come closer or step back.
+- **Hold anywhere** and a ring opens under your thumb: Orbit · Fly · Build · Frames · Scenes · Edit.
+  - Slide onto one and let go.
+  - Or let go in the middle and the ring waits for a tap.
+  - Picking the motion you're already on again changes its speed: 1×, 2×, ½×.
+
+Frames and the editor:
+- **Frames** lists the frames you kept, along one strip at the bottom. Tap one to go back to it, or open it at the Easel to paint from.
+- Frames are kept with the scene's work.
+- **Edit** opens the full editor below; the ▶ button in its top bar brings Stage back.
+- Locus remembers which of the two you were last in.
+- With a mouse, Perspective opens on the editor. `?face=stage` or `?face=edit` picks one from the address.
+
 ## Perspective planner
 
 Open the **Perspective** tab at the top of the sidebar. It's built around the real situation: you, standing in front of a canvas, imagining a room full of forms, and wanting a picture you can paint from.
