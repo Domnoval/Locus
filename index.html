@@ -1175,7 +1175,9 @@
       let v=null;try{v=JSON.parse(raw)}catch{}const n=normPv(v);if(!n){keepNotes.push({area:'scene',lost:true});return fromScene('overhead')}
       if(n.fixed.length||n.dropped)keepNotes.push({area:'scene',fixed:n.fixed,dropped:n.dropped});sel=n.sel;return n.pv}
     const st=()=>state.pv;
-    function set(patch){state.pv={...state.pv,...patch}}
+    // each piece of work (a scene picked, a file opened, a fresh start) is one identity, kept through its edits and its undo history: Stage's kept frames go with it
+    const WORK=new WeakMap();let workN=0;const workOf=pv=>{if(!pv)return 0;let w=WORK.get(pv);if(!w)WORK.set(pv,w=++workN);return w},asWork=(pv,w)=>{WORK.set(pv,w);return pv},newWork=()=>WORK.set(state.pv,++workN);
+    function set(patch){const old=state.pv;state.pv={...old,...patch};if(old)WORK.set(state.pv,workOf(old))}
     function setBox(id,patch){set({boxes:st().boxes.map(b=>b.id===id?{...b,...patch,arr:{...b.arr,...(patch.arr||{})}}:b)})}
     const byId=id=>st().boxes.find(b=>b.id===id);
     let sel=null,hover=null,pin=null;   // {id,k}: the box (and which of its copies) under the hand; pin: an edge whose arc is shown
@@ -1787,7 +1789,7 @@
         const J=[[(qy[0]-q[0])/h,(qp[0]-q[0])/h],[(qy[1]-q[1])/h,(qp[1]-q[1])/h]],det=J[0][0]*J[1][1]-J[0][1]*J[1][0];if(Math.abs(det)<1e-12)break;
         y-=clamp((J[1][1]*r[0]-J[0][1]*r[1])/det,-20,20);p-=clamp((-J[1][0]*r[0]+J[0][0]*r[1])/det,-20,20);p=clamp(p,-80,80)}
       set({yaw:wrap180(r1(y*100)/100),pitch:r1(p*100)/100})}
-    function dblclick(e){if(!walking&&!stage)addAtPoint(ev(e))}
+    function dblclick(e){if(!walking&&!stage&&!easel)addAtPoint(ev(e))}
     function addAtPoint([x,y]){if(pick(x,y))return;const K=camera(),[X,Y]=fromSvg(x,y),d=rayDir(K,X,Y);if(d[1]>=-1e-6)return;const t=-K.E[1]/d[1],q=add(K.E,scl(d,t));
       beginChange();addBox({x:snap(q[0]),z:snap(q[2])});commitChange()}
     // the selected copy's handles: one on a stalk out of each face you can see, and a turn dial at its foot
@@ -1838,7 +1840,7 @@
     function cancelAnimationFrame(id){if(id&&id===glide)glideEnd=null;window.cancelAnimationFrame(id)}
     // An undo, a redo, a restore or a file opened while the camera is gliding: the glide is finished at once and recorded as its own step first, so what comes back is never half of one view and half of another
     function settle(){if(glideEnd){const end=glideEnd;cancelAnimationFrame(glide);end()}}
-    function glideTo(target,ms=560,quiet){if(viewLock&&!walking&&!quiet){locked();return}cancelAnimationFrame(glide);const pv=st(),from={eye:{...pv.eye},yaw:pv.yaw,pitch:pv.pitch,roll:pv.roll||0,dist:pv.dist,cv:{...pv.cv}};if(!quiet)beginChange();if(target.proj&&target.proj!==pv.proj)set({proj:target.proj});   // quiet: Stage's own moves, never a step in your history
+    function glideTo(target,ms=560,quiet){if(viewLock&&!walking&&!quiet){locked();return}cancelAnimationFrame(glide);const pv=st(),from={eye:{...pv.eye},yaw:pv.yaw,pitch:pv.pitch,roll:pv.roll||0,dist:pv.dist,cv:{...pv.cv}};quiet=quiet||!!easel;if(!quiet)beginChange();if(target.proj&&target.proj!==pv.proj)set({proj:target.proj});   // quiet: Stage's own moves, never a step in your history
       const done=()=>{glide=0;glideEnd=null;set({eye:{...target.eye},yaw:target.yaw,pitch:target.pitch,roll:target.roll||0,dist:target.dist,cv:{...target.cv}});render();sync();if(!quiet){commitChange();renderShots()}};
       if(ms<=0||matchMedia('(prefers-reduced-motion: reduce)').matches){done();return}glideEnd=done;
       const t0=performance.now(),dy=wrap180(target.yaw-from.yaw),step=now=>{const u=Math.min(1,(now-t0)/ms),e=u<.5?4*u*u*u:1-Math.pow(-2*u+2,3)/2,L=(a,b)=>a+(b-a)*e;
@@ -1910,6 +1912,7 @@
     function remove(){if(!sel)return;beginChange();set({boxes:st().boxes.filter(b=>b.id!==sel.id)});sel=null;pin=null;render();sync();commitChange()}
     function key(e){if(e.ctrlKey||e.metaKey||e.altKey)return;const k=e.key,b=sel&&byId(sel.id);
       if(k==='Escape'&&refMode()){if(stage&&(ringOpen||!tray.hidden)){closeRing();trayClose();return}refExit();return}
+      if(stage)return;
       if(refMode()){if(k==='ArrowRight'){cycleShot(1);return}if(k==='ArrowLeft'){cycleShot(-1);return}if(k==='g'||k==='G'){refAction('grid');return}if(k==='l'||k==='L'){refAction('lines');return}if(k==='v'||k==='V'){refAction('values');return}}
       if(k==='Escape'){sel=null;pin=null;render();sync();return}
       if(k==='f'||k==='F'){fit(true);render();return}
@@ -1973,9 +1976,10 @@
     // the frames you kept in Stage belong to their scene: put aside when you change scene, there again when you come back to it
     let framesBy={};try{const f=JSON.parse(localStorage.getItem('locus-frames'));if(f&&typeof f==='object'&&!Array.isArray(f))framesBy=f}catch{}
     const frameKey=pv=>{const t=JSON.stringify([pv.boxes,pv.canvas],(k,v)=>k==='id'?undefined:v);let h=5381;for(let i=0;i<t.length;i++)h=(h*33^t.charCodeAt(i))>>>0;return(pv.scene||'')+':'+h.toString(36)};
-    function keepFrames(){const pv=st(),id=frameKey(pv),C=pv.catches||[];if(!C.length&&!framesBy[id])return;delete framesBy[id];if(C.length)framesBy[id]=C;const ks=Object.keys(framesBy);ks.slice(0,Math.max(0,ks.length-40)).forEach(k=>delete framesBy[k]);try{localStorage.setItem('locus-frames',JSON.stringify(framesBy))}catch{}}
+    const byWork=new Map();
+    function keepFrames(){const pv=st(),id=frameKey(pv),C=pv.catches||[];byWork.set(workOf(pv),C);if(!C.length&&!framesBy[id])return;delete framesBy[id];if(C.length)framesBy[id]=C;const ks=Object.keys(framesBy);ks.slice(0,Math.max(0,ks.length-40)).forEach(k=>delete framesBy[k]);try{localStorage.setItem('locus-frames',JSON.stringify(framesBy))}catch{}}
     function withFrames(pv){const C=framesBy[frameKey(pv)];if(!Array.isArray(C)||!C.length)return pv;const n=normPv({...pv,catches:C});return n&&n.pv.catches.length?{...pv,catches:n.pv.catches}:pv}
-    function carryFrames(next){const cur=st();if(!next||!cur)return next;if((next.scene||'')===(cur.scene||''))return{...next,catches:cur.catches||[]};keepFrames();return framesBy[frameKey(next)]?withFrames(next):next}
+    function carryFrames(next){const cur=st();if(!next||!cur)return next;const w=workOf(next);if(w===workOf(cur))return asWork({...next,catches:cur.catches||[]},w);keepFrames();const C=byWork.get(w);return asWork(C?{...next,catches:C}:framesBy[frameKey(next)]?withFrames(next):next,w)}
     q('pvScene').addEventListener('change',e=>{const id=e.target.value;settle();keepFrames();const back=hasWork()?wayBack(true):null;beginChange();state.pv=withFrames(fromScene(id));sel=null;pin=null;placingLight=false;hover=null;fit(true);render();sync();commitChange();if(back)showToast(`Your scene was replaced by ${st().name}`,{label:'Undo',fn:()=>{back();restage()}})});
     q('pvCanvas').addEventListener('change',e=>{if(e.target.value==='custom'){q('pvCustom').hidden=false;return}beginChange();let [w,h]=e.target.value.split('x').map(Number);if(st().canvas.w>st().canvas.h)[w,h]=[h,w];set({canvas:{w,h}});fit(true);render();sync();commitChange()});
     ['pvCw','pvCh'].forEach(id=>q(id).addEventListener('change',()=>{const w=clamp(+q('pvCw').value||36,4,600),h=clamp(+q('pvCh').value||48,4,600);beginChange();set({canvas:{w,h}});fit(true);render();sync();commitChange()}));
@@ -1984,7 +1988,7 @@
     /* ----- clear: a new composition on the same canvas, keeping the view. Start fresh: a clean slate. Both undo ----- */
     function clearAll(fresh){const pv=st();if(!fresh&&!pv.boxes.length&&!pv.guy){showToast('Nothing to clear');return}
       settle();closeTray();keepFrames();const back=wayBack(true);beginChange();
-      if(fresh){state.pv=fromScene('empty');placingLight=false}else set({boxes:[],guy:null,scene:'empty',name:SCENES.empty.name,catches:[]});
+      if(fresh){state.pv=fromScene('empty');placingLight=false}else{set({boxes:[],guy:null,scene:'empty',name:SCENES.empty.name,catches:[]});newWork()}
       sel=null;pin=null;hover=null;planT=null;fit(true);render();sync();renderShots();commitChange();buzz(6);
       // this Undo puts back the scene this clear took away, even if something else has been done since
       showToast(fresh?'A clean slate':`Cleared ${pv.boxes.length} shape${pv.boxes.length===1?'':'s'}`,{label:'Undo',fn:back})}
@@ -2105,16 +2109,16 @@
     function hintCount(){if(hintCounted)return;hintCounted=true;try{const n=+localStorage.getItem('locus-stage-hint')||0;if(n<4)localStorage.setItem('locus-stage-hint',n+1)}catch{}}
     function stageOff(){if(!stage)return;const h=stage.home;cancelAnimationFrame(stage.raf);if(glide){cancelAnimationFrame(glide);glide=0;glideEnd=null}clearTimeout(sHold);closeRing();trayClose();keepHide();hintHide();document.body.classList.remove('pv-stage');stage=null;sg=null;sTouches.clear();interacting=false;set(h)}
     function setStage(on,auto){if(on){if(stage||walking||state.app!=='perspective')return;if(!refMode())setRef(true);document.body.classList.add('pv-stage');sel=null;pin=null;
-        stage={mode:'orbit',variant:'turn',build:false,speed:1,playing:true,zoom:1,dy:0,bt:0,last:0,home:camOf(st())};initOrbit();stage.raf=requestAnimationFrame(stageLoop);stageSay(stageName());hintShow();if(!auto)try{localStorage.setItem('locus-face','stage')}catch{}}
+        els.toast.classList.remove('show','act');stage={mode:'orbit',variant:'turn',build:false,speed:1,playing:true,zoom:1,dy:0,bt:0,last:0,home:camOf(st())};initOrbit();stage.raf=requestAnimationFrame(stageLoop);stageSay(stageName());hintShow();if(!auto)try{localStorage.setItem('locus-face','stage')}catch{}}
       else{stageOff();setRef(false);try{localStorage.setItem('locus-face','edit')}catch{}render();sync()}}
     // leaving the Easel (✕, Back or Escape) after a frame from Stage: back to Stage, and your own view back underneath it
     // anything you did at the Easel (a grid, values) stays undoable, but with your own view in it, never the Easel's camera
-    function easelDone(E){const h=E.home;for(let i=Math.min(E.mark??undoStack.length,undoStack.length);i<undoStack.length;i++){const S=undoStack[i];if(S&&S.pv)undoStack[i]={...S,pv:{...S.pv,eye:{...h.eye},yaw:h.yaw,pitch:h.pitch,roll:h.roll||0,cv:{...h.cv},dist:h.dist,proj:h.proj}}}}
+    function easelDone(E){if(glide){cancelAnimationFrame(glide);glide=0;glideEnd=null}const h=E.home;for(let i=Math.min(E.mark??undoStack.length,undoStack.length);i<undoStack.length;i++){const S=undoStack[i];if(S&&S.pv)undoStack[i]={...S,pv:{...S.pv,eye:{...h.eye},yaw:h.yaw,pitch:h.pitch,roll:h.roll||0,cv:{...h.cv},dist:h.dist,proj:h.proj}}}}
     function refExit(){if(!easel||stage){setRef(false);return}const E=easel;easel=null;easelDone(E);set(E.home);setStage(true,true);const s=stage;if(!s)return;
       // as you left it: the same motion, kind, speed and Build, stopped on the frame you took to the Easel
       Object.assign(s,{mode:E.mode,variant:E.variant,speed:E.speed,build:E.build,bt:E.bt,zoom:E.zoom});set({eye:{...E.cam.eye},yaw:E.cam.yaw,pitch:E.cam.pitch,roll:E.cam.roll||0});if(s.mode==='fly')initFly();else initOrbit();
       s.playing=false;s.dirty=true;interacting=false;render();sync();keepShow();stageSay('PAUSED · TAP TO CARRY ON')}
-    function resume(){const s=stage;s.playing=true;s.last=0;keepHide();if(s.dirty){const from=camOf(st());if(s.mode==='fly')initFly();else initOrbit();s.fb={from,t:0}}}
+    function resume(){const s=stage;if(glide){cancelAnimationFrame(glide);glide=0;glideEnd=null;s.dirty=true}if(st().proj!==s.home.proj){set({proj:s.home.proj});s.dirty=true}s.playing=true;s.last=0;keepHide();if(s.dirty){const from=camOf(st());if(s.mode==='fly')initFly();else initOrbit();s.fb={from,t:0}}}
     // a tap stops the picture to study it (the Keep button keeps the frame); a tap on a stopped one carries on
     function stageTap(){const s=stage;if(!s)return;if(s.playing){s.playing=false;interacting=false;render();sync();keepShow();stageSay('PAUSED · TAP TO CARRY ON')}else{resume();stageSay(stageName())}}
     function stageKeep(){const pv=st(),c=camOf(pv),all=pv.catches||[];set({catches:[...all,c].slice(-24)});save();saveNow();
@@ -2149,6 +2153,7 @@
     // the strips: one along the bottom, never more
     function trayClose(){tray.hidden=true;trayRow.textContent='';keepShow()}
     q('pvStageTrayClose').addEventListener('click',trayClose);
+    {let td=null;tray.addEventListener('pointerdown',e=>{td=e.target.closest('button')},true);tray.addEventListener('click',e=>{const b=e.target.closest('button');if(e.detail&&b!==td){e.stopPropagation();e.preventDefault()}td=null},true)}
     function trayOpen(){els.toast.classList.remove('show','act');keepHide();tray.hidden=false}
     function trayFrames(){const C=st().catches||[];q('pvStageTrayTitle').textContent=C.length?`Frames you kept (${C.length})`:'No frames yet: tap the picture to stop it, then Keep';trayRow.textContent='';
       C.map((c,i)=>[c,i]).reverse().forEach(([c,i])=>{const box=document.createElement('div'),pic=document.createElement('button'),acts=document.createElement('div'),ea=document.createElement('button'),del=document.createElement('button');box.className='pv-stage-frame';acts.className='pv-stage-frame-acts';
@@ -2168,7 +2173,7 @@
       sTouches.set(e.pointerId,p);try{els.wrap.setPointerCapture(e.pointerId)}catch{}
       if(sTouches.size===2){clearTimeout(sHold);const [a,b]=[...sTouches.values()];sg={type:'pinch',d0:Math.hypot(a[0]-b[0],a[1]-b[1])||1,z0:stage.zoom};return}
       if(sTouches.size>2)return;
-      sg={type:'tap',id:e.pointerId,p,last:p};clearTimeout(sHold);sHold=setTimeout(()=>{if(sg&&sg.type==='tap'&&sg.id===e.pointerId){sg.type='ring';sg.slid=false;sg.at=sg.last;openRing(p[0],p[1])}},380)}
+      sg={type:'tap',id:e.pointerId,p,last:p};clearTimeout(sHold);sHold=setTimeout(()=>{if(sg&&sg.type==='tap'&&sg.id===e.pointerId){sg.type='ring';sg.slid=false;sg.at=sg.last;openRing(p[0],p[1]);sg.need=Math.hypot(ringXY[0]-p[0],ringXY[1]-p[1])>4?30:14}},380)}
     function stageMove(e){const p=[e.clientX,e.clientY];if(sTouches.has(e.pointerId))sTouches.set(e.pointerId,p);const s=stage;if(!sg||!s)return;
       if(sg.type==='pinch'){if(sTouches.size<2)return;const [a,b]=[...sTouches.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1])||1,now=performance.now();s.zoom=clamp(sg.z0*sg.d0/d,.15,8);
         if(s.mode==='fly'){if(now-(s.planT||0)>150){s.planT=now;s.fly=flyPlan()}applyFly()}else applyOrbit();if(!s.playing){interacting=true;render()}return}   // moving, the next frame draws it
@@ -2179,7 +2184,7 @@
         else{s.u=((s.u-dx/900)%1+1)%1;s.dy=clamp((s.dy||0)+dy*.15,-s.fly.H,s.fly.H*2.5);applyFly()}
         interacting=true;render();return}
       if(sg.type==='tap')sg.last=p;
-      if(sg.type==='ring'){if(!sg.slid&&Math.hypot(p[0]-sg.at[0],p[1]-sg.at[1])>14)sg.slid=true;if(!sg.slid)return;const i=ringPick(p[0],p[1]);if(i!==ringHot){ringItems.forEach((b,j)=>b.classList.toggle('hot',j===i));if(i>=0)buzz(5);ringHot=i}}}
+      if(sg.type==='ring'){if(!sg.slid&&Math.hypot(p[0]-sg.at[0],p[1]-sg.at[1])>(sg.need||14))sg.slid=true;if(!sg.slid)return;const i=ringPick(p[0],p[1]);if(i!==ringHot){ringItems.forEach((b,j)=>b.classList.toggle('hot',j===i));if(i>=0)buzz(5);ringHot=i}}}
     // a touch the system takes back (a palm, a swipe from the edge) does nothing
     function stageUp(e){sTouches.delete(e.pointerId);const s=stage;if(!sg||!s)return;const cancel=e.type==='pointercancel';
       if(sg.type==='pinch'){if(!sTouches.size){sg=null;if(s.mode==='fly'){s.fly=flyPlan();applyFly()}if(!s.playing){interacting=false;render();sync();keepShow()}}return}

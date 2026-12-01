@@ -1448,6 +1448,45 @@ for(const k of Object.keys(T))await T[k]();
     await sp.evaluate(t => window.__keep.openFile(t, 'other.json'), other); await sp.waitForTimeout(300); const inOther = await sp.evaluate(() => (window.__state.pv.catches || []).length);
     await sp.evaluate(() => document.querySelector('#pvStageBtn').click()); await sp.waitForTimeout(400); await pick('street'); const backF = await sp.evaluate(() => (window.__state.pv.catches || []).length);
     check('Opening a file puts the kept frames of the scene you were in aside; going back to that scene brings them back', nf > 0 && inOther === 0 && backF === nf, { nf, inOther, backF });
+    // ── after a fifth review: the strips never take the rest of the tap that opened them; every piece of work keeps its own frames through undo
+    await scene('platonic', true); await sp.waitForTimeout(300); const nA = await sp.evaluate(() => (window.__state.pv.catches || []).length);
+    for (let i = 0; i < 2; i++) { await tap(200, 300); const kk = await keepRect(); await T('touchStart', [kk.keep]); await sp.waitForTimeout(40); await T('touchEnd', []); await sp.waitForTimeout(200); await tap(200, 300); await sp.waitForTimeout(400); }
+    const nB = await sp.evaluate(() => (window.__state.pv.catches || []).length);
+    const vw = await sp.evaluate(() => [innerWidth, innerHeight]); let harm = []; for (const at of [[vw[0] / 2, vw[1] - 40], [vw[0] * .36, vw[1] - 130], [vw[0] - 70, vw[1] - 30]]) { await T('touchStart', [at]); await sp.waitForTimeout(470); await T('touchEnd', []); await sp.waitForTimeout(150);
+      const fq = await sp.evaluate(() => { const b = document.querySelector('.pv-ring-item[data-id="frames"]'); return [parseFloat(b.style.left), parseFloat(b.style.top)]; }); await tap(fq[0], fq[1], 500);
+      harm.push(await sp.evaluate(() => ({ n: (window.__state.pv.catches || []).length, stage: !!window.__pv.stage, playing: window.__pv.stage && window.__pv.stage.playing, tray: !document.querySelector('#pvStageTray').hidden })));
+      await sp.evaluate(() => document.querySelector('#pvStageTrayClose').click()); await sp.waitForTimeout(150); }
+    check('Tapping Frames on a waiting ring opens the strip and nothing else: the rest of that tap never deletes a frame, goes back to one or opens the Easel (thumb low, middle or right)', nB === nA + 2 && harm.every(h => h.n === nB && h.stage && h.playing && h.tray), { nA, nB, harm });
+    // the same scene picked again, then Undo: your changed scene comes back with its frames
+    await sp.evaluate(() => window.__pv.setStage(false)); await sp.waitForTimeout(200); await sp.evaluate(() => document.querySelector('#pvAdd').click()); await sp.waitForTimeout(200); const bx = await sp.evaluate(() => window.__state.pv.boxes.length);
+    await sp.evaluate(() => document.querySelector('#pvStageBtn').click()); await sp.waitForTimeout(400); const toastGone = await sp.evaluate(() => !document.querySelector('#toast').classList.contains('show'));
+    await pick('platonic'); await sp.evaluate(() => document.querySelector('#toast button').click()); await sp.waitForTimeout(300); const same = await sp.evaluate(() => ({ boxes: window.__state.pv.boxes.length, n: (window.__state.pv.catches || []).length }));
+    check('Your changed Platonic, then the stock Platonic picked over it, then Undo: your shapes come back with your frames (a scene of the same name is still another piece of work); and Stage opens with no message left over the picture', same.boxes === bx && same.n === nB && toastGone, { bx, nB, same, toastGone });
+    // Start fresh, then Undo: the frames come back
+    await sp.evaluate(() => window.__pv.setStage(false)); await sp.waitForTimeout(200); await sp.evaluate(() => { document.querySelector('#pvNewBtn').click(); }); await sp.waitForTimeout(150); await sp.evaluate(() => document.querySelector('#pvNewMenu [data-new="fresh"]').click()); await sp.waitForTimeout(300);
+    const fresh = await sp.evaluate(() => (window.__state.pv.catches || []).length); await sp.evaluate(() => document.querySelector('#toast button').click()); await sp.waitForTimeout(300); const unfresh = await sp.evaluate(() => (window.__state.pv.catches || []).length);
+    check('Start fresh, then Undo: your scene comes back with its frames', fresh === 0 && unfresh === nB, { fresh, unfresh, nB });
+    // at the Easel, Shots are only looks: no undo steps, and a double tap adds nothing
+    await sp.evaluate(() => document.querySelector('#pvSqChip').click()); await sp.waitForTimeout(100); const sq5 = await sp.evaluate(() => window.__state.pv.sq);
+    await sp.evaluate(() => document.querySelector('#pvStageBtn').click()); await sp.waitForTimeout(400); await tap(200, 300); const ke5 = await keepRect(); await T('touchStart', [ke5.easel]); await sp.waitForTimeout(40); await T('touchEnd', []); await sp.waitForTimeout(500);
+    for (let i = 0; i < 3; i++) { await sp.keyboard.press('ArrowRight'); await sp.waitForTimeout(700); }
+    const b5 = await sp.evaluate(() => window.__state.pv.boxes.length); await sp.evaluate(() => { const r = document.querySelector('#canvasWrap').getBoundingClientRect(); document.querySelector('#canvasWrap').dispatchEvent(new MouseEvent('dblclick', { bubbles: true, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 })); }); await sp.waitForTimeout(200); const b5b = await sp.evaluate(() => window.__state.pv.boxes.length);
+    await sp.keyboard.press('Escape'); await sp.waitForTimeout(500); await ringTo('edit'); await sp.evaluate(() => document.querySelector('#undoBtn').click()); await sp.waitForTimeout(200); const sqU = await sp.evaluate(() => window.__state.pv.sq);
+    check('At the Easel of a frame from Stage, stepping through Shots leaves no undo steps (one Undo after takes back your own last change) and a double tap adds no cube', sqU !== sq5 && b5b === b5, { sq5, sqU, b5, b5b });
+    // on Stage the keyboard is Space and Escape only
+    await sp.evaluate(() => document.querySelector('#pvStageBtn').click()); await sp.waitForTimeout(400); const ks0 = await sp.evaluate(() => JSON.stringify([window.__state.pv.show, window.__state.pv.sq]));
+    await sp.keyboard.press('ArrowRight'); await sp.keyboard.press('g'); await sp.keyboard.press('v'); await sp.waitForTimeout(800); const ks1 = await sp.evaluate(() => JSON.stringify([window.__state.pv.show, window.__state.pv.sq]));
+    check('On Stage the arrow keys and G, L, V do nothing (Shots and the grid belong to the Easel and the editor)', ks0 === ks1 && (await st()).playing, {});
+    // a tap during a glide back to a kept frame carries on smoothly, in your own projection
+    await sp.evaluate(() => { const v = window.__state.pv; v.catches = [...(v.catches || []), { ...v.catches[0], proj: v.proj === 'curvi' ? 'linear' : 'curvi' }]; }); const homeProj = await sp.evaluate(() => window.__pv.stage.home.proj);
+    await ringTo('frames'); await sp.evaluate(() => document.querySelector('.pv-stage-frame button').click()); await sp.waitForTimeout(250); await tap(200, 300, 0); const gs = []; for (let i = 0; i < 20; i++) { gs.push(await cam()); await sp.waitForTimeout(50); }
+    const gst = gs.slice(1).map((c, i) => jump(gs[i], c)), gtr = Math.max(...gs.map(c => jump(gs[0], c))), pj = await sp.evaluate(() => window.__state.pv.proj);
+    check('A tap in the middle of a glide back to a frame (kept in the other projection) carries on without a jump, in your own projection', Math.max(...gst) <= Math.max(1, gtr / 3) && pj === homeProj, { big: Math.max(...gst), gtr, pj, homeProj });
+    // a ring pushed in from the corner wants a real slide: a wobble of the thumb picks nothing
+    const cw = await sp.evaluate(() => [innerWidth - 12, innerHeight - 14]); await T('touchStart', [cw]); await sp.waitForTimeout(470); const m0 = await st(); await T('touchMove', [[cw[0] - 9, cw[1] - 15]]); await sp.waitForTimeout(30); await T('touchMove', [[cw[0] - 16, cw[1] - 16]]); await sp.waitForTimeout(30); await T('touchEnd', []); await sp.waitForTimeout(250);
+    const m1 = await sp.evaluate(() => ({ stage: !!window.__pv.stage, ring: window.__pv.ringOpen, mode: window.__pv.stage && window.__pv.stage.mode, build: window.__pv.stage && window.__pv.stage.build, tray: !document.querySelector('#pvStageTray').hidden }));
+    check('A hold in the corner (the ring pushed in from the edge) and an 18 px wobble of the thumb pick nothing: the ring waits', m1.stage && m1.ring && m1.mode === m0.mode && m1.build === m0.build && !m1.tray, { m0: { mode: m0.mode, build: m0.build }, m1 });
+    await tap(30, 30);
     await sctx.close();
   }
   check('No script errors', errors.length === 0, errors);
