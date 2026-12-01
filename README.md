@@ -66,13 +66,13 @@ Two worlds, both designed on purpose. **Night instrument** is the default: blue-
 
 ## Stage (the moving picture)
 
-On a phone, Perspective opens on **Stage**: your scene full screen and moving, so you can see a form from every side before you paint one of them.
+On a phone, Perspective opens on **Stage**: your scene full screen and moving, so you can see a form from every side before you paint one of them. Your canvas shows as a frame in the accent colour, with the scene round it set back: what's inside the frame is what you keep.
 
 - **Orbit** turns round the forms like a turntable. Pick it again for the next kind:
   - *Turn* keeps height and tilt, so your verticals stay as you set them.
-  - *Rise* climbs to look down on the forms and comes back.
+  - *Rise* swings up to look down on the forms and back, at the same distance. From a view that's already high, it swings down toward eye level instead.
   - *Rock* swings 25° either side of one view.
-- **Fly** swoops through the group. Three times a loop it dives in among the forms and low, then climbs out wide to show the whole. It hops the short forms and goes round the tall ones, always facing into the group. A tall scene (a tower, a vortex) is climbed: Fly spirals up past the top and back down. A wide flat one is crossed higher, looking down over it. The path is planned for the whole loop, so it never lurches.
+- **Fly** swoops through the group. Three times a loop it dives in among the forms and low, then climbs out wide to show the whole, lingering there so there's a whole view to catch. It hops the short forms and goes round the tall ones, always facing into the group. A tall scene (a tower, a vortex) is climbed: Fly spirals up past the top and back down. A wide flat one is crossed higher, looking down over it. The path is planned for the whole loop, so it never lurches.
 - **Build** lays the construction down as it moves: horizon and floor; then the forms one copy at a time, each new copy drawing its lines out to the vanishing points; then the light; then the vanishing points. It stays built.
 
 How to drive it:
@@ -88,7 +88,8 @@ How to drive it:
 
 Frames and the editor:
 - **Frames** lists the frames you kept, along one strip at the bottom. Tap one to go back to it, or open it at the Easel to paint from.
-- Frames belong to their scene: another scene shows its own, and coming back brings yours back.
+- Frames belong to their scene: another scene shows its own, and coming back brings yours back. A scene you've changed keeps its own frames, apart from the stock one.
+- Going back to a kept frame is never a step in your undo history, and undo never takes your kept frames.
 - Back (or Escape) closes the ring or a strip first. From the Easel it returns to Stage.
 - **Edit** opens the full editor below; the ▶ button in its top bar brings Stage back.
 - Stage never moves the view you composed in the editor. That view is what gets saved, and it's there when you come back.
@@ -276,7 +277,7 @@ tools/                  Playwright checks (see below)
 
 ```
 npm i -D playwright       # or set PLAYWRIGHT to an existing install
-node tools/verify.js              # 367 pass/fail checks: kernel provenance, 78 chords, Flower r = d, √3, the Sri Yantra, planner VPs and arcs, hidden lines, drag, export, and the planner on an emulated Galaxy S24 and Galaxy Tab S9 (upright and on its side) driven by real touch events …
+node tools/verify.js              # 371 pass/fail checks: kernel provenance, 78 chords, Flower r = d, √3, the Sri Yantra, planner VPs and arcs, hidden lines, drag, export, and the planner on an emulated Galaxy S24 and Galaxy Tab S9 (upright and on its side) driven by real touch events …
 node tools/output-check.js        # 56 pass/fail checks on what leaves the Studio, read from the real downloaded files: the same file at any magnification, slide, lock or window size; every line in a print, plotter or stencil file is a line on screen (every figure, four scenes); the grid's letters; thin things hiding what is behind them, against an independent ray cast; PNG shape, name and dpi; depth ink; millimetres (Inkscape reads the size too, if it is installed)
 node tools/sweep.js               # every figure × view × step × overlay, looking for script errors and for a step that does not show its own label; fails if it finds one
 node tools/studio-sweep.js        # print / plotter / stencil for every figure × view × primitive; fails on a script error or a number that is not finite
@@ -312,6 +313,12 @@ node tools/touch-check.js         # phone, tablet and desktop: each mode shows o
     - **Pinch:** it draws once a frame.
     - **The ring:** a second finger cancels a choice.
     - **The Perspective tab:** on a phone it opens Stage, as launching does.
+  - Then 4 more after a third review (371 in all):
+    - **The frame you keep is the frame you see:** the canvas is drawn in the accent, with the scene round it set back.
+    - **Undo:** going back to a kept frame no longer slips Stage's moving camera into your undo history. Ctrl+Z does nothing on Stage. Undo never takes your kept frames.
+    - **Kept frames:** they're put aside with the scene's forms as well as its name, so a changed scene keeps its own.
+    - **Rise:** from a view that's already high, it now swings down toward eye level.
+    - **Fly:** it lingers where it's widest, gives a lone form more room, and moves a pass that would clash with another fully outside, so it no longer jumps.
 - **v18, Sticky floor**: after "the controls just aren't intuitive", and six threads of research on why (`reports/Natural controls for Locus.md` in the Claude Master Folder).
   - The grabbed point stays exactly under your finger (Steady's speed cap, which made shapes lag behind the finger, is gone); a depth limit near the horizon replaces it.
   - Gestures are decided on first touch: tap chooses, hold picks up, drag on an unchosen shape slides the picture, two-finger twist turns the chosen shape past an 11.25° dead-zone.

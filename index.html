@@ -408,6 +408,7 @@
     body.pv-walk .pv-refbar{display:none!important}
     body.pv-walk .canvas-wrap{cursor:grab}
     #geometry .pv-dim.walk{opacity:.3}
+    #geometry .pv-dim.walk.stage{opacity:.6}#geometry .pv-frame.stage{stroke:var(--accent);stroke-width:1.5px}   /* Stage: the canvas is the frame you keep, the scene round it set back */
     .pv-walk-layer{position:absolute;inset:0;z-index:6;pointer-events:none;font:500 11px "IBM Plex Mono",monospace;letter-spacing:.04em;color:var(--ink)}
     .pv-walk-layer[hidden]{display:none}
     .pv-walk-ui{pointer-events:auto}
@@ -842,10 +843,13 @@
   }
   function syncApp(){const pv=state.app==='perspective';document.body.classList.toggle('pv-app',pv);$('#geoSide').hidden=pv;$('#pvSide').hidden=!pv;$$('#appMode button').forEach(b=>{b.classList.toggle('active',b.dataset.app===state.app);b.setAttribute('aria-pressed',b.dataset.app===state.app)});$('#svgTitle').textContent=pv?'Perspective plan':'Sacred geometry construction';if(pv)PV.sync();else PV.syncTouch()}
   function syncPressed(){$$('.chip,.segmented button').forEach(b=>b.setAttribute('aria-pressed',b.classList.contains('active')))}
-  function restoreSnapshot(s){stopPlayback();inertia=0;Object.assign(state,s);syncAllControls();render();updateHistoryButtons()}
+  // the frames you kept in Stage are not steps in your history: undo and redo carry them along (or, across a change of scene, put them aside with their scene)
+  function restoreSnapshot(s){stopPlayback();inertia=0;if(s.pv&&state.pv&&s.pv!==state.pv)s={...s,pv:PV.carryFrames(s.pv)};Object.assign(state,s);syncAllControls();render();updateHistoryButtons()}
   // a camera glide still in flight is finished and recorded first (PV.settle), so undo takes the whole glide back and never leaves half of it on top of an older scene
-  function undo(){PV.settle();if(!undoStack.length)return;redoStack.push(snapshot());restoreSnapshot(undoStack.pop())}
-  function redo(){PV.settle();if(!redoStack.length)return;undoStack.push(snapshot());restoreSnapshot(redoStack.pop())}
+  function undo(){PV.settle();if(!undoStack.length||PV.stage||PV.easelHome)return;   // on Stage and its Easel there is nothing of yours to undo
+   redoStack.push(snapshot());restoreSnapshot(undoStack.pop())}
+  function redo(){PV.settle();if(!redoStack.length||PV.stage||PV.easelHome)return;
+   undoStack.push(snapshot());restoreSnapshot(redoStack.pop())}
   const svgEl=(tag,attrs={})=>{const e=document.createElementNS(NS,tag);Object.entries(attrs).forEach(([k,v])=>e.setAttribute(k,v));return e};
   const clear=e=>{while(e.firstChild)e.removeChild(e.firstChild)};
   /* ---------- keeping work: whatever is read back, from the browser's storage or from a file, is checked field by field ----------
@@ -1534,7 +1538,7 @@
     const lbl=(x,y,text,cls='vp-label',anchor='start')=>{const t=svgEl('text',{x,y,'text-anchor':anchor,class:cls});t.textContent=text;return t};
     const refMode=()=>document.body.classList.contains('pv-ref');
     function drawOverlay(K,list){const g=els.overlay,R=canvasRect(),pv=st(),placed=[];if(walking){if(sel)list.filter(I=>I.b.id===sel.id).forEach(I=>emit(g,frontEdges(K,I),null,{class:I.k===sel.k?'pv-sel':'pv-sel twin'}));if(walking.frame){g.appendChild(svgEl('path',{d:`M-4000,-4000H4900V4700H-4000Z M${R.x},${R.y}v${R.h}h${R.w}v${-R.h}Z`,class:'pv-dim walk','fill-rule':'evenodd'}));g.appendChild(svgEl('rect',{x:R.x,y:R.y,width:R.w,height:R.h,class:'pv-frame'}))}return}
-        if(stage){g.appendChild(svgEl('path',{d:`M-4000,-4000H4900V4700H-4000Z M${R.x},${R.y}v${R.h}h${R.w}v${-R.h}Z`,class:'pv-dim walk','fill-rule':'evenodd'}));g.appendChild(svgEl('rect',{x:R.x,y:R.y,width:R.w,height:R.h,class:'pv-frame'}));return}
+        if(stage){g.appendChild(svgEl('path',{d:`M-4000,-4000H4900V4700H-4000Z M${R.x},${R.y}v${R.h}h${R.w}v${-R.h}Z`,class:'pv-dim walk stage','fill-rule':'evenodd'}));g.appendChild(svgEl('rect',{x:R.x,y:R.y,width:R.w,height:R.h,class:'pv-frame stage','vector-effect':'non-scaling-stroke'}));return}
         if(refMode()){g.appendChild(svgEl('path',{d:`M-4000,-4000H4900V4700H-4000Z M${R.x},${R.y}v${R.h}h${R.w}v${-R.h}Z`,class:'pv-dim solid','fill-rule':'evenodd'}));g.appendChild(svgEl('rect',{x:R.x,y:R.y,width:R.w,height:R.h,class:'pv-frame'}));squareLabels(g,R);return}
       visibleRect();const tag=(x,y,text,anchor='start',cls='vp-label')=>{const w=(text.length*6.1+4)*U,x0=anchor==='end'?x-w:anchor==='middle'?x-w/2:x;let yy=y;
         for(let k=0;k<10;k++){if(!placed.some(r=>x0<r[0]+r[2]&&x0+w>r[0]&&yy-10*U<r[1]+r[3]&&yy+2*U>r[1]))break;yy=y+(k%2?-1:1)*13*U*Math.ceil((k+1)/2)}placed.push([x0,yy-10*U,w,12*U]);return lbl(x,yy,text,cls,anchor)};
@@ -1834,8 +1838,8 @@
     function cancelAnimationFrame(id){if(id&&id===glide)glideEnd=null;window.cancelAnimationFrame(id)}
     // An undo, a redo, a restore or a file opened while the camera is gliding: the glide is finished at once and recorded as its own step first, so what comes back is never half of one view and half of another
     function settle(){if(glideEnd){const end=glideEnd;cancelAnimationFrame(glide);end()}}
-    function glideTo(target,ms=560){if(viewLock&&!walking){locked();return}cancelAnimationFrame(glide);const pv=st(),from={eye:{...pv.eye},yaw:pv.yaw,pitch:pv.pitch,roll:pv.roll||0,dist:pv.dist,cv:{...pv.cv}};beginChange();if(target.proj&&target.proj!==pv.proj)set({proj:target.proj});
-      const done=()=>{glide=0;glideEnd=null;set({eye:{...target.eye},yaw:target.yaw,pitch:target.pitch,roll:target.roll||0,dist:target.dist,cv:{...target.cv}});render();sync();commitChange();renderShots()};
+    function glideTo(target,ms=560,quiet){if(viewLock&&!walking&&!quiet){locked();return}cancelAnimationFrame(glide);const pv=st(),from={eye:{...pv.eye},yaw:pv.yaw,pitch:pv.pitch,roll:pv.roll||0,dist:pv.dist,cv:{...pv.cv}};if(!quiet)beginChange();   // quiet: Stage's own moves, never a step in your historyif(target.proj&&target.proj!==pv.proj)set({proj:target.proj});
+      const done=()=>{glide=0;glideEnd=null;set({eye:{...target.eye},yaw:target.yaw,pitch:target.pitch,roll:target.roll||0,dist:target.dist,cv:{...target.cv}});render();sync();if(!quiet){commitChange();renderShots()}};
       if(ms<=0||matchMedia('(prefers-reduced-motion: reduce)').matches){done();return}glideEnd=done;
       const t0=performance.now(),dy=wrap180(target.yaw-from.yaw),step=now=>{const u=Math.min(1,(now-t0)/ms),e=u<.5?4*u*u*u:1-Math.pow(-2*u+2,3)/2,L=(a,b)=>a+(b-a)*e;
         if(u>=1){done();return}interacting=true;set({eye:{x:L(from.eye.x,target.eye.x),y:L(from.eye.y,target.eye.y),z:L(from.eye.z,target.eye.z)},yaw:wrap180(from.yaw+dy*e),pitch:L(from.pitch,target.pitch),roll:L(from.roll,target.roll||0),dist:from.dist*Math.pow(target.dist/from.dist,e),cv:{x:L(from.cv.x,target.cv.x),y:L(from.cv.y,target.cv.y)}});render();interacting=false;glide=requestAnimationFrame(step)};
@@ -1968,8 +1972,10 @@
     // choosing a built-in scene over your own work says so, with an Undo that puts back exactly the scene that was replaced
     // the frames you kept in Stage belong to their scene: put aside when you change scene, there again when you come back to it
     let framesBy={};try{const f=JSON.parse(localStorage.getItem('locus-frames'));if(f&&typeof f==='object'&&!Array.isArray(f))framesBy=f}catch{}
-    function keepFrames(){const pv=st(),id=pv.scene,C=pv.catches||[];if(!id)return;if(C.length)framesBy[id]=C;else if(framesBy[id])delete framesBy[id];else return;try{localStorage.setItem('locus-frames',JSON.stringify(framesBy))}catch{}}
-    function withFrames(pv){const C=framesBy[pv.scene];if(!Array.isArray(C)||!C.length)return pv;const n=normPv({...pv,catches:C});return n&&n.pv.catches.length?{...pv,catches:n.pv.catches}:pv}
+    const frameKey=pv=>{const t=JSON.stringify([pv.boxes,pv.canvas],(k,v)=>k==='id'?undefined:v);let h=5381;for(let i=0;i<t.length;i++)h=(h*33^t.charCodeAt(i))>>>0;return(pv.scene||'')+':'+h.toString(36)};
+    function keepFrames(){const pv=st(),id=frameKey(pv),C=pv.catches||[];if(C.length)framesBy[id]=C;else if(framesBy[id])delete framesBy[id];else return;try{localStorage.setItem('locus-frames',JSON.stringify(framesBy))}catch{}}
+    function withFrames(pv){const C=framesBy[frameKey(pv)];if(!Array.isArray(C)||!C.length)return pv;const n=normPv({...pv,catches:C});return n&&n.pv.catches.length?{...pv,catches:n.pv.catches}:pv}
+    function carryFrames(next){const cur=st();if(!next||!cur)return next;if(frameKey(next)===frameKey(cur))return{...next,catches:cur.catches||[]};keepFrames();return framesBy[frameKey(next)]?withFrames(next):next}
     q('pvScene').addEventListener('change',e=>{const id=e.target.value;settle();keepFrames();const back=hasWork()?wayBack(true):null;beginChange();state.pv=withFrames(fromScene(id));sel=null;pin=null;placingLight=false;hover=null;fit(true);render();sync();commitChange();if(back)showToast(`Your scene was replaced by ${st().name}`,{label:'Undo',fn:()=>{back();restage()}})});
     q('pvCanvas').addEventListener('change',e=>{if(e.target.value==='custom'){q('pvCustom').hidden=false;return}beginChange();let [w,h]=e.target.value.split('x').map(Number);if(st().canvas.w>st().canvas.h)[w,h]=[h,w];set({canvas:{w,h}});fit(true);render();sync();commitChange()});
     ['pvCw','pvCh'].forEach(id=>q(id).addEventListener('change',()=>{const w=clamp(+q('pvCw').value||36,4,600),h=clamp(+q('pvCh').value||48,4,600);beginChange();set({canvas:{w,h}});fit(true);render();sync();commitChange()}));
@@ -2017,14 +2023,17 @@
       return[[A.eye.x+(E[0]-A.eye.x)*e,A.eye.y+(E[1]-A.eye.y)*e,A.eye.z+(E[2]-A.eye.z)*e],A.yaw+wrap180(yaw-A.yaw)*e,A.pitch+(pitch-A.pitch)*e]}
     // Orbit: a turntable round the middle of the forms, from the camera as it is (coming from Fly: at your own view's distance and height, from where Fly left off;
     // a view standing in the middle of the forms, like Cubes overhead, turns where it stands).
-    // Turn keeps the height and tilt, so the verticals stay as you set them; Rise climbs to look down on the forms and comes back; Rock swings 25° either side of one view
+    // Turn keeps the height and tilt, so the verticals stay as you set them; Rise swings up to look down on the forms and back (from a view already high, down toward eye level), at the same distance; Rock swings 25° either side of one view
     function initOrbit(home){const s=stage,F=focus(),E=st().eye,H=home?s.home:camOf(st()),He=H.eye,hr=Math.hypot(He.x-F[0],He.z-F[2]),r=Math.max(hr,.01),
         az=Math.atan2(E.x-F[0],E.z-F[2])*R2D,haz=hr>1e-6?Math.atan2(He.x-F[0],He.z-F[2])*R2D:az;
       Object.assign(s,{F,r,spr:spread(),az,az0:az,ph:0,y:He.y,yawOff:wrap180(H.yaw-(haz+180)),pitchOff:H.pitch-Math.atan2(F[1]-He.y,r)*R2D,zoom:1,dirty:false})}
     // a drag up or down swings the camera over the forms (or under, down to the floor) at the same distance, so they stay the same size; a view turning where it stands rises and falls instead
     function tilt(dy){const s=stage,F=s.F,D=Math.hypot(s.r,s.y-F[1]);if(s.r>1){const el=clamp(Math.atan2(s.y-F[1],s.r)+dy*.005,Math.asin(clamp((1-F[1])/D,-1,1)),80*D2R);s.r=D*Math.cos(el);s.y=F[1]+D*Math.sin(el)}else s.y=clamp(s.y+dy*.3,1,F[1]+s.spr*1.5+10)}
-    function applyOrbit(){const s=stage,F=s.F,r=s.r*s.zoom;let az=s.az,y=s.y;if(s.variant==='rise')y+=r*.9*(1-Math.cos(s.ph))/2;else if(s.variant==='rock')az=s.az0+25*Math.sin(s.ph);
-      y=Math.max(1,y);const a=az*D2R,[E,yaw,pitch]=eased([F[0]+r*Math.sin(a),y,F[2]+r*Math.cos(a)],az+180+s.yawOff,clamp(s.pitchOff+Math.atan2(F[1]-y,r)*R2D,-80,80));
+    function applyOrbit(){const s=stage,F=s.F;let r=s.r*s.zoom,az=s.az,y=s.y,yOff=s.yawOff,pOff=s.pitchOff;
+      if(s.variant==='rise'){const D=Math.hypot(r,y-F[1]);if(D>1){const spin=r<=1,e0=Math.atan2(y-F[1],r),e1=e0>40*D2R?12*D2R:60*D2R,w=(1-Math.cos(s.ph))/2,el=e0+(e1-e0)*w;r=D*Math.cos(el);y=F[1]+D*Math.sin(el);
+        // a view standing in the middle (straight down over the forms, or up among them) swings out the way it looks, turning to face the middle as it goes
+        if(spin){az+=yOff;yOff=0;pOff*=1-w}}}else if(s.variant==='rock')az=s.az0+25*Math.sin(s.ph);
+      y=Math.max(1,y);const a=az*D2R,[E,yaw,pitch]=eased([F[0]+r*Math.sin(a),y,F[2]+r*Math.cos(a)],az+180+yOff,clamp(pOff+Math.atan2(F[1]-y,r)*R2D,-80,80));
       set({eye:{x:E[0],y:E[1],z:E[2]},yaw:wrap180(yaw),pitch})}
     // Fly: a swooping loop through the group, planned once for the whole loop. Three times round it dives in among the forms and low, then climbs out wide for the whole;
     // it skims over the low forms and swings round the tall ones, smoothed so it never lurches, and always faces into the group (leaning toward the forms it's passing).
@@ -2037,7 +2046,7 @@
       L.forEach(I=>{const dx=I.c[0]-F[0],dz=I.c[2]-F[2];ea=Math.max(ea,Math.abs(dx*ux+dz*uz)+I.rad);eb=Math.max(eb,Math.abs(dz*ux-dx*uz)+I.rad);top=Math.max(top,I.c[1]+I.rad)});
       // a scene far taller than it is wide (a tower, a vortex) is climbed: the loop spirals up the column and past its top and back down, looking at the part beside it;
       // a wide flat one is crossed higher, looking down over it; anything between flies at about half its height
-      const tall=top>3*Math.max(ea,eb),flat=top<.12*Math.max(ea,eb),Hb=clamp(flat?Math.min(ea,eb)*.35:Math.max(top*.55,Math.min(ea,eb)*.15),6,flat?90:66),Htop=top*1.05+10,climb=Math.max(18,Hb*.9),w=Math.round(FN*.035),R=L.map(I=>I.rad+Math.max(6,I.rad*.5)),colTop=L.map(I=>I.c[1]+I.rad);
+      const tall=top>3*Math.max(ea,eb),flat=top<.12*Math.max(ea,eb),Hb=clamp(flat?Math.min(ea,eb)*.35:Math.max(top*.55,Math.min(ea,eb)*.15),6,flat?90:66),Htop=top*1.05+10,climb=Math.max(18,Hb*.9),w=Math.round(FN*.035),lone=L.every(I=>Math.hypot(I.c[0]-F[0],I.c[2]-F[2])<I.rad),R=L.map(I=>I.rad+(lone?Math.max(6,I.rad*1.2):Math.max(6,I.rad*.5))),colTop=L.map(I=>I.c[1]+I.rad);
       // forms stacked over one another count as one column; a short column is hopped, a tall one passed round, and so is one standing in the middle (over it, there'd be nothing but its top to see); a form above the flight is flown under
       if(n<=1500)for(let a=0;a<n;a++)for(let b=a+1;b<n;b++){const A=L[a],B=L[b];if(Math.hypot(A.c[0]-B.c[0],A.c[2]-B.c[2])<Math.max(A.rad,B.rad)){const t=Math.max(colTop[a],colTop[b]);colTop[a]=colTop[b]=t}}
       const kind=L.map((I,k)=>!tall&&I.c[1]-R[k]>Hb*1.25+10?0:colTop[k]-Hb>climb||Math.hypot(I.c[0]-F[0],I.c[2]-F[2])<R[k]?2:1);
@@ -2046,14 +2055,18 @@
       const Ra=Math.max(30,ea*1.3,rc*2.4,...L.map(I=>I.rad*3))*z,Rb=Math.max(eb*1.3*z,Ra*.45,rc*1.8*z);
       // each point of the loop lies on a ray out from the middle of the group: r is how far along it, 1 at the loop's widest
       const dX=new Float64Array(FN),dZ=new Float64Array(FN),Lr=new Float64Array(FN),rb=new Float64Array(FN),h0=new Float64Array(FN),lo=new Float64Array(FN).fill(.12),hi=new Float64Array(FN).fill(9);
-      for(let i=0;i<FN;i++){const t=2*Math.PI*i/FN,c=Math.cos(t),sn=Math.sin(t),ex=ux*Ra*c-uz*Rb*sn,ez=uz*Ra*c+ux*Rb*sn,l=Math.hypot(ex,ez)||1;dX[i]=ex/l;dZ[i]=ez/l;Lr[i]=l;rb[i]=.6+.4*Math.cos(3*t);h0[i]=tall?Hb+(Htop-Hb)*(1-Math.cos(t))/2:Hb*(.55+.45*rb[i]+.08*Math.sin(2*t))}
+      // time is spent where the loop is widest (the whole group in view, to catch) and less in the dives
+      for(let i=0;i<FN;i++){const v=i/FN,t=2*Math.PI*v-.45/3*Math.sin(6*Math.PI*v),c=Math.cos(t),sn=Math.sin(t),ex=ux*Ra*c-uz*Rb*sn,ez=uz*Ra*c+ux*Rb*sn,l=Math.hypot(ex,ez)||1;dX[i]=ex/l;dZ[i]=ez/l;Lr[i]=l;rb[i]=.6+.4*Math.cos(3*t);h0[i]=tall?Hb+(Htop-Hb)*(1-Math.cos(t))/2:Hb*(.55+.45*rb[i]+.08*Math.sin(2*t))}
       // round a tall form: on whichever side the loop is already on where it comes closest, held for the whole pass, so it never flips across
+      const passes=[];
       L.forEach((I,k)=>{if(kind[k]!==2)return;const wx=I.c[0]-F[0],wz=I.c[2]-F[2],w2=wx*wx+wz*wz,Rk=R[k],hit=new Int8Array(FN),T1=new Float64Array(FN),T2=new Float64Array(FN),pj=new Float64Array(FN);
         for(let i=0;i<FN;i++){const p=wx*dX[i]+wz*dZ[i],q=w2-p*p;if(q>=Rk*Rk)continue;const h=Math.sqrt(Rk*Rk-q);hit[i]=1;pj[i]=p;T1[i]=(p-h)/Lr[i];T2[i]=(p+h)/Lr[i]}
-        let s0=hit.indexOf(0);if(s0<0){for(let i=0;i<FN;i++)lo[i]=Math.max(lo[i],T2[i]);return}
+        let s0=hit.indexOf(0);if(s0<0){passes.push({run:[...Array(FN).keys()],out:true,T1,T2});return}
         for(let m=0;m<FN;){const i=(s0+m)%FN;if(!hit[i]){m++;continue}const run=[];while(m<FN&&hit[(s0+m)%FN]){run.push((s0+m)%FN);m++}
-          let best=run[0];run.forEach(j=>{if(w2-pj[j]*pj[j]<w2-pj[best]*pj[best])best=j});const out=rb[best]*Lr[best]>pj[best]||T1[best]<.15;
-          run.forEach(j=>{if(out)lo[j]=Math.max(lo[j],T2[j]);else hi[j]=Math.min(hi[j],T1[j])})}});
+          let best=run[0];run.forEach(j=>{if(w2-pj[j]*pj[j]<w2-pj[best]*pj[best])best=j});passes.push({run,out:rb[best]*Lr[best]>pj[best]||T1[best]<.15,T1,T2})}});
+      // a pass inside a form that would squeeze against another form's pass outside goes outside too, for the whole of it, so the path never has to jump between them
+      for(let it=0;it<4;it++){lo.fill(.12);hi.fill(9);passes.forEach(P=>P.run.forEach(j=>{if(P.out)lo[j]=Math.max(lo[j],P.T2[j]);else hi[j]=Math.min(hi[j],P.T1[j])}));
+        let flip=false;passes.forEach(P=>{if(!P.out&&P.run.some(j=>lo[j]>hi[j]-.02)){P.out=true;flip=true}});if(!flip)break}
       // as near the loop as the forms allow, then smoothed inside those limits
       let r=new Float64Array(FN);const fitIn=()=>{for(let i=0;i<FN;i++)r[i]=lo[i]>hi[i]?lo[i]:clamp(r[i],lo[i],hi[i])};for(let i=0;i<FN;i++)r[i]=rb[i];fitIn();
       for(let it=0;it<24;it++){r=blurC(r,w);fitIn()}
@@ -2105,7 +2118,7 @@
     function stageKeep(){const pv=st(),c=camOf(pv),all=pv.catches||[];set({catches:[...all,c].slice(-24)});save();saveNow();
       const f=q('pvFlash');f.classList.add('go');requestAnimationFrame(()=>requestAnimationFrame(()=>f.classList.remove('go')));buzz(15);keepShow(all.length>=24?' · oldest let go':'');return c}
     const keptNow=()=>{const pv=st();return(pv.catches||[]).some(c=>Math.abs(c.eye.x-pv.eye.x)+Math.abs(c.eye.y-pv.eye.y)+Math.abs(c.eye.z-pv.eye.z)<1e-6&&Math.abs(wrap180(c.yaw-pv.yaw))<1e-6&&Math.abs(c.pitch-pv.pitch)<1e-6)};
-    function keepShow(note=''){if(!stage||stage.playing||!tray.hidden||ringOpen){keepBar.hidden=true;return}const k=keptNow();keepBtn.disabled=k;keepBtn.querySelector('span').textContent=k?`Kept · ${(st().catches||[]).length}${note}`:'Keep this frame';keepBar.hidden=false}
+    function keepShow(note=''){if(!stage||stage.playing||!tray.hidden||ringOpen){keepBar.hidden=true;return}const k=keptNow();hintHide();keepBtn.disabled=k;keepBtn.querySelector('span').textContent=k?`Kept · ${(st().catches||[]).length}${note}`:'Keep this frame';keepBar.hidden=false}
     function keepHide(){keepBar.hidden=true}
     // the Keep bar answers a finger that went down on it (never the click left over from the tap that stopped the picture), and the keyboard
     {let kd=null;keepBar.addEventListener('pointerdown',e=>{kd=e.target.closest('button')});keepBar.addEventListener('pointerup',e=>{const b=e.target.closest('button');if(b&&b===kd&&!b.disabled)keepAct(b.id);kd=null});
@@ -2138,7 +2151,7 @@
     function trayFrames(){const C=st().catches||[];q('pvStageTrayTitle').textContent=C.length?`Frames you kept (${C.length})`:'No frames yet: tap the picture to stop it, then Keep';trayRow.textContent='';
       C.map((c,i)=>[c,i]).reverse().forEach(([c,i])=>{const box=document.createElement('div'),pic=document.createElement('button'),acts=document.createElement('div'),ea=document.createElement('button'),del=document.createElement('button');box.className='pv-stage-frame';acts.className='pv-stage-frame-acts';
         pic.type=ea.type=del.type='button';pic.innerHTML=thumbSvg(c);pic.setAttribute('aria-label',`Frame ${i+1}`);ea.textContent='Easel';del.textContent='✕';del.setAttribute('aria-label',`Let frame ${i+1} go`);
-        pic.addEventListener('click',()=>{if(!stage)return;stage.playing=false;stage.dirty=true;interacting=false;trayClose();glideTo(c,600);setTimeout(keepShow,700);stageSay('PAUSED · TAP TO CARRY ON')});
+        pic.addEventListener('click',()=>{if(!stage)return;stage.playing=false;stage.dirty=true;interacting=false;trayClose();glideTo(c,600,true);setTimeout(keepShow,700);stageSay('PAUSED · TAP TO CARRY ON')});
         ea.addEventListener('click',()=>{trayClose();toEasel(c)});
         del.addEventListener('click',()=>{set({catches:(st().catches||[]).filter((_,j)=>j!==i)});save();saveNow();trayFrames()});
         acts.append(ea,del);box.append(pic,acts);trayRow.append(box)});trayOpen()}
@@ -2475,7 +2488,7 @@
       for(let i=0;i*n<w-1e-9;i++)out.push({x:(i*n+Math.min((i+1)*n,w))/2,y:size*1.25,size,anchor:'middle',text:colName(i)});for(let j=0;j*n<h-1e-9;j++)out.push({x:size*.45,y:(j*n+Math.min((j+1)*n,h))/2+size*.36,size,anchor:'start',text:String(j+1)});return out}
     return{castsToDo,castSome,get castsReady(){return runsPv===st()&&!!runsCache.full},get copies(){return lastFrame&&runsPv===st()?lastFrame.list.length:st().boxes.reduce((n,b)=>n+instances(st(),b).length,0)},tabBox,setSteady,get steady(){return steady},clearAll,SOLIDS,SACRED,SHAPES,perfectPatch,isPerfect,silhouettes,span,sliceAt,frontOf,sacredLines,setShape,makePerfect,shapeIcon,openTray,closeTray,get trayOn(){return trayOn()},get trayMode(){return trayMode},get viewLock(){return viewLock},get viewS(){return [view.s,view.ox,view.oy]},setLock,placeGuy,get guyHit(){return guyHit},get walking(){return walking},walkStart,walkStop,walkStep,setWalkSize,groundAt,rayBox,solids,get refLock(){return refLock},cycleShot,refAction,openTab,setSheet,syncTouch,addAtPoint,get frames(){return frames},get snapNote(){return snapNote},SHOTS,frameShot,thumbSvg,renderShots,focus,glideTo,setRef,compSnap,detentYaw,gizmo,flush,aim,initial,render,sync,key,down,move,up,wheel,dblclick,frame,onCanvasView,strokes,squareText,fit,clip:clipPoly,camera,img,dirImg,rayDir,circleOf,toCam,instances,sceneOf,segPolys,toSvg,fromSvg,onCanvas,vanishing,runsOf,hidden,aimAt,
       settle,norm:normPv,stored,saveNow,hasWork,
-      get sel(){return sel},set sel(v){sel=v},get pin(){return pin},set pin(v){pin=v},get settling(){return!!settling},setStage,get stage(){return stage&&{mode:stage.mode,variant:stage.variant,build:stage.build,playing:stage.playing,speed:stage.speed,zoom:stage.zoom,bt:stage.bt,end:buildPlan().end,u:stage.u,home:stage.home}},get easelHome(){return easel&&easel.home},stageSeek(u){if(!stage)return;stage.u=u;stage.fb=null;stage.dy=0;applyFly();render()},flyPath(n){if(!stage||!stage.fly)return null;const s=stage,keep=[s.u,s.fb,s.dy],out=[];s.fb=null;s.dy=0;for(let i=0;i<n;i++){s.u=i/n;applyFly();const v=st();out.push([v.eye.x,v.eye.y,v.eye.z,v.yaw,v.pitch])}[s.u,s.fb,s.dy]=keep;applyFly();return out},get spheres(){return(lastFrame?lastFrame.list:[]).map(I=>({c:I.c,rad:I.rad}))},get ringOpen(){return ringOpen},pickAt:(x,y)=>{const m=els.svg.getScreenCTM();if(!m)return null;const q=new DOMPoint(x,y).matrixTransform(m.inverse()),h=pick(q.x,q.y);return h&&{id:h.id,k:h.k}},get shownHandles(){return shownHandles},get dragInfo(){return drag&&{type:drag.type,id:drag.id,g0:drag.g0,start:drag.start,far:!!drag.far,mode:drag.mode||null}},get placing(){return placingLight},set placing(v){placingLight=!!v},view,EDGES,SCENES,fromScene,arcOf:e=>lastFrame&&arcOf(lastFrame.K,lastFrame.list,e)}})();
+      get sel(){return sel},set sel(v){sel=v},get pin(){return pin},set pin(v){pin=v},get settling(){return!!settling},setStage,get stage(){return stage&&{mode:stage.mode,variant:stage.variant,build:stage.build,playing:stage.playing,speed:stage.speed,zoom:stage.zoom,bt:stage.bt,end:buildPlan().end,u:stage.u,home:stage.home}},get easelHome(){return easel&&easel.home},carryFrames,stageSeek(u){if(!stage)return;stage.u=u;stage.fb=null;stage.dy=0;applyFly();render()},flyPath(n){if(!stage||!stage.fly)return null;const s=stage,keep=[s.u,s.fb,s.dy],out=[];s.fb=null;s.dy=0;for(let i=0;i<n;i++){s.u=i/n;applyFly();const v=st();out.push([v.eye.x,v.eye.y,v.eye.z,v.yaw,v.pitch])}[s.u,s.fb,s.dy]=keep;applyFly();return out},get spheres(){return(lastFrame?lastFrame.list:[]).map(I=>({c:I.c,rad:I.rad}))},get ringOpen(){return ringOpen},pickAt:(x,y)=>{const m=els.svg.getScreenCTM();if(!m)return null;const q=new DOMPoint(x,y).matrixTransform(m.inverse()),h=pick(q.x,q.y);return h&&{id:h.id,k:h.k}},get shownHandles(){return shownHandles},get dragInfo(){return drag&&{type:drag.type,id:drag.id,g0:drag.g0,start:drag.start,far:!!drag.far,mode:drag.mode||null}},get placing(){return placingLight},set placing(v){placingLight=!!v},view,EDGES,SCENES,fromScene,arcOf:e=>lastFrame&&arcOf(lastFrame.K,lastFrame.list,e)}})();
 
   state.pv=PV.initial();try{if(localStorage.getItem('locus-app')==='perspective')state.app='perspective'}catch{}
   // launched from the home screen or one of its shortcuts: ?app= picks the mode, &ref=1 opens Reference view. Then the address is tidied, so a reload remembers your own choice
@@ -3510,7 +3523,7 @@
   // A way back that belongs to one action. The Undo in that action's message puts back exactly what it replaced (the scene, or the figure; the Studio settings too when a file brought its own),
   // whatever has been done since, and is itself one step in the undo history
   function wayBack(scene,studio){const keys=[...(scene?['pv']:geoKeys()),'app'],was=Object.fromEntries(keys.map(k=>[k,state[k]])),sel=scene&&PV.sel?{...PV.sel}:null,speed=els.speed.value,st0=studio?structuredClone(ST):null;
-    return()=>{PV.settle();if(PV.walking)PV.walkStop(false);PV.closeTray();stopPlayback();inertia=0;beginChange();Object.assign(state,was);if(scene){PV.sel=sel;PV.pin=null}else{els.speed.value=speed;tracing=null;tween=null}
+    return()=>{PV.settle();if(PV.walking)PV.walkStop(false);PV.closeTray();stopPlayback();inertia=0;beginChange();if(scene&&was.pv&&state.pv)was.pv=PV.carryFrames(was.pv);Object.assign(state,was);if(scene){PV.sel=sel;PV.pin=null}else{els.speed.value=speed;tracing=null;tween=null}
       if(st0){Object.keys(ST).forEach(k=>delete ST[k]);Object.assign(ST,st0);saveST()}syncAllControls();render();commitChange();if(dlg.open)updatePreview()}}
   // A scene or a figure as one small file: {"format":"locus","version":1,"kind":"scene"|"figure", the scene or figure, and the Studio settings it was set up with}
   const keepFile=()=>{const scene=state.app==='perspective',{v,...body}=scene?PV.stored():geoStored();return JSON.stringify({format:'locus',version:1,kind:scene?'scene':'figure',[scene?'scene':'figure']:body,studio:ST},null,1)};

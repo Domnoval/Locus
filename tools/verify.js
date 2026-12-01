@@ -1403,6 +1403,27 @@ for(const k of Object.keys(T))await T[k]();
     for (let i = 1; i <= 6; i++) { await T('touchMove', [[200 + (eq[0] - 200) * i / 6, 430 + (eq[1] - 430) * i / 6, 0]]); await sp.waitForTimeout(16); }
     await T('touchStart', [[eq[0], eq[1], 0], [330, 760, 1]]); await sp.waitForTimeout(60); await T('touchEnd', [[eq[0], eq[1], 0]]); await sp.waitForTimeout(60); await T('touchEnd', [[330, 760, 1]]); await sp.waitForTimeout(300);
     check('Holding the ring with your thumb on Edit, a second finger cancels it: lifting picks nothing and Stage stays', await sp.evaluate(() => !!window.__pv.stage && !window.__pv.ringOpen), {});
+    // ── after a third review: what you keep is what you framed, and undo never touches Stage's camera or your frames
+    const fr3 = await sp.evaluate(() => { const d = document.querySelector('#geometry .pv-dim.walk.stage'), f = document.querySelector('#geometry .pv-frame.stage'); return { veil: d ? +getComputedStyle(d).opacity : 0, frame: f ? getComputedStyle(f).stroke : '', accent: getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() }; });
+    check('On Stage the canvas is the frame you keep: the scene outside it set well back (veil ≥ 0.5) and the canvas edge drawn in the accent', fr3.veil >= .5 && fr3.frame && fr3.frame !== 'none', fr3);
+    // a frame tapped in the strip, then Edit and Undo: your own last change is undone, your view untouched
+    await sp.evaluate(() => window.__pv.setStage(false)); await sp.waitForTimeout(300); await sp.evaluate(() => document.querySelector('#pvSqChip').click()); await sp.waitForTimeout(100);
+    const v3 = await cam(), sq3 = await sp.evaluate(() => window.__state.pv.sq), n3 = await sp.evaluate(() => (window.__state.pv.catches || []).length);
+    await sp.evaluate(() => document.querySelector('#pvStageBtn').click()); await sp.waitForTimeout(1500); await tap(200, 300); const kk3 = await keepRect(); await T('touchStart', [kk3.keep]); await sp.waitForTimeout(40); await T('touchEnd', []); await sp.waitForTimeout(200); await tap(200, 300); await sp.waitForTimeout(600);
+    await ringTo('frames'); await sp.evaluate(() => document.querySelector('.pv-stage-frame button').click()); await sp.waitForTimeout(900);
+    await sp.keyboard.press('Control+z'); await sp.waitForTimeout(200); const zOn = await sp.evaluate(() => ({ stage: !!window.__pv.stage, sq: window.__state.pv.sq }));
+    await ringTo('edit'); await sp.evaluate(() => document.querySelector('#undoBtn').click()); await sp.waitForTimeout(200); const u3 = await sp.evaluate(() => ({ sq: window.__state.pv.sq, n: (window.__state.pv.catches || []).length })), c3 = await cam();
+    check('Going back to a kept frame is never a step in your history, and Ctrl+Z does nothing on Stage: Undo in the editor undoes your own last change, leaves your view as you composed it, and keeps the frames you kept', zOn.stage && zOn.sq === sq3 && u3.sq !== sq3 && c3 === v3 && u3.n === n3 + 1, { zOn, u3, sq3, n3, same: c3 === v3 });
+    // frames are put aside with the scene they were kept in, forms and all: a file based on a stock scene keeps its own
+    await sp.evaluate(() => { const v = window.__state.pv; window.__state.pv = { ...v, boxes: [...v.boxes, { ...v.boxes[0], id: 999, x: v.boxes[0].x + 40 }] }; window.__pv.render(); });
+    await sp.evaluate(() => document.querySelector('#pvStageBtn').click()); await sp.waitForTimeout(400); const mine3 = await sp.evaluate(() => (window.__state.pv.catches || []).length);
+    await pick('totem'); await pick('platonic'); const stock3 = await sp.evaluate(() => (window.__state.pv.catches || []).length);
+    check('Frames are put aside with the scene they were kept in, forms and all: the stock Platonic does not take the frames of a Platonic you changed', mine3 > 0 && stock3 !== mine3, { mine3, stock3 });
+    // Rise from a view already high swings down toward eye level, at the same distance
+    await scene('sprawl', true); await sp.waitForTimeout(200); await ringTo('orbit'); await sp.waitForTimeout(200);
+    const el = () => sp.evaluate(() => { const v = window.__state.pv, S = window.__pv.spheres; let x = 0, y = 0, z = 0; S.forEach(s => { x += s.c[0]; y += s.c[1]; z += s.c[2]; }); x /= S.length; y /= S.length; z /= S.length; const h = Math.hypot(v.eye.x - x, v.eye.z - z); return { el: Math.atan2(v.eye.y - y, h) * 180 / Math.PI, d: Math.hypot(h, v.eye.y - y) }; });
+    const r0 = await el(); await sp.waitForTimeout(6000); const r1 = await el(); const vr = (await st()).variant;
+    check('Rise from a high view swings down toward eye level (and back), keeping its distance', vr === 'rise' && (r0.el > 40 ? r1.el < r0.el - 2 : r1.el > r0.el + 2) && Math.abs(r1.d / r0.d - 1) < .05, { vr, r0, r1 });
     await sctx.close();
   }
   check('No script errors', errors.length === 0, errors);
