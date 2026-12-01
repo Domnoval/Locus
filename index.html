@@ -1601,9 +1601,21 @@
     function twistable(){if(!sel||!lastFrame)return null;const I=selInstance(lastFrame.list);if(!I)return null;const b=I.b,up=mv(I.R,[0,1,0]);if(Math.abs(up[1]-1)>1e-6||b.arr&&b.arr.type==='vortex'&&I.k>0)return null;return b}
     // a touch on the chosen shape's body slides it, even where a handle's (generous) hit circle overlaps the body; the handle's own square still stretches
     function bodyFirst(p,f){if(lastPtr==='mouse'||!steady)return false;const G=gizmo();if(!G)return false;const K=camera(),q0=img(K,toCam(K,G.faces[f].tip)),t=q0&&toSvg(q0);if(!t||Math.hypot(t[0]-p[0],t[1]-p[1])<14*U)return false;return!!pick(p[0],p[1])}
-    // ◎ sits at the bottom left of what the sheet leaves of the picture (the near floor, where shapes seldom stand), and steps out of the way when there's no room
+    // ◎ sits on the left edge of what the sheet leaves of the picture, where it covers the fewest shapes and not the box bar (the near floor first, then the sky, then halfway), and steps out of the way when there's no room
+    let puckSig=null;
     function placePuck(){try{const b=q('pvWalkRound');if(!b)return;const wr=els.wrap.getBoundingClientRect();let top0=wr.top+8,bot=wr.bottom-8;if(sheetMode()){const t=side.getBoundingClientRect().top;if(t<bot)bot=t-8}const room=bot-top0;
-      b.classList.toggle('pv-noroom',room<64);b.style.marginTop='0';b.style.top=Math.round(Math.max(top0,bot-52)-wr.top)+'px'}catch{}}
+      b.classList.toggle('pv-noroom',room<64);b.style.marginTop='0';if(room<64)return;
+      const bar=boxBar.hidden?null:boxBar.getBoundingClientRect(),sig={pv:st(),s:view.s,ox:view.ox,oy:view.oy,t:Math.round(top0),bt:Math.round(bot),l:Math.round(wr.left),bar:bar?[bar.left,bar.top].map(Math.round).join():''};
+      if(drag||interacting){if(puckSig)return}else if(puckSig&&Object.keys(sig).every(k=>sig[k]===puckSig[k]))return;puckSig=sig;
+      const m=els.svg.getScreenCTM(),inv=m&&m.inverse(),L=wr.left+10,cands=[bot-52,top0,top0+(room-52)/2];let best=cands[0],bestS=1e9;
+      for(const y of cands){let sc=0;if(bar&&L<bar.right&&L+52>bar.left&&y<bar.bottom&&y+52>bar.top)sc+=20;if(inv&&lastFrame)for(const fx of [.2,.5,.8])for(const fy of [.2,.5,.8]){const q2=new DOMPoint(L+52*fx,y+52*fy).matrixTransform(inv);if(pick(q2.x,q2.y))sc++}
+        if(sc<bestS){best=y;bestS=sc;if(!sc)break}}
+      b.style.top=Math.round(best-wr.top)+'px'}catch{}}
+    // a twist turns more than the pair slides (by 30%) and more than twice its change in spread, keeps turning between two looks, and starts near its starting spread; a pinch or a slide is the picture's
+    function judgePinch(d){const a=touches.get(d.ids[0]),b=touches.get(d.ids[1]);if(!a||!b)return;const dd=Math.hypot(a[0]-b[0],a[1]-b[1]),m=[(a[0]+b[0])/2,(a[1]+b[1])/2],f=dd/d.d,ang=wrap180((Math.atan2(b[1]-a[1],b[0]-a[0])-d.a0)*R2D),shift=Math.hypot(m[0]-d.m[0],m[1]-d.m[1])/U,turn=Math.abs(ang)*D2R*dd/U,spread=Math.abs(dd-d.d)/U;
+      const looks=Math.abs(ang)>11.25&&Math.abs(f-1)<.12&&shift<60&&turn>1.3*shift&&turn>2*spread,turning=d.lastAng!=null&&Math.abs(ang)-Math.abs(d.lastAng)>=.5;
+      d.twN=looks&&(d.twN?turning:true)?(d.twN||0)+1:0;d.lastAng=looks?ang:null;
+      if(d.twN>=2){d.mode='twist';view.s=d.s;view.ox=d.ox;view.oy=d.oy;buzz(10);paint()}else if(Math.abs(f-1)>=.15||shift>=48)d.mode='view'}
     function startPuck(e,p){if(viewLock)return;closeShapeDrag();const K=camera(),F=focus(),E=K.E,r=Math.max(1,len(sub(E,F)));cancelAnimationFrame(glide);try{els.wrap.setPointerCapture(e.pointerId)}catch{}beginChange();interacting=true;
       drag={type:'orbit',p,F,r,az:Math.atan2(E[0]-F[0],E[2]-F[2])*R2D,el:Math.asin(clamp((E[1]-F[1])/r,-1,1))*R2D,moved:true,puck:e.pointerId,hold:e.pointerId,cx:e.clientX,cy:e.clientY,holdAt:[e.clientX,e.clientY]};q('pvWalkRound').classList.add('active');buzz(6)}
     // re-aim the walk-round from where the eye is now, steered by pointer id from (x, y)
@@ -1660,9 +1672,8 @@
       if(drag.type==='swipe')return;
       if(drag.type==='pinch'){if(touches.size<2)return;const [a,b]=[...touches.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]),m=[(a[0]+b[0])/2,(a[1]+b[1])/2],f=d/drag.d;
         // two fingers on a chosen shape: a twist past 11.25° turns it, and only turns it; a pinch or a slide first moves the picture, and then that is what the gesture is
-        if(drag.tw&&!drag.mode){const ang=wrap180((Math.atan2(b[1]-a[1],b[0]-a[0])-drag.a0)*R2D),shift=Math.hypot(m[0]-drag.m[0],m[1]-drag.m[1])/U;
-          const turn=Math.abs(ang)*D2R*d/U,spread=Math.abs(d-drag.d)/U;
-          if(Math.abs(ang)>11.25&&Math.abs(f-1)<.12&&shift<60&&turn>shift&&turn>2*spread){drag.mode='twist';view.s=drag.s;view.ox=drag.ox;view.oy=drag.oy;buzz(10)}else if(Math.abs(f-1)>=.15||shift>=48)drag.mode='view'}
+        // the gesture is judged once a frame, when every finger's latest move is in (each finger reports on its own, and a still finger not at all)
+        if(drag.tw&&!drag.mode&&!drag.raf){const dd=drag;dd.raf=requestAnimationFrame(()=>{dd.raf=0;if(drag===dd&&!dd.mode)judgePinch(dd)})}
         if(drag.mode==='twist'){const ang=wrap180((Math.atan2(b[1]-a[1],b[0]-a[0])-drag.a0)*R2D),t=Math.abs(ang)>11.25?ang-Math.sign(ang)*11.25:0;let ry=wrap180(drag.tw.ry0+drag.tw.sg*t);if(st().show.snap)ry=Math.abs(t)<7.5?drag.tw.ry0:wrap180(Math.round(ry/15)*15);
           if(ry!==(byId(drag.tw.id)||{}).ry){setBox(drag.tw.id,{ry});if(st().show.snap)buzz(6)}liveDim={f:'turn',text:`TURN ${Math.round(ry)}°`};paint();return}
         view.s=clamp(drag.s*f,.3,80);view.ox=m[0]-(drag.m[0]-drag.ox)*view.s/drag.s;view.oy=m[1]-(drag.m[1]-drag.oy)*view.s/drag.s;paint();return}

@@ -1228,6 +1228,18 @@ for(const k of Object.keys(T))await T[k]();
     for (let i = 1; i <= 12; i++) { const pts = [[zc[0] - 30 - i * 6, zc[1], 0], [zc[0] + 30 + i * 6, zc[1], 1]]; if (i === 5) { await T('touchStart', [...pts, [zc[0], zc[1] + 150, 2]]); await rp.waitForTimeout(16); await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [{ x: zc[0], y: zc[1] + 150, id: 2 }] }); zMid = await rp.evaluate(() => window.__pv.viewS[0]); } await T('touchMove', pts); await rp.waitForTimeout(16); }
     await T('touchEnd', []); await rp.waitForTimeout(150); const zz1 = await rp.evaluate(() => window.__pv.viewS[0]);
     check('A third finger brushing the screen mid-pinch doesn’t stop it: the picture keeps magnifying', zz1 > zMid * 1.2 && zMid > zz0, { zz0, zMid, zz1 });
+    // the third review: a two-finger slide over the chosen shape slides the picture (each finger reports on its own), even with one finger starting first; ◎ finds a clear spot with the sheet half up
+    await scene('blank'); const fid = await rp.evaluate(() => window.__state.pv.boxes[0].id); await rp.evaluate(id => { const S = window.__state, P = window.__pv; S.pv = { ...S.pv, boxes: S.pv.boxes.map(b => b.id === id ? { ...b, ry: 0 } : b) }; P.sel = { id, k: 0 }; P.render(); P.sync(); }, fid); await rp.waitForTimeout(60);
+    const fc = await centre(fid), slides = [];
+    for (const [gap, step, lead] of [[70, 20, 0], [110, 24, 0], [50, 12, 0], [85, 6, 20], [110, 6, 24]]) { await rp.evaluate(() => { window.__pv.fit(true); window.__pv.render(); }); const v0 = await rp.evaluate(() => window.__pv.viewS.join()), r0 = (await boxOf(fid)).ry;
+      const A = [fc[0] - gap / 2, fc[1]], B = [fc[0] + gap / 2, fc[1]]; await T('touchStart', [A, B]);
+      if (lead) for (let i = 1; i <= lead / 4; i++) { await T('touchMove', [[A[0], A[1] - i * 4], B]); await rp.waitForTimeout(16); }
+      for (let i = 1; i <= Math.round(160 / step); i++) { await T('touchMove', [[A[0], A[1] - lead - i * step], [B[0], B[1] - i * step]]); await rp.waitForTimeout(16); } await T('touchEnd', []); await rp.waitForTimeout(150);
+      slides.push({ gap, step, lead, turned: (await boxOf(fid)).ry !== r0, slid: (await rp.evaluate(() => window.__pv.viewS.join())) !== v0 }); }
+    check('A two-finger slide over the chosen shape slides the picture and never turns the shape: fast, slow, wide or close, and with one finger starting first', slides.every(x => !x.turned && x.slid), slides);
+    const half = []; for (const sc of ['street', 'totem', 'platonic']) { if (!(await rp.evaluate(sc => !![...document.querySelectorAll('#pvScene option')].find(o => o.value === sc), sc))) continue; await scene(sc); await rp.evaluate(() => window.__pv.setSheet('half')); await rp.waitForTimeout(500); await rp.evaluate(() => window.__pv.render()); await rp.waitForTimeout(60);
+      half.push(await rp.evaluate(sc => { const P = window.__pv, b = document.querySelector('#pvWalkRound'), r = b.getBoundingClientRect(); if (getComputedStyle(b).display === 'none') return { sc, hidden: true, hit: 0 }; let hit = 0, n = 0; for (let x = r.left + 4; x < r.right; x += 8) for (let y = r.top + 4; y < r.bottom; y += 8) { n++; if (P.pickAt(x, y)) hit++; } return { sc, hit, n, covered: !b.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)) }; }, sc)); await rp.evaluate(() => window.__pv.setSheet('peek')); await rp.waitForTimeout(400); }
+    check('With the sheet half up, ◎ moves to a clear spot on the left edge (Street, Totem, Platonic) and nothing covers it', half.every(h => h.hidden || (h.hit <= 2 && !h.covered)), half);
     await rctx.close();
   }
   check('No script errors', errors.length === 0, errors);
