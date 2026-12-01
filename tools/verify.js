@@ -1511,6 +1511,28 @@ for(const k of Object.keys(T))await T[k]();
     await sp.evaluate(() => document.querySelector('#pvStageBtn').click()); await sp.waitForTimeout(600); await ringTo('edit'); await sp.waitForTimeout(300); const g1 = await cam();
     await sp.evaluate(() => document.querySelectorAll('#pvShots .pv-shot')[2].click()); await sp.waitForTimeout(1000); const g2 = await cam();
     check('Stage opened while a Shot is still gliding takes the view the Shot lands on, never one half-way there', g1 === g2, { same: g1 === g2 });
+    // ── after a focused seventh review: a frame you let go stays gone; the Easel's step is found even with a full history
+    const nowN = () => sp.evaluate(() => (window.__state.pv.catches || []).length), letGo1 = async () => { await ringTo('frames'); await sp.evaluate(() => { const b = [...document.querySelectorAll('.pv-stage-frame-acts button')].find(b => b.textContent === '✕'); b.click(); }); await sp.waitForTimeout(150); await sp.evaluate(() => document.querySelector('#pvStageTrayClose').click()); await sp.waitForTimeout(150); };
+    await sp.evaluate(() => document.querySelector('#pvStageBtn').click()); await sp.waitForTimeout(400); await pick('room'); await sp.waitForTimeout(500);
+    await sp.evaluate(() => { const v = window.__state.pv, c = { eye: { ...v.eye }, yaw: v.yaw, pitch: v.pitch, roll: 0, cv: { x: 0, y: 0 }, dist: v.dist, proj: v.proj }; window.__pv.stage && 0; window.__state.pv = Object.assign(v, { catches: Array.from({ length: 24 }, (_, i) => ({ ...c, eye: { ...c.eye, x: c.eye.x + 3 + i * .37 } })) }); });
+    await pick('tower'); await pick('room'); await sp.waitForTimeout(500); const c24 = await nowN(); await keep1(); await tap(200, 300); await sp.waitForTimeout(300); await letGo1(); await letGo1(); const c22 = await nowN();
+    await pick('tower'); await pick('room'); await sp.waitForTimeout(300); const c22b = await nowN();
+    check('A frame the 24 pushed out, and frames you let go, stay gone when you come back to the scene (24, keep one more, let two go: 22, and 22 again after a round trip)', c24 === 24 && c22 === 22 && c22b === 22, { c24, c22, c22b });
+    // let go in a changed copy of a scene: gone from the stock scene too
+    await sp.evaluate(() => window.__pv.setStage(false)); await sp.waitForTimeout(200); await sp.evaluate(() => document.querySelector('#pvAdd').click()); await sp.waitForTimeout(200);
+    await sp.evaluate(() => document.querySelector('#pvStageBtn').click()); await sp.waitForTimeout(400); const ec0 = await nowN(); await letGo1(); const ec1 = await nowN(); await pick('tower'); await pick('room'); const ec2 = await nowN();
+    check('A frame let go in a changed copy of a scene stays gone in the stock scene too', ec1 === ec0 - 1 && ec2 === ec1, { ec0, ec1, ec2 });
+    // and Undo, then Redo, never brings a let-go frame back into the store
+    const u0 = await nowN(); await pick('tower'); await pick('room'); await letGo1(); const u1 = await nowN(); await ringTo('edit');
+    for (let i = 0; i < 2; i++) { await sp.evaluate(() => document.querySelector('#undoBtn').click()); await sp.waitForTimeout(150); } for (let i = 0; i < 2; i++) { await sp.evaluate(() => document.querySelector('#redoBtn').click()); await sp.waitForTimeout(150); }
+    await sp.evaluate(() => document.querySelector('#pvStageBtn').click()); await sp.waitForTimeout(400); await pick('tower'); await pick('room'); const u2 = await nowN();
+    check('Undo and Redo back and forth across a scene change never bring a frame you let go back', u1 === u0 - 1 && u2 === u1, { u0, u1, u2 });
+    // the Easel's step is found even when the history is full (100 steps)
+    await sp.evaluate(() => window.__pv.setStage(false)); await sp.waitForTimeout(200); await sp.evaluate(() => { for (let i = 0; i < 104; i++) document.querySelector('#pvSqChip').click(); }); await sp.waitForTimeout(200);
+    await sp.evaluate(() => document.querySelector('#pvStageBtn').click()); await sp.waitForTimeout(700); const h7 = await sp.evaluate(() => JSON.stringify([window.__pv.stage.home.eye, window.__pv.stage.home.yaw, window.__pv.stage.home.pitch]));
+    await tap(200, 300); const ke7 = await keepRect(); await T('touchStart', [ke7.easel]); await sp.waitForTimeout(40); await T('touchEnd', []); await sp.waitForTimeout(500); await sp.keyboard.press('g'); await sp.waitForTimeout(150); await sp.keyboard.press('Escape'); await sp.waitForTimeout(500);
+    await ringTo('edit'); await sp.evaluate(() => document.querySelector('#undoBtn').click()); await sp.waitForTimeout(250); const u7 = await cam();
+    check('With a full undo history (100 steps), something done at the Easel then undone still leaves your own view', u7 === h7, { same: u7 === h7 });
     await sctx.close();
   }
   check('No script errors', errors.length === 0, errors);
