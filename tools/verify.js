@@ -1533,6 +1533,21 @@ for(const k of Object.keys(T))await T[k]();
     await tap(200, 300); const ke7 = await keepRect(); await T('touchStart', [ke7.easel]); await sp.waitForTimeout(40); await T('touchEnd', []); await sp.waitForTimeout(500); await sp.keyboard.press('g'); await sp.waitForTimeout(150); await sp.keyboard.press('Escape'); await sp.waitForTimeout(500);
     await ringTo('edit'); await sp.evaluate(() => document.querySelector('#undoBtn').click()); await sp.waitForTimeout(250); const u7 = await cam();
     check('With a full undo history (100 steps), something done at the Easel then undone still leaves your own view', u7 === h7, { same: u7 === h7 });
+    // ── after a focused eighth review: the let-go memory is per scene, a file you open keeps its frames, and a damaged store breaks nothing
+    await sp.evaluate(() => document.querySelector('#pvStageBtn').click()); await sp.waitForTimeout(400); await pick('room'); await sp.waitForTimeout(500);
+    await keep1(); await tap(200, 300); await sp.waitForTimeout(400); await keep1(); await tap(200, 300); await sp.waitForTimeout(300); const fileTxt = await sp.evaluate(() => window.__keep.keepFile()), kf0 = await nowN();
+    await letGo1(); await sp.evaluate(() => window.__pv.setStage(false)); await sp.waitForTimeout(200); await sp.evaluate(t => window.__keep.openFile(t, 'room.json'), fileTxt); await sp.waitForTimeout(300); const kf1 = await nowN();
+    await sp.evaluate(() => document.querySelector('#pvStageBtn').click()); await sp.waitForTimeout(400); await pick('tower'); await pick('room'); await sp.waitForTimeout(300); const kf2 = await nowN();
+    check('A Keep file you open keeps all its frames, even one you had let go since you saved it, and they are there again after another scene and back', kf1 === kf0 && kf2 === kf0, { kf0, kf1, kf2 });
+    // the sameView view kept in two scenes: letting it go in one leaves it in the other
+    const sameView = () => sp.evaluate(() => { const v = window.__state.pv; v.catches = [{ eye: { x: 11.5, y: 40, z: -230.25 }, yaw: 3, pitch: -4, roll: 0, cv: { x: 0, y: 0 }, dist: v.dist, proj: v.proj }]; });
+    await pick('tower'); await sameView(); await pick('room'); await sameView(); await letGo1(); const sr0 = await nowN(); await pick('tower'); const st1 = await nowN();
+    check('The sameView view kept in two scenes: letting it go in Room leaves it in Tower', sr0 === 0 && st1 === 1, { sr0, st1 });
+    // a damaged store of put-aside frames: letting go and keeping still work, with no error
+    const ePre = errors.length; await sp.evaluate(() => localStorage.setItem('locus-frames', JSON.stringify({ 'room:x': { x: 5 }, 'tower:y': 7, junk: null })));
+    await sp.goto('file://' + file + '?app=perspective&face=stage'); await sp.waitForTimeout(1200); await pick('room'); await sp.waitForTimeout(500); const dz0 = await nowN();
+    await keep1(); await tap(200, 300); await sp.waitForTimeout(300); const dz1 = await nowN(); await letGo1(); const dz2 = await nowN();
+    check('A damaged store of put-aside frames (values that are not lists) breaks nothing: keeping and letting go work, with no error', dz1 === dz0 + 1 && dz2 === dz0 && errors.length === ePre, { dz0, dz1, dz2, errs: errors.slice(ePre) });
     await sctx.close();
   }
   check('No script errors', errors.length === 0, errors);
