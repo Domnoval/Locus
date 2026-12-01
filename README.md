@@ -277,7 +277,7 @@ tools/                  Playwright checks (see below)
 
 ```
 npm i -D playwright       # or set PLAYWRIGHT to an existing install
-node tools/verify.js              # 383 pass/fail checks: kernel provenance, 78 chords, Flower r = d, √3, the Sri Yantra, planner VPs and arcs, hidden lines, drag, export, and the planner on an emulated Galaxy S24 and Galaxy Tab S9 (upright and on its side) driven by real touch events …
+node tools/verify.js              # 386 pass/fail checks: kernel provenance, 78 chords, Flower r = d, √3, the Sri Yantra, planner VPs and arcs, hidden lines, drag, export, and the planner on an emulated Galaxy S24 and Galaxy Tab S9 (upright and on its side) driven by real touch events …
 node tools/output-check.js        # 56 pass/fail checks on what leaves the Studio, read from the real downloaded files: the same file at any magnification, slide, lock or window size; every line in a print, plotter or stencil file is a line on screen (every figure, four scenes); the grid's letters; thin things hiding what is behind them, against an independent ray cast; PNG shape, name and dpi; depth ink; millimetres (Inkscape reads the size too, if it is installed)
 node tools/sweep.js               # every figure × view × step × overlay, looking for script errors and for a step that does not show its own label; fails if it finds one
 node tools/studio-sweep.js        # print / plotter / stencil for every figure × view × primitive; fails on a script error or a number that is not finite
@@ -331,6 +331,11 @@ node tools/touch-check.js         # phone, tablet and desktop: each mode shows o
     - **Stage on screen:** Stage opens with no message left over the picture, and on Stage the keyboard is Space and Escape only.
     - **At the Easel:** Shots leave no undo steps, and a double tap adds no cube.
     - **Gestures:** a tap mid-glide carries on smoothly, in your own projection. A ring pushed in from the edge needs a real slide.
+  - Then 3 more after a sixth review, which judged Stage ready for daily use (386 in all):
+    - **The Easel's history:** steps taken there no longer cost a frame on a later Undo or Redo.
+    - **Undo across two picks of the same scene:** it never loses the newer frame. Frames put aside for a scene add up, and letting one go removes it from the store too.
+    - **Stage during a Shot's glide:** it takes the view the Shot lands on.
+    - **The Easel's label:** a kept frame now reads "Kept frame".
 - **v18, Sticky floor**: after "the controls just aren't intuitive", and six threads of research on why (`reports/Natural controls for Locus.md` in the Claude Master Folder).
   - The grabbed point stays exactly under your finger (Steady's speed cap, which made shapes lag behind the finger, is gone); a depth limit near the horizon replaces it.
   - Gestures are decided on first touch: tap chooses, hold picks up, drag on an unchosen shape slides the picture, two-finger twist turns the chosen shape past an 11.25° dead-zone.

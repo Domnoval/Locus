@@ -1977,8 +1977,10 @@
     let framesBy={};try{const f=JSON.parse(localStorage.getItem('locus-frames'));if(f&&typeof f==='object'&&!Array.isArray(f))framesBy=f}catch{}
     const frameKey=pv=>{const t=JSON.stringify([pv.boxes,pv.canvas],(k,v)=>k==='id'?undefined:v);let h=5381;for(let i=0;i<t.length;i++)h=(h*33^t.charCodeAt(i))>>>0;return(pv.scene||'')+':'+h.toString(36)};
     const byWork=new Map();
-    function keepFrames(){const pv=st(),id=frameKey(pv),C=pv.catches||[];byWork.set(workOf(pv),C);if(!C.length&&!framesBy[id])return;delete framesBy[id];if(C.length)framesBy[id]=C;const ks=Object.keys(framesBy);ks.slice(0,Math.max(0,ks.length-40)).forEach(k=>delete framesBy[k]);try{localStorage.setItem('locus-frames',JSON.stringify(framesBy))}catch{}}
+    const camKey=c=>[c.eye.x,c.eye.y,c.eye.z,c.yaw,c.pitch].map(v=>Math.round(v*1e4)).join();
+    function keepFrames(){const pv=st(),id=frameKey(pv),C=pv.catches||[];byWork.set(workOf(pv),C);if(!C.length)return;const prev=framesBy[id]||[],seen=new Set(C.map(camKey));delete framesBy[id];framesBy[id]=[...prev.filter(c=>c&&c.eye&&!seen.has(camKey(c))),...C].slice(-24);const ks=Object.keys(framesBy);ks.slice(0,Math.max(0,ks.length-40)).forEach(k=>delete framesBy[k]);try{localStorage.setItem('locus-frames',JSON.stringify(framesBy))}catch{}}
     function withFrames(pv){const C=framesBy[frameKey(pv)];if(!Array.isArray(C)||!C.length)return pv;const n=normPv({...pv,catches:C});return n&&n.pv.catches.length?{...pv,catches:n.pv.catches}:pv}
+    function letGo(c){const id=frameKey(st()),k=camKey(c),L=framesBy[id];if(!L)return;framesBy[id]=L.filter(x=>x&&x.eye&&camKey(x)!==k);if(!framesBy[id].length)delete framesBy[id];try{localStorage.setItem('locus-frames',JSON.stringify(framesBy))}catch{}}
     function carryFrames(next){const cur=st();if(!next||!cur)return next;const w=workOf(next);if(w===workOf(cur))return asWork({...next,catches:cur.catches||[]},w);keepFrames();const C=byWork.get(w);return asWork(C?{...next,catches:C}:framesBy[frameKey(next)]?withFrames(next):next,w)}
     q('pvScene').addEventListener('change',e=>{const id=e.target.value;settle();keepFrames();const back=hasWork()?wayBack(true):null;beginChange();state.pv=withFrames(fromScene(id));sel=null;pin=null;placingLight=false;hover=null;fit(true);render();sync();commitChange();if(back)showToast(`Your scene was replaced by ${st().name}`,{label:'Undo',fn:()=>{back();restage()}})});
     q('pvCanvas').addEventListener('change',e=>{if(e.target.value==='custom'){q('pvCustom').hidden=false;return}beginChange();let [w,h]=e.target.value.split('x').map(Number);if(st().canvas.w>st().canvas.h)[w,h]=[h,w];set({canvas:{w,h}});fit(true);render();sync();commitChange()});
@@ -2002,7 +2004,7 @@
     q('pvDel').addEventListener('click',remove);
     q('pvFit').addEventListener('click',()=>{fit(true);render()});
     let wake=null;
-    function setRef(on){if(!on&&stage)stageOff();if(!on&&easel){easelDone(easel);set(easel.home);easel=null}if(on&&!walking)closeTray();document.body.classList.toggle('pv-ref',on);if(on)armBack();else disarmBack();if(on){refLock=true;shotIndex=-1;$('#pvRefShot').textContent=activeShot?SHOTS.find(S=>S.id===activeShot).name:'Your view';syncRefBar();wakeRefBar()}try{if(on&&navigator.wakeLock)navigator.wakeLock.request('screen').then(w=>{wake=w}).catch(()=>{});else if(!on&&wake){wake.release();wake=null}}catch{}visCache=null;requestAnimationFrame(()=>{visCache=null;fit(true);render();sync()});
+    function setRef(on){if(!on&&stage)stageOff();if(!on&&easel){easelDone(easel);set(easel.home);easel=null}if(on&&!walking)closeTray();document.body.classList.toggle('pv-ref',on);if(on)armBack();else disarmBack();if(on){refLock=true;shotIndex=-1;$('#pvRefShot').textContent=activeShot&&SHOTS.find(S=>S.id===activeShot)?.name||'Your view';syncRefBar();wakeRefBar()}try{if(on&&navigator.wakeLock)navigator.wakeLock.request('screen').then(w=>{wake=w}).catch(()=>{});else if(!on&&wake){wake.release();wake=null}}catch{}visCache=null;requestAnimationFrame(()=>{visCache=null;fit(true);render();sync()});
       try{if(on&&!document.fullscreenElement)document.documentElement.requestFullscreen?.().catch(()=>{});if(!on&&document.fullscreenElement)document.exitFullscreen?.().catch(()=>{})}catch{}}
     $('#pvRefBtn').addEventListener('click',()=>setRef(!refMode()));
 
@@ -2108,12 +2110,12 @@
     let hintCounted=false;function hintShow(){let n=0;try{n=+localStorage.getItem('locus-stage-hint')||0}catch{}hintCounted=false;if(n<4){q('pvStageHint').classList.add('show');setTimeout(hintHide,7000)}}
     function hintCount(){if(hintCounted)return;hintCounted=true;try{const n=+localStorage.getItem('locus-stage-hint')||0;if(n<4)localStorage.setItem('locus-stage-hint',n+1)}catch{}}
     function stageOff(){if(!stage)return;const h=stage.home;cancelAnimationFrame(stage.raf);if(glide){cancelAnimationFrame(glide);glide=0;glideEnd=null}clearTimeout(sHold);closeRing();trayClose();keepHide();hintHide();document.body.classList.remove('pv-stage');stage=null;sg=null;sTouches.clear();interacting=false;set(h)}
-    function setStage(on,auto){if(on){if(stage||walking||state.app!=='perspective')return;if(!refMode())setRef(true);document.body.classList.add('pv-stage');sel=null;pin=null;
+    function setStage(on,auto){if(on){if(stage||walking||state.app!=='perspective')return;settle();if(!refMode())setRef(true);document.body.classList.add('pv-stage');sel=null;pin=null;
         els.toast.classList.remove('show','act');stage={mode:'orbit',variant:'turn',build:false,speed:1,playing:true,zoom:1,dy:0,bt:0,last:0,home:camOf(st())};initOrbit();stage.raf=requestAnimationFrame(stageLoop);stageSay(stageName());hintShow();if(!auto)try{localStorage.setItem('locus-face','stage')}catch{}}
       else{stageOff();setRef(false);try{localStorage.setItem('locus-face','edit')}catch{}render();sync()}}
     // leaving the Easel (✕, Back or Escape) after a frame from Stage: back to Stage, and your own view back underneath it
     // anything you did at the Easel (a grid, values) stays undoable, but with your own view in it, never the Easel's camera
-    function easelDone(E){if(glide){cancelAnimationFrame(glide);glide=0;glideEnd=null}const h=E.home;for(let i=Math.min(E.mark??undoStack.length,undoStack.length);i<undoStack.length;i++){const S=undoStack[i];if(S&&S.pv)undoStack[i]={...S,pv:{...S.pv,eye:{...h.eye},yaw:h.yaw,pitch:h.pitch,roll:h.roll||0,cv:{...h.cv},dist:h.dist,proj:h.proj}}}}
+    function easelDone(E){if(glide){cancelAnimationFrame(glide);glide=0;glideEnd=null}const h=E.home;for(let i=Math.min(E.mark??undoStack.length,undoStack.length);i<undoStack.length;i++){const S=undoStack[i];if(S&&S.pv)undoStack[i]={...S,pv:asWork({...S.pv,eye:{...h.eye},yaw:h.yaw,pitch:h.pitch,roll:h.roll||0,cv:{...h.cv},dist:h.dist,proj:h.proj},workOf(S.pv))}}}
     function refExit(){if(!easel||stage){setRef(false);return}const E=easel;easel=null;easelDone(E);set(E.home);setStage(true,true);const s=stage;if(!s)return;
       // as you left it: the same motion, kind, speed and Build, stopped on the frame you took to the Easel
       Object.assign(s,{mode:E.mode,variant:E.variant,speed:E.speed,build:E.build,bt:E.bt,zoom:E.zoom});set({eye:{...E.cam.eye},yaw:E.cam.yaw,pitch:E.cam.pitch,roll:E.cam.roll||0});if(s.mode==='fly')initFly();else initOrbit();
@@ -2130,7 +2132,7 @@
     {let kd=null;keepBar.addEventListener('pointerdown',e=>{kd=e.target.closest('button')});keepBar.addEventListener('pointerup',e=>{const b=e.target.closest('button');if(b&&b===kd&&!b.disabled)keepAct(b.id);kd=null});
       keepBar.addEventListener('click',e=>{const b=e.target.closest('button');if(!e.detail&&b&&!b.disabled)keepAct(b.id)})}
     function keepAct(id){if(!stage)return;if(id==='pvKeepBtn')stageKeep();else if(id==='pvKeepEasel')toEasel(keptNow()?camOf(st()):stageKeep())}
-    function toEasel(c){const s=stage;easel=s?{home:s.home,mode:s.mode,variant:s.variant,speed:s.speed,zoom:s.zoom,build:s.build,bt:s.bt,cam:c,mark:undoStack.length}:easel&&{...easel,cam:c};stageOff();set({eye:{...c.eye},yaw:c.yaw,pitch:c.pitch,roll:c.roll||0,dist:c.dist,cv:{...c.cv},proj:c.proj});refLock=true;syncRefBar();wakeRefBar();visCache=null;fit(true);render();sync()}
+    function toEasel(c){const s=stage;easel=s?{home:s.home,mode:s.mode,variant:s.variant,speed:s.speed,zoom:s.zoom,build:s.build,bt:s.bt,cam:c,mark:undoStack.length}:easel&&{...easel,cam:c};stageOff();set({eye:{...c.eye},yaw:c.yaw,pitch:c.pitch,roll:c.roll||0,dist:c.dist,cv:{...c.cv},proj:c.proj});refLock=true;syncRefBar();$('#pvRefShot').textContent='Kept frame';wakeRefBar();visCache=null;fit(true);render();sync()}
     function stageZoom(f){if(!stage)return;stage.zoom=clamp(stage.zoom*f,.15,8);if(stage.mode==='orbit')applyOrbit();else{stage.fly=flyPlan();applyFly()}render()}
     // the ring, under the thumb that asked for it; its middle shows the speed (tap it to change)
     function openRing(x,y){const R=92,m=R+40,s=stage;x=clamp(x,m,innerWidth-m);y=clamp(y,m,innerHeight-m);ringXY=[x,y];ring.style.setProperty('--rx',x+'px');ring.style.setProperty('--ry',y+'px');hub.style.cssText=`left:${x}px;top:${y}px`;hub.firstElementChild.textContent=spd(s.speed);
@@ -2160,7 +2162,7 @@
         pic.type=ea.type=del.type='button';pic.innerHTML=thumbSvg(c);pic.setAttribute('aria-label',`Frame ${i+1}`);ea.textContent='Easel';del.textContent='✕';del.setAttribute('aria-label',`Let frame ${i+1} go`);
         pic.addEventListener('click',()=>{if(!stage)return;stage.playing=false;stage.dirty=true;interacting=false;trayClose();keepHide();glideTo(c,600,true);setTimeout(()=>{if(!glide)keepShow()},700);stageSay('PAUSED · TAP TO CARRY ON')});
         ea.addEventListener('click',()=>{trayClose();toEasel(c)});
-        del.addEventListener('click',()=>{set({catches:(st().catches||[]).filter((_,j)=>j!==i)});save();saveNow();trayFrames()});
+        del.addEventListener('click',()=>{set({catches:(st().catches||[]).filter((_,j)=>j!==i)});letGo(c);save();saveNow();trayFrames()});
         acts.append(ea,del);box.append(pic,acts);trayRow.append(box)});trayOpen()}
     // a scene from the strip: your view goes back first (so a stock scene never asks to be undone), then the scene comes in with its own view, and Stage carries on round it
     function trayScenes(){const sc=q('pvScene');q('pvStageTrayTitle').textContent='Scenes';trayRow.textContent='';

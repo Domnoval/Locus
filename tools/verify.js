@@ -1488,6 +1488,29 @@ for(const k of Object.keys(T))await T[k]();
     const m1 = await sp.evaluate(() => ({ stage: !!window.__pv.stage, ring: window.__pv.ringOpen, mode: window.__pv.stage && window.__pv.stage.mode, build: window.__pv.stage && window.__pv.stage.build, tray: !document.querySelector('#pvStageTray').hidden }));
     check('A hold in the corner (the ring pushed in from the edge, Build about 60 px from the thumb) and a 19 px wobble toward Build pick nothing: the ring waits', bd > 50 && bd < 70 && m1.stage && m1.ring && m1.mode === m0.mode && m1.build === m0.build && !m1.tray, { bd, m0: { mode: m0.mode, build: m0.build }, m1 });
     await tap(30, 30);
+    // ── after a sixth review: no kept frame is lost to the Easel's history, to an older copy of a scene, or to a Shot still gliding
+    await scene('platonic'); await sp.waitForTimeout(300); const s6n0 = await sp.evaluate(() => (window.__state.pv.catches || []).length);
+    const keep1 = async () => { await tap(200, 300); const kk = await keepRect(); await T('touchStart', [kk.keep]); await sp.waitForTimeout(40); await T('touchEnd', []); await sp.waitForTimeout(200); };
+    await sp.evaluate(() => document.querySelector('#pvAdd').click()); await sp.waitForTimeout(200); await sp.evaluate(() => document.querySelector('#pvStageBtn').click()); await sp.waitForTimeout(700);
+    await keep1(); const ke6 = await keepRect(); await T('touchStart', [ke6.easel]); await sp.waitForTimeout(40); await T('touchEnd', []); await sp.waitForTimeout(500); await sp.keyboard.press('g'); await sp.waitForTimeout(150); await sp.keyboard.press('Escape'); await sp.waitForTimeout(500);
+    await ringTo('edit'); await sp.evaluate(() => document.querySelector('#undoBtn').click()); await sp.waitForTimeout(200); await sp.evaluate(() => document.querySelector('#pvStageBtn').click()); await sp.waitForTimeout(900);
+    await keep1(); await tap(200, 300); await sp.waitForTimeout(300); await ringTo('edit'); await sp.evaluate(() => document.querySelector('#undoBtn').click()); await sp.waitForTimeout(200); const s6a = await sp.evaluate(() => (window.__state.pv.catches || []).length);
+    await sp.evaluate(() => document.querySelector('#redoBtn').click()); await sp.waitForTimeout(200); await sp.evaluate(() => document.querySelector('#redoBtn').click()); await sp.waitForTimeout(200); const s6b = await sp.evaluate(() => (window.__state.pv.catches || []).length);
+    check('Something done at the Easel, then Undo and Redo in the editor around more kept frames: every frame you kept stays (the Easel’s rewritten history keeps its piece of work)', s6a === s6n0 + 2 && s6b === s6n0 + 2, { s6n0, s6a, s6b });
+    // undo across two picks of the same scene: the newer frame is never lost
+    const camK = () => sp.evaluate(() => (window.__state.pv.catches || []).map(c => [c.eye.x, c.eye.y, c.eye.z, c.yaw].map(v => Math.round(v * 100)).join()));
+    await sp.evaluate(() => document.querySelector('#pvStageBtn').click()); await sp.waitForTimeout(400); await pick('street'); await sp.waitForTimeout(600); await keep1(); await tap(200, 300); await sp.waitForTimeout(300);
+    await pick('tower'); await pick('street'); await sp.waitForTimeout(600); const before6 = await camK();
+    await ringTo('frames'); await sp.evaluate(() => { const b = [...document.querySelectorAll('.pv-stage-frame-acts button')].find(b => b.textContent === '✕'); b.click(); }); await sp.waitForTimeout(200); await sp.evaluate(() => document.querySelector('#pvStageTrayClose').click()); await sp.waitForTimeout(150);
+    await sp.waitForTimeout(700); await keep1(); const bKey = (await camK()).filter(k => !before6.includes(k)); await tap(200, 300); await sp.waitForTimeout(300);
+    await ringTo('edit'); for (let i = 0; i < 2; i++) { await sp.evaluate(() => document.querySelector('#undoBtn').click()); await sp.waitForTimeout(200); }
+    await sp.evaluate(() => document.querySelector('#pvStageBtn').click()); await sp.waitForTimeout(400); await pick('tower'); await pick('street'); const after6 = await camK();
+    check('Undo back past two picks of the same scene, then pick it again: the frame you kept most recently in it is still there', bKey.length === 1 && after6.includes(bKey[0]), { bKey, after6 });
+    // Stage opened while a Shot is still gliding takes the view the Shot lands on
+    await sp.evaluate(() => window.__pv.setStage(false)); await sp.waitForTimeout(300); await sp.evaluate(() => document.querySelectorAll('#pvShots .pv-shot')[2].click()); await sp.waitForTimeout(120);
+    await sp.evaluate(() => document.querySelector('#pvStageBtn').click()); await sp.waitForTimeout(600); await ringTo('edit'); await sp.waitForTimeout(300); const g1 = await cam();
+    await sp.evaluate(() => document.querySelectorAll('#pvShots .pv-shot')[2].click()); await sp.waitForTimeout(1000); const g2 = await cam();
+    check('Stage opened while a Shot is still gliding takes the view the Shot lands on, never one half-way there', g1 === g2, { same: g1 === g2 });
     await sctx.close();
   }
   check('No script errors', errors.length === 0, errors);
