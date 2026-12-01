@@ -1483,9 +1483,10 @@ for(const k of Object.keys(T))await T[k]();
     const gst = gs.slice(1).map((c, i) => jump(gs[i], c)), gtr = Math.max(...gs.map(c => jump(gs[0], c))), pj = await sp.evaluate(() => window.__state.pv.proj);
     check('A tap in the middle of a glide back to a frame (kept in the other projection) carries on without a jump, in your own projection', Math.max(...gst) <= Math.max(1, gtr / 3) && pj === homeProj, { big: Math.max(...gst), gtr, pj, homeProj });
     // a ring pushed in from the corner wants a real slide: a wobble of the thumb picks nothing
-    const cw = await sp.evaluate(() => [innerWidth - 12, innerHeight - 14]); await T('touchStart', [cw]); await sp.waitForTimeout(470); const m0 = await st(); await T('touchMove', [[cw[0] - 9, cw[1] - 15]]); await sp.waitForTimeout(30); await T('touchMove', [[cw[0] - 16, cw[1] - 16]]); await sp.waitForTimeout(30); await T('touchEnd', []); await sp.waitForTimeout(250);
+    const cw = await sp.evaluate(() => [innerWidth - 10, innerHeight - 44]); await T('touchStart', [cw]); await sp.waitForTimeout(470); const m0 = await st(); const bq = await sp.evaluate(() => { const b = document.querySelector('.pv-ring-item[data-id="build"]'); return [parseFloat(b.style.left), parseFloat(b.style.top)]; }); const bd = Math.hypot(bq[0] - cw[0], bq[1] - cw[1]), st19 = 19 / bd;
+    await T('touchMove', [[cw[0] + (bq[0] - cw[0]) * st19 / 2, cw[1] + (bq[1] - cw[1]) * st19 / 2]]); await sp.waitForTimeout(30); await T('touchMove', [[cw[0] + (bq[0] - cw[0]) * st19, cw[1] + (bq[1] - cw[1]) * st19]]); await sp.waitForTimeout(30); await T('touchEnd', []); await sp.waitForTimeout(250);
     const m1 = await sp.evaluate(() => ({ stage: !!window.__pv.stage, ring: window.__pv.ringOpen, mode: window.__pv.stage && window.__pv.stage.mode, build: window.__pv.stage && window.__pv.stage.build, tray: !document.querySelector('#pvStageTray').hidden }));
-    check('A hold in the corner (the ring pushed in from the edge) and an 18 px wobble of the thumb pick nothing: the ring waits', m1.stage && m1.ring && m1.mode === m0.mode && m1.build === m0.build && !m1.tray, { m0: { mode: m0.mode, build: m0.build }, m1 });
+    check('A hold in the corner (the ring pushed in from the edge, Build about 60 px from the thumb) and a 19 px wobble toward Build pick nothing: the ring waits', bd > 50 && bd < 70 && m1.stage && m1.ring && m1.mode === m0.mode && m1.build === m0.build && !m1.tray, { bd, m0: { mode: m0.mode, build: m0.build }, m1 });
     await tap(30, 30);
     await sctx.close();
   }
