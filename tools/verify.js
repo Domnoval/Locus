@@ -696,7 +696,7 @@ for(const k of Object.keys(T))await T[k]();
   {
     const ectx = await touchCtx(devices['Galaxy S24']), ep = await ectx.newPage(); ep.on('pageerror', e => errors.push('tray: ' + e.message));
     await ep.route(/fonts\.(googleapis|gstatic)/, r => r.abort()); await ep.goto('file://' + file);
-    await ep.evaluate(() => { localStorage.clear(); document.querySelector('#appMode [data-app="perspective"]').click(); const s = document.querySelector('#pvScene'); s.value = 'totem'; s.dispatchEvent(new Event('change')); }); await ep.waitForTimeout(400);
+    await ep.evaluate(() => { localStorage.clear(); localStorage.setItem('locus-face', 'edit'); document.querySelector('#appMode [data-app="perspective"]').click(); const s = document.querySelector('#pvScene'); s.value = 'totem'; s.dispatchEvent(new Event('change')); }); await ep.waitForTimeout(400);
     const cdp = await ectx.newCDPSession(ep), T = (type, pts) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts });
     const tap = async (x, y) => { await T('touchStart', [{ x, y }]); await ep.waitForTimeout(30); await T('touchEnd', []); await ep.waitForTimeout(140); };
     const hold = async (x, y, ms) => { await T('touchStart', [{ x, y }]); await ep.waitForTimeout(ms); await T('touchEnd', []); await ep.waitForTimeout(160); };
@@ -737,7 +737,7 @@ for(const k of Object.keys(T))await T[k]();
   }
   // ── shapes and sacred geometry: any box can be another solid; repeats can be the figures themselves
   {
-    await page.goto('file://' + file); await page.evaluate(() => { localStorage.clear(); document.querySelector('#appMode [data-app="perspective"]').click(); }); await page.waitForTimeout(300);
+    await page.goto('file://' + file); await page.evaluate(() => { localStorage.clear(); localStorage.setItem('locus-face', 'edit'); document.querySelector('#appMode [data-app="perspective"]').click(); }); await page.waitForTimeout(300);
     const A0 = { type: 'none', n: 6, n2: 3, gap: 6, span: 180, axis: 'across', twist: 0, plane: 'floor', levels: 1, lines: true };
     const solids = await page.evaluate(() => Object.fromEntries(Object.entries(window.__pv.SOLIDS).map(([id, S]) => { const used = new Set(S.F.flatMap(f => f.c));
       return [id, { V: used.size, E: S.E.length, F: S.F.length, closed: S.EF.every(f => f.length === 2), out: S.F.every(f => S.V.every((v, i) => !used.has(i) || f.n[0] * v[0] + f.n[1] * v[1] + f.n[2] * v[2] <= f.d + 1e-9)) }]; })));
@@ -803,7 +803,7 @@ for(const k of Object.keys(T))await T[k]();
     // the tray on a phone: a Shape tab, and Perfect
     const sctx = await touchCtx(devices['Galaxy S24']), sp = await sctx.newPage(); sp.on('pageerror', e => errors.push('shape tray: ' + e.message));
     await sp.route(/fonts\.(googleapis|gstatic)/, r => r.abort()); await sp.goto('file://' + file);
-    await sp.evaluate(() => { localStorage.clear(); document.querySelector('#appMode [data-app="perspective"]').click(); const s = document.querySelector('#pvScene'); s.value = 'blank'; s.dispatchEvent(new Event('change')); const P = window.__pv; P.sel = { id: 1, k: 0 }; P.render(); P.sync(); P.openTray(); }); await sp.waitForTimeout(400);
+    await sp.evaluate(() => { localStorage.clear(); localStorage.setItem('locus-face', 'edit'); document.querySelector('#appMode [data-app="perspective"]').click(); const s = document.querySelector('#pvScene'); s.value = 'blank'; s.dispatchEvent(new Event('change')); const P = window.__pv; P.sel = { id: 1, k: 0 }; P.render(); P.sync(); P.openTray(); }); await sp.waitForTimeout(400);
     await sp.tap('.pv-tray-tabs [data-tm="shape"]'); await sp.waitForTimeout(150); await sp.tap('#pvTrayPad [data-shape="dodeca"]'); await sp.waitForTimeout(200);
     const s1 = await sp.evaluate(() => ({ shape: window.__state.pv.boxes[0].shape, read: document.querySelector('#pvTrayRead').textContent, on: document.querySelector('#pvTrayPad .on')?.dataset.shape }));
     check('Tray on a phone: Shape → Dodeca turns it into a dodecahedron, and says so', s1.shape === 'dodeca' && s1.on === 'dodeca' && /^Dodecahedron/.test(s1.read), s1);
@@ -1328,11 +1328,11 @@ for(const k of Object.keys(T))await T[k]();
       await scene(id, true); await sp.waitForTimeout(150); await ringTo('fly'); await sp.waitForTimeout(200);
       const m = await sp.evaluate(() => { const P = window.__pv, n = 720, p = P.flyPath(n), S = P.spheres, dt = 50 / n; let v = 0, vy = 0, yw = 0, pt = 0, clr = 1e9;
         for (let i = 0; i < n; i++) { const a = p[i], b = p[(i + 1) % n]; v = Math.max(v, Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) / dt); vy = Math.max(vy, Math.abs(b[1] - a[1]) / dt); yw = Math.max(yw, Math.abs(((b[3] - a[3] + 540) % 360) - 180) / dt); pt = Math.max(pt, Math.abs(b[4] - a[4]) / dt); for (const s of S) clr = Math.min(clr, Math.hypot(a[0] - s.c[0], a[1] - s.c[1], a[2] - s.c[2]) - s.rad); }
-        return { yaw: +yw.toFixed(1), pitch: +pt.toFixed(1), vy: +vy.toFixed(1), clr: +clr.toFixed(1) }; });
-      let empty = 0; for (let k = 0; k < 16; k++) { await sp.evaluate(u => window.__pv.stageSeek(u), k / 16); if (await fill() < .01) empty++; }
+        let top = 0, ym = 0; S.forEach(s => top = Math.max(top, s.c[1] + s.rad)); p.forEach(a => ym = Math.max(ym, a[1])); return { yaw: +yw.toFixed(1), pitch: +pt.toFixed(1), vy: +vy.toFixed(1), clr: +clr.toFixed(1), climb: +(ym / top).toFixed(2) }; });
+      let empty = 0; for (let k = 0; k < 16; k++) { await sp.evaluate(u => window.__pv.stageSeek(u), k / 16); if (await fill() < .03) empty++; }
       fq.push({ id, ...m, empty });
     }
-    check('Fly through Street, Platonic, Tower, Vortex, One cube and Metatron of Metatrons: never inside a form, never turning faster than 45°/s or tilting faster than 30°/s, never climbing faster than 40 in/s, and every one of 16 frames round the loop has forms in it', fq.every(f => f.clr > 0 && f.yaw <= 45 && f.pitch <= 30 && f.vy <= 40 && f.empty === 0), fq);
+    check('Fly through Street, Platonic, Tower, Vortex, One cube and Metatron of Metatrons: never inside a form, never turning faster than 45°/s or tilting faster than 30°/s, never climbing faster than 40 in/s, forms filling at least 3% of every one of 16 frames round the loop (the flat field included), and the tall Tower and Vortex climbed past their tops', fq.every(f => f.clr > 0 && f.yaw <= 45 && f.pitch <= 30 && f.vy <= 40 && f.empty === 0) && fq.filter(f => f.id === 'tower' || f.id === 'vortex').every(f => f.climb >= 1), fq);
     // Build on the heaviest figure: no errors while it's part-way, and it finishes and stays built
     const e0 = errors.length; await scene('sprawl', true); await sp.waitForTimeout(150); await ringTo('build');
     await sp.waitForTimeout(4000); const bs = await sp.evaluate(() => ({ sacred: document.querySelectorAll('#geometry [data-kind="sacred"]').length, faces: document.querySelectorAll('#geometry .pv-face').length }));
@@ -1362,6 +1362,47 @@ for(const k of Object.keys(T))await T[k]();
     check('Edit opens today’s editor (and Locus remembers it); the Stage button in the top bar brings the moving picture back', !ed.stage && !ed.ref && ed.sheet && ed.face === 'edit' && ed.btn && !again && back2, { ed, again, back2 });
     const kept = await sp.evaluate(() => { const P = window.__pv, S = window.__state, raw = JSON.parse(JSON.stringify(S.pv)); raw.catches = [{ eye: { x: 1, y: 60, z: 2 }, yaw: 10, pitch: -5, roll: 0, dist: 80, cv: { x: 0, y: 0 }, proj: 'curvi' }, { eye: { x: 'no' }, yaw: 1 }]; const n = P.norm(raw); return { n: n.pv.catches.length, proj: n.pv.catches[0].proj, fixed: n.fixed.length > 0 }; });
     check('Kept work: the frames you kept are kept with the scene, and a broken one is dropped and said', kept.n === 1 && kept.proj === 'curvi' && kept.fixed, kept);
+    // ── after a second review: the study loop, your work and your view
+    await sp.evaluate(() => { localStorage.setItem('locus-face', 'auto'); document.querySelector('#appMode button[data-app="geometry"]').click(); }); await sp.waitForTimeout(300);
+    await sp.evaluate(() => document.querySelector('#appMode button[data-app="perspective"]').click()); await sp.waitForTimeout(600);
+    check('On a phone that has not chosen, the Perspective tab opens on Stage too, not only a fresh launch', await sp.evaluate(() => !!window.__pv.stage), {});
+    // stopped: Keep, a drag to another view, and Keep is ready again
+    await scene('platonic', true); await sp.waitForTimeout(300); const nk0 = await sp.evaluate(() => (window.__state.pv.catches || []).length);
+    await tap(200, 300); const kq = await keepRect(); await T('touchStart', [kq.keep]); await sp.waitForTimeout(40); await T('touchEnd', []); await sp.waitForTimeout(250);
+    await T('touchStart', [[100, 400]]); for (let i = 1; i <= 12; i++) { await T('touchMove', [[100 + i * 10, 400]]); await sp.waitForTimeout(16); } await T('touchEnd', []); await sp.waitForTimeout(250);
+    const kq2 = await keepRect(); await T('touchStart', [kq2.keep]); await sp.waitForTimeout(40); await T('touchEnd', []); await sp.waitForTimeout(250); const nk = await sp.evaluate(() => window.__state.pv.catches.length);
+    check('Stopped: Keep, then drag round to another view, and Keep is ready again for it (two frames kept)', /Keep this frame/.test(kq2.label) && nk === nk0 + 2, { label: kq2.label, nk0, nk });
+    // the frames you keep belong to their scene: gone with it, back with it
+    const pick = async w => { await ringTo('scenes'); await sp.evaluate(w => { const s = document.querySelector('#pvScene'), name = [...s.options].find(o => o.value === w).textContent; [...document.querySelectorAll('.pv-stage-chip')].find(b => b.textContent === name).click(); }, w); await sp.waitForTimeout(400); };
+    await tap(200, 300); await pick('totem'); const inTotem = await sp.evaluate(() => (window.__state.pv.catches || []).length); await pick('platonic'); const backIn = await sp.evaluate(() => (window.__state.pv.catches || []).length);
+    check('The frames you keep belong to their scene: another scene has its own, and coming back to Platonic brings its frames back', inTotem !== nk && backIn === nk, { nk, inTotem, backIn });
+    // Undo on "your scene was replaced" brings back your scene and your view of it
+    await sp.evaluate(() => window.__pv.setStage(false)); await sp.waitForTimeout(300); await sp.evaluate(() => { const v = window.__state.pv; window.__state.pv = { ...v, yaw: v.yaw + 17, eye: { ...v.eye, y: v.eye.y + 9 } }; window.__pv.render(); }); await sp.waitForTimeout(500);
+    const mine = await cam(); await sp.evaluate(() => document.querySelector('#pvStageBtn').click()); await sp.waitForTimeout(500); await pick('street');
+    const offer = await sp.evaluate(() => { const t = document.querySelector('#toast'); return t.classList.contains('show') && /replaced/.test(t.textContent) && !!t.querySelector('button'); });
+    await sp.evaluate(() => document.querySelector('#toast button').click()); await sp.waitForTimeout(400); const un = await sp.evaluate(() => { const s = window.__pv.stored(); return { scene: window.__state.pv.scene, saved: JSON.stringify([s.eye, s.yaw, s.pitch]), home: JSON.stringify([window.__pv.stage.home.eye, window.__pv.stage.home.yaw, window.__pv.stage.home.pitch]) }; });
+    await ringTo('edit'); const mineAfter = await cam();
+    check('Undo on “your scene was replaced”, picked on Stage: your scene comes back with your own view, which is what is saved and what the editor shows', offer && un.scene === 'platonic' && un.saved === mine && un.home === mine && mineAfter === mine, { offer, un, mine, mineAfter });
+    // dragging up or down keeps the forms in the picture, in Fly and in Orbit
+    await sp.evaluate(() => document.querySelector('#pvStageBtn').click()); await sp.waitForTimeout(300); await ringTo('fly'); await sp.waitForTimeout(300);
+    const vdrag = async (n) => { for (let k = 0; k < n; k++) { await T('touchStart', [[200, 150]]); for (let i = 1; i <= 10; i++) { await T('touchMove', [[200, 150 + i * 55]]); await sp.waitForTimeout(16); } await T('touchEnd', []); await sp.waitForTimeout(120); } };
+    await vdrag(6); await sp.waitForTimeout(300); const flyUp = await fill(); await ringTo('orbit'); await sp.waitForTimeout(1400); await vdrag(10); await sp.waitForTimeout(300); const orbUp = await fill(), orbY = await sp.evaluate(() => window.__state.pv.eye.y);
+    check('Six long drags in Fly, or ten in Orbit, still leave the forms in the picture (the height goes only so far, and the view tilts to keep looking at them)', flyUp > .03 && orbUp > .03 && orbY < 400, { flyUp, orbUp, orbY });
+    // a pinch draws once a frame, not twice
+    await sp.evaluate(() => { window.__f0 = window.__pv.frames; window.__ticks = 0; window.__on = true; (function t() { if (!window.__on) return; window.__ticks++; requestAnimationFrame(t); })(); });
+    await T('touchStart', [[150, 400], [260, 400]]); for (let i = 1; i <= 20; i++) { await T('touchMove', [[150 - i * 3, 400], [260 + i * 3, 400]]); await sp.waitForTimeout(16); } await T('touchEnd', []); await sp.waitForTimeout(50);
+    const pr = await sp.evaluate(() => { window.__on = false; return { ticks: window.__ticks, renders: window.__pv.frames - window.__f0 }; });
+    check('While it moves, a pinch draws the picture once a frame, not twice', pr.renders <= pr.ticks + 3, pr);
+    // Back from the Easel: the motion you left, stopped on that frame
+    await ringTo('fly'); await sp.waitForTimeout(800); await tap(200, 300); const kz = await keepRect(); await T('touchStart', [kz.easel]); await sp.waitForTimeout(40); await T('touchEnd', []); await sp.waitForTimeout(500);
+    const atEasel = await cam(), hint = await sp.evaluate(() => document.querySelector('#toast').classList.contains('show') && /Tap a shape/.test(document.querySelector('#toast').textContent));
+    await sp.evaluate(() => history.back()); await sp.waitForTimeout(500); const ret = await st(), retCam = await cam();
+    check('Back from the Easel returns to the motion you left (Fly), stopped on that very frame, Keep showing it kept; no editor hint over the Easel', ret && ret.mode === 'fly' && !ret.playing && retCam === atEasel && /Kept/.test((await keepRect() || {}).label || '') && !hint, { ret: ret && { mode: ret.mode, playing: ret.playing }, same: retCam === atEasel, hint });
+    // the ring: a second finger cancels the choice under the first
+    await tap(200, 300); await T('touchStart', [[200, 430, 0]]); await sp.waitForTimeout(470); const eq = await sp.evaluate(() => { const b = document.querySelector('.pv-ring-item[data-id="edit"]'); return [parseFloat(b.style.left), parseFloat(b.style.top)]; });
+    for (let i = 1; i <= 6; i++) { await T('touchMove', [[200 + (eq[0] - 200) * i / 6, 430 + (eq[1] - 430) * i / 6, 0]]); await sp.waitForTimeout(16); }
+    await T('touchStart', [[eq[0], eq[1], 0], [330, 760, 1]]); await sp.waitForTimeout(60); await T('touchEnd', [[eq[0], eq[1], 0]]); await sp.waitForTimeout(60); await T('touchEnd', [[330, 760, 1]]); await sp.waitForTimeout(300);
+    check('Holding the ring with your thumb on Edit, a second finger cancels it: lifting picks nothing and Stage stays', await sp.evaluate(() => !!window.__pv.stage && !window.__pv.ringOpen), {});
     await sctx.close();
   }
   check('No script errors', errors.length === 0, errors);
