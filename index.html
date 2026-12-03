@@ -845,7 +845,8 @@
   function syncPressed(){$$('.chip,.segmented button').forEach(b=>b.setAttribute('aria-pressed',b.classList.contains('active')))}
   // the frames you kept in Stage are not steps in your history: undo and redo carry them along (or, across a change of scene, put them aside with their scene)
   function restoreSnapshot(s){stopPlayback();inertia=0;if(s.pv&&state.pv&&s.pv!==state.pv)s={...s,pv:PV.carryFrames(s.pv)};Object.assign(state,s);syncAllControls();render();updateHistoryButtons()}
-  // a camera glide still in flight is finished and recorded first (PV.settle), so undo takes the whole glide back and never leaves half of it on top of an older scene
+  // a camera glide still in flight, or a shape still settling onto the inch, is finished and recorded first (PV.settle), so undo takes the whole move back and redo
+  // gives back where it came to rest, never a point part-way
   function undo(){PV.settle();if(!undoStack.length||PV.stage||PV.easelHome)return;   // on Stage and its Easel there is nothing of yours to undo
    redoStack.push(snapshot());restoreSnapshot(undoStack.pop())}
   function redo(){PV.settle();if(!redoStack.length||PV.stage||PV.easelHome)return;
@@ -1839,7 +1840,7 @@
     // Inside the planner, calling off the glide's frame (a drag, the wheel, Walk all do) also forgets how it would have finished, so settle() never completes a glide that was stopped
     function cancelAnimationFrame(id){if(id&&id===glide)glideEnd=null;window.cancelAnimationFrame(id)}
     // An undo, a redo, a restore or a file opened while the camera is gliding: the glide is finished at once and recorded as its own step first, so what comes back is never half of one view and half of another
-    function settle(){if(glideEnd){const end=glideEnd;cancelAnimationFrame(glide);end()}}
+    function settle(){finishSettle();if(glideEnd){const end=glideEnd;cancelAnimationFrame(glide);end()}}
     function glideTo(target,ms=560,quiet){if(viewLock&&!walking&&!quiet){locked();return}cancelAnimationFrame(glide);const pv=st(),from={eye:{...pv.eye},yaw:pv.yaw,pitch:pv.pitch,roll:pv.roll||0,dist:pv.dist,cv:{...pv.cv}};quiet=quiet||!!easel;if(!quiet)beginChange();if(target.proj&&target.proj!==pv.proj)set({proj:target.proj});   // quiet: Stage's own moves, never a step in your history
       const done=()=>{glide=0;glideEnd=null;set({eye:{...target.eye},yaw:target.yaw,pitch:target.pitch,roll:target.roll||0,dist:target.dist,cv:{...target.cv}});render();sync();if(!quiet){commitChange();renderShots()}};
       if(ms<=0||matchMedia('(prefers-reduced-motion: reduce)').matches){done();return}glideEnd=done;
@@ -2064,6 +2065,8 @@
       // forms stacked over one another count as one column; a short column is hopped, a tall one passed round, and so is one standing in the middle (over it, there'd be nothing but its top to see); a form above the flight is flown under
       if(n<=1500)for(let a=0;a<n;a++)for(let b=a+1;b<n;b++){const A=L[a],B=L[b];if(Math.hypot(A.c[0]-B.c[0],A.c[2]-B.c[2])<Math.max(A.rad,B.rad)){const t=Math.max(colTop[a],colTop[b]);colTop[a]=colTop[b]=t}}
       const kind=L.map((I,k)=>!tall&&I.c[1]-R[k]>Hb*1.25+10?0:colTop[k]-Hb>climb||Math.hypot(I.c[0]-F[0],I.c[2]-F[2])<R[k]?2:1);
+      // a form it would fly beneath, stacked on one it would hop, with no room between the hop and the underside: that stack is gone round instead, never threaded through the gap
+      if(n<=1500)for(let a=0;a<n;a++)if(kind[a]===0)for(let b=0;b<n;b++)if(kind[b]===1&&Math.hypot(L[a].c[0]-L[b].c[0],L[a].c[2]-L[b].c[2])<Math.max(L[a].rad,L[b].rad)&&L[b].c[1]+R[b]>L[a].c[1]-R[a])kind[a]=kind[b]=2;
       // a tall form standing in the middle: the loop is made wide enough to swoop in to it and out again, never just to crawl round it
       let rc=0;L.forEach((I,k)=>{const d=Math.hypot(I.c[0]-F[0],I.c[2]-F[2]);if(kind[k]===2&&d<R[k])rc=Math.max(rc,d+R[k])});
       const Ra=Math.max(30,ea*1.3,rc*2.4,...L.map(I=>I.rad*3))*z,Rb=Math.max(eb*1.3*z,Ra*.45,rc*1.8*z);
