@@ -296,6 +296,14 @@ const wrapA = a => ((a + 180) % 360 + 360) % 360 - 180;
   // screen export from the planner resolves every token
   const [dl2] = await Promise.all([page.waitForEvent('download'), page.click('#exportBtn')]);const psvg = require('fs').readFileSync(await dl2.path(), 'utf8');
   check('Planner export: a standalone SVG with no unresolved tokens', psvg.startsWith('<svg') && !psvg.includes('var(--') && psvg.includes('pv-face'), { tokens: (psvg.match(/var\(--/g) || []).length });
+  // the file's picture is drawn off screen: exporting never redraws (or repaints) the drawing you're looking at, and gives the same file again
+  await page.waitForTimeout(400); await page.evaluate(() => { window.__mut = 0; window.__mo = new MutationObserver(l => window.__mut += l.length); window.__mo.observe(document.querySelector('#geometry'), { childList: true, subtree: true, attributes: true }); });
+  const [dl3] = await Promise.all([page.waitForEvent('download'), page.click('#exportBtn')]); await page.waitForTimeout(150); const mut = await page.evaluate(() => { window.__mo.disconnect(); return window.__mut; }), psvg3 = require('fs').readFileSync(await dl3.path(), 'utf8');
+  check('Export leaves the drawing on the screen as it is (not one element of it redrawn: the file’s picture is drawn off screen), and exporting again gives the same file to the byte', mut === 0 && psvg3 === psvg, { mut, same: psvg3 === psvg });
+  // a change and Copy in the same moment: the redraw the change was waiting for still happens
+  const caught = await page.evaluate(async () => { const d = document.querySelector('#pvDist'), was = d.value; d.value = String(+d.value + 30); d.dispatchEvent(new Event('input', { bubbles: true })); document.querySelector('#copyBtn').click(); await new Promise(r => setTimeout(r, 600));
+    const a = document.querySelector('#geometry').innerHTML; window.__pv.render(); const ok = a === document.querySelector('#geometry').innerHTML; d.value = was; d.dispatchEvent(new Event('input', { bubbles: true })); await new Promise(r => setTimeout(r, 300)); return ok; });
+  check('Change the view and press Copy (or Export) in the same moment: the screen still catches up with the change', caught === true, { caught });
   // 12 back to geometry and forward again
   await page.click('#appMode [data-app="geometry"]');const gt=await page.textContent('#patternTitle');const steps=await page.isVisible('.steps');
   await page.click('#undoBtn');const back=await page.evaluate(()=>window.__state.app);
@@ -869,6 +877,12 @@ for(const k of Object.keys(T))await T[k]();
     for (let i = 1; i <= 12; i++) path.push([st0[0] + i * 6, st0[1] - i * 3]);
     const tr = await track(st0, path), dr = tr.filter(t => t.r && !t.r.far).map(t => Math.hypot(t.r.s[0] - t.f[0], t.r.s[1] - t.f[1])).sort((u, v) => u - v), bxa = await kp.evaluate(id => window.__state.pv.boxes.find(b => b.id === id), bid);
     check('Drag a chosen shape: the point you grabbed stays under your finger (median drift ≤ 2 px), and on letting go it settles onto whole inches', dr.length >= 10 && dr[dr.length >> 1] <= 2 && Number.isInteger(bxa.x) && Number.isInteger(bxa.z) && (await cam()) === ccam, { drift: dr.map(v => +v.toFixed(2)), x: bxa.x, z: bxa.z });
+    // let go, and press Undo while it's still settling onto the inch; then Redo gives back where it came to rest, never a point part-way
+    { const at = async () => kp.evaluate(id => { const b = window.__state.pv.boxes.find(b => b.id === id); return [b.x, b.z]; }, bid), s0 = await at(), sc = await centre(bid);
+      await T('touchStart', [{ x: sc[0], y: sc[1] }]); await kp.waitForTimeout(40); for (let i = 1; i <= 10; i++) { await T('touchMove', [{ x: sc[0] + i * 5.3, y: sc[1] - i * 2.1 }]); await kp.waitForTimeout(16); } await T('touchEnd', []);
+      const rest = await at(); await kp.waitForTimeout(30); await kp.evaluate(() => document.querySelector('#undoBtn').click()); const back = await at();
+      await kp.waitForTimeout(300); await kp.evaluate(() => document.querySelector('#redoBtn').click()); await kp.waitForTimeout(300); const again = await at();
+      check('Let go of a shape and press Undo while it’s still settling onto the inch: Undo takes it back, and Redo returns it where it came to rest, on whole inches, never a point part-way', (rest[0] !== s0[0] || rest[1] !== s0[1]) && back[0] === s0[0] && back[1] === s0[1] && again[0] === rest[0] && again[1] === rest[1] && again.every(Number.isInteger), { s0, rest, back, again }); }
     await recentre(); const hz0 = await centre(bid), up = []; for (let i = 1; i <= 24; i++) up.push([hz0[0], hz0[1] - i * 12]); for (let i = 1; i <= 10; i++) up.push([hz0[0] + i * 10, hz0[1] - 288]);
     const tr2 = await track(hz0, up), rs = tr2.filter(t => t.r), d0h = rs.length ? rs[0].r.d0 : 0, lim = Math.max(4 * d0h, d0h + 240), maxD = Math.max(...rs.map(t => t.r.dist));
     // outrunning = the grabbed point farther from where the drag began than the finger is (a late touch event only ever leaves it behind)
@@ -1333,6 +1347,32 @@ for(const k of Object.keys(T))await T[k]();
       fq.push({ id, ...m, empty });
     }
     check('Fly through Street, Platonic, Tower, Vortex, One cube and Metatron of Metatrons: never inside a form, never turning faster than 45°/s or tilting faster than 30°/s, never climbing faster than 40 in/s, forms filling at least 3% of every one of 16 frames round the loop (the flat field included), and the tall Tower and Vortex climbed past their tops', fq.every(f => f.clr > 0 && f.yaw <= 45 && f.pitch <= 30 && f.vy <= 40 && f.empty === 0) && fq.filter(f => f.id === 'tower' || f.id === 'vortex').every(f => f.climb >= 1), fq);
+    // Fly's three far points: the whole group inside the frame you'd keep for the whole hold, seen from above so its plan reads; and the crane down from there never lurches or lifts it into a form
+    const far = [], farIn = () => sp.evaluate(() => { const f = document.querySelector('#geometry .pv-frame').getBoundingClientRect(); let s = 0; document.querySelectorAll('#geometry .pv-face').forEach(e => { const r = e.getBoundingClientRect(); if (r.width || r.height) s = Math.max(s, f.left - r.left, r.right - f.right, f.top - r.top, r.bottom - f.bottom); }); return s; });
+    for (const id of ['street', 'room', 'metatron', 'platonic', 'totem', 'fruit']) {
+      await scene(id, true); await sp.waitForTimeout(150); await ringTo('fly'); await sp.waitForTimeout(200);
+      let spill = 0; for (let j = 0; j < 3; j++) for (const di of [-6, -3, 0, 3, 6]) { await sp.evaluate(u => window.__pv.stageSeek(u), ((j * 120 + di + 360) % 360) / 360); spill = Math.max(spill, await farIn()); }
+      const m = await sp.evaluate(() => { const P = window.__pv, n = 720, p = P.flyPath(n), S = P.spheres, dt = 50 / n, lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9]; let vy = 0, pt = 0, clr = 1e9;
+        S.forEach(s => { for (let k = 0; k < 3; k++) { lo[k] = Math.min(lo[k], s.c[k] - s.rad); hi[k] = Math.max(hi[k], s.c[k] + s.rad); } }); const F = lo.map((v, k) => (v + hi[k]) / 2);
+        for (let i = 0; i < n; i++) { const a = p[i], b = p[(i + 1) % n]; vy = Math.max(vy, Math.abs(b[1] - a[1]) / dt); pt = Math.max(pt, Math.abs(b[4] - a[4]) / dt); for (const s of S) clr = Math.min(clr, Math.hypot(a[0] - s.c[0], a[1] - s.c[1], a[2] - s.c[2]) - s.rad); }
+        return { down: [0, 240, 480].map(i => Math.round(Math.atan2(p[i][1] - F[1], Math.hypot(p[i][0] - F[0], p[i][2] - F[2])) * 180 / Math.PI)), vy: +vy.toFixed(1), pitch: +pt.toFixed(1), clr: +clr.toFixed(1) }; });
+      far.push({ id, spill: Math.round(spill), ...m });
+    }
+    check('Fly’s three far points hold the whole group inside the frame you’d keep (Street, Room, Metatron, Platonic, Totem, Fruit: 15 frames each, none cropped), looking down on it 15–30° so its plan reads; the crane down into each dive never climbs faster than 40 in/s or tilts faster than 30°/s, and comes no nearer a form than 5 in', far.every(f => f.spill <= 0 && f.down.every(d => d >= 15 && d <= 30) && f.vy <= 40 && f.pitch <= 30 && f.clr >= 5), far);
+    // pinch in during Fly: the far points come in with you (cropping is what you asked for), they aren't pushed back out
+    await scene('room', true); await sp.waitForTimeout(150); await ringTo('fly'); await sp.waitForTimeout(200);
+    const farD = () => sp.evaluate(() => { const P = window.__pv, p = P.flyPath(360), S = P.spheres; let x = 0, z = 0; S.forEach(s => { x += s.c[0]; z += s.c[2]; }); x /= S.length; z /= S.length; return [0, 120, 240].map(i => Math.hypot(p[i][0] - x, p[i][2] - z)); });
+    const fd1 = await farD(); for (let k = 0; k < 7; k++) { await sp.mouse.move(200, 400); await sp.mouse.wheel(0, -100); await sp.waitForTimeout(60); }
+    const fz = await sp.evaluate(() => window.__pv.stage.zoom), fd2 = await farD();
+    check('Zoom in about half during Fly and its far points come in about half with you, not pushed back out to fit', fz < .6 && fd2.every((d, i) => d / fd1[i] < .62), { zoom: +fz.toFixed(2), ratio: fd2.map((d, i) => +(d / fd1[i]).toFixed(2)) });
+    // pinched in as far as it goes, a far point among the forms never looks steeply down past the middle and swings the view round
+    const pin = []; for (const id of ['street', 'room']) { await scene(id, true); await sp.waitForTimeout(150); await ringTo('fly'); await sp.waitForTimeout(200); for (let k = 0; k < 22; k++) { await sp.mouse.move(200, 400); await sp.mouse.wheel(0, -100); await sp.waitForTimeout(25); }
+      pin.push(await sp.evaluate(() => { const P = window.__pv, n = 720, p = P.flyPath(n), dt = 50 / n; let yw = 0; for (let i = 0; i < n; i++) { const a = p[i], b = p[(i + 1) % n]; yw = Math.max(yw, Math.abs(((b[3] - a[3] + 540) % 360) - 180) / dt); } return { z: +P.stage.zoom.toFixed(2), turn: Math.round(yw) }; })); }
+    check('Pinched in as far as it goes, Fly never turns faster than 45°/s (Street, Room): a far point among the forms never swings the view round', pin.every(p => p.z <= .16 && p.turn <= 45), pin);
+    // Totem zoomed out: a stack it would hop under a block it would fly beneath is gone round, never threaded through the gap between the blocks
+    const tz = []; for (const steps of [5, 7, 9]) { await scene('totem', true); await sp.waitForTimeout(150); await ringTo('fly'); await sp.waitForTimeout(200); for (let k = 0; k < steps; k++) { await sp.mouse.move(200, 400); await sp.mouse.wheel(0, 100); await sp.waitForTimeout(25); }
+      tz.push(await sp.evaluate(() => { const P = window.__pv, n = 720, p = P.flyPath(n), S = P.spheres, dt = 50 / n; let c = 1e9, vy = 0; for (let i = 0; i < n; i++) { const a = p[i], b = p[(i + 1) % n]; vy = Math.max(vy, Math.abs(b[1] - a[1]) / dt); for (const s of S) c = Math.min(c, Math.hypot(a[0] - s.c[0], a[1] - s.c[1], a[2] - s.c[2]) - s.rad); } return { z: +P.stage.zoom.toFixed(2), clear: +c.toFixed(1), climb: Math.round(vy) }; })); }
+    check('Zoomed out on Totem (1.6×, 1.9×, 2.4×), Fly never comes nearer a form than 5 in, and never climbs faster than 40 in/s: it goes round a stack rather than threading the gap between its blocks', tz.every(t => t.z > 1.5 && t.clear >= 5 && t.climb <= 40), tz);
     // Build on the heaviest figure: no errors while it's part-way, and it finishes and stays built
     const e0 = errors.length; await scene('sprawl', true); await sp.waitForTimeout(150); await ringTo('build');
     await sp.waitForTimeout(4000); const bs = await sp.evaluate(() => ({ sacred: document.querySelectorAll('#geometry [data-kind="sacred"]').length, faces: document.querySelectorAll('#geometry .pv-face').length }));
