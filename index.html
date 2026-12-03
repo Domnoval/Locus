@@ -285,7 +285,8 @@
     .pv-sheet-bar{display:none}
     body:not(.pv-touch) .pv-box-empty{display:none}
     #geometry .pv-sq-label{font:600 calc(11px * var(--u,1)) "IBM Plex Mono",monospace;fill:var(--focus);paint-order:stroke;stroke:var(--canvas);stroke-width:calc(3px * var(--u,1))}
-    .pv-boxbar{position:absolute;left:0;top:0;z-index:4;display:flex;gap:2px;padding:3px;background:color-mix(in srgb,var(--panel) 94%,transparent);border:1px solid var(--strong);border-radius:3px;box-shadow:0 8px 24px rgba(0,0,0,.28);transition:opacity .12s}
+    .pv-boxbar-hint{display:none;position:absolute;left:50%;top:calc(100% + 5px);transform:translateX(-50%);width:max-content;max-width:calc(100vw - 32px);text-align:center;font-size:11px;line-height:1.3;letter-spacing:.03em;color:var(--muted);background:color-mix(in srgb,var(--panel) 92%,transparent);padding:2px 8px;border-radius:3px;pointer-events:none}body.pv-touch .pv-boxbar-hint{display:block}.pv-bar-above .pv-boxbar-hint{top:auto;bottom:calc(100% + 5px)}
+.pv-boxbar{position:absolute;left:0;top:0;z-index:4;display:flex;gap:2px;padding:3px;background:color-mix(in srgb,var(--panel) 94%,transparent);border:1px solid var(--strong);border-radius:3px;box-shadow:0 8px 24px rgba(0,0,0,.28);transition:opacity .12s}
     .pv-boxbar[hidden]{display:none}
     .pv-boxbar button{display:grid;justify-items:center;gap:1px;min-width:44px;padding:5px 7px;background:transparent;border:0;border-radius:2px;color:var(--ink);font-size:15px;line-height:1;cursor:pointer}
     .pv-boxbar button span{font:500 8.5px "IBM Plex Mono",monospace;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
@@ -433,6 +434,9 @@
     .pv-lock{display:none;position:absolute;top:10px;right:10px;z-index:4;align-items:center;gap:6px;min-height:40px;padding:0 12px 0 10px;border:1px solid var(--line);background:color-mix(in srgb,var(--panel) 88%,transparent);color:var(--muted);border-radius:3px;font:500 10px "IBM Plex Mono",monospace;letter-spacing:.08em;text-transform:uppercase;cursor:pointer;touch-action:manipulation}
     .pv-lock svg{width:16px;height:16px}.pv-lock:hover{color:var(--ink);border-color:var(--strong)}
     body.pv-app .pv-lock{display:inline-flex}body.pv-ref .pv-lock{display:none}
+    .pv-orbit{display:none;position:absolute;left:10px;top:50%;margin-top:-26px;z-index:4;width:52px;height:52px;padding:0;align-items:center;justify-content:center;border:1px solid var(--line);border-radius:50%;background:color-mix(in srgb,var(--panel) 88%,transparent);color:var(--muted);touch-action:none;cursor:grab}
+    .pv-orbit svg{width:26px;height:26px;pointer-events:none}.pv-orbit:hover{color:var(--ink);border-color:var(--strong)}.pv-orbit.active{color:var(--accent-ink);background:var(--accent);border-color:var(--accent);cursor:grabbing}
+    body.pv-app .pv-orbit{display:inline-flex}body.pv-ref .pv-orbit,body.pv-locked .pv-orbit,body.pv-walk .pv-orbit,body.pv-app .pv-orbit.pv-noroom{display:none}
     body.pv-locked .pv-lock{color:var(--accent-ink);background:var(--accent);border-color:var(--accent)}
     body:not(.pv-locked) .pv-lock .shackle{transform:translate(4px,-1px) rotate(18deg);transform-origin:16px 11px}
     body.pv-locked .canvas-wrap{cursor:move}
@@ -619,7 +623,7 @@
       <div class="control"><div class="control-head"><label for="pvPitch">Look up / down</label><span class="value" id="pvPitchValue">0°</span></div><input id="pvPitch" type="range" min="-90" max="90" step="1"></div>
       <div class="control"><div class="control-head"><label for="pvYaw">Head turn</label><span class="value" id="pvYawValue">0°</span></div><input id="pvYaw" type="range" min="-180" max="180" step="1"></div>
       <div class="control"><div class="control-head"><label for="pvRoll">Dutch tilt</label><span class="value" id="pvRollValue">0°</span></div><input id="pvRoll" type="range" min="-35" max="35" step="1"></div>
-      <div class="toggle-row" style="margin-top:12px"><button class="chip" id="pvFreeCam" type="button" title="Off (steady): touching the canvas only slides and magnifies the picture, so the perspective can't fly about. On: drag empty space to walk round the subject, scroll to come closer, drag the horizon and vanishing points">Drag moves the camera</button></div>
+      <div class="toggle-row" style="margin-top:12px;display:none"><button class="chip" id="pvFreeCam" type="button" title="Off (steady): touching the canvas only slides and magnifies the picture, so the perspective can't fly about. On: drag empty space to walk round the subject, scroll to come closer, drag the horizon and vanishing points">Drag moves the camera</button></div>
       <p class="picker-note">Pick a <b>shot</b> above the canvas, then fine-tune with the sliders. With <b>Drag moves the camera</b> on: drag empty space to walk round the subject, scroll to move closer, Shift-drag to look around. Drag the horizon line to slide it to a third. Pinch or Ctrl-scroll zooms the view. Hold Ctrl/⌘ to switch snapping off.</p>
     </section>
     <section class="panel pv-box-empty" id="pvBoxEmpty"><span class="label">Box</span><p class="picker-note">Tap a box on the canvas to edit it, or double-tap the floor to add one.</p></section>
@@ -706,12 +710,13 @@
         <p class="pv-walk-hint" id="pvWalkHint"></p>
       </div>
       <div class="pv-refbar" id="pvRefBar" role="toolbar" aria-label="Reference controls"><button type="button" data-r="prev" aria-label="Previous shot">‹</button><span class="pv-ref-shot" id="pvRefShot">Your view</span><button type="button" data-r="next" aria-label="Next shot">›</button><i></i><button type="button" data-r="grid" aria-label="Squaring grid">Grid</button><button type="button" data-r="lines" aria-label="Construction lines">Lines</button><button type="button" data-r="values" aria-label="Light and shade">Values</button><button type="button" data-r="theme" aria-label="Paper or night">◐</button><button type="button" data-r="lock" aria-label="Lock the view">Locked</button><button type="button" id="pvRefExit" data-r="exit" aria-label="Leave reference view">✕</button></div>
-      <div class="pv-boxbar" id="pvBoxBar" role="toolbar" aria-label="Selected box" hidden><button type="button" data-act="dup" title="Copy it beside itself (D)">⧉<span>Copy</span></button><button type="button" data-act="stack" title="Copy it on top">⬒<span>Stack</span></button><button type="button" data-act="rot" title="Turn it 90°">⟳<span>90°</span></button><button type="button" data-act="edit" title="Size, turn and repeats">✎<span>Edit</span></button><button type="button" data-act="del" title="Delete (Delete)">✕<span>Delete</span></button></div>
+      <div class="pv-boxbar" id="pvBoxBar" role="toolbar" aria-label="Selected box" hidden><button type="button" data-act="dup" title="Copy it beside itself (D)">⧉<span>Copy</span></button><button type="button" data-act="stack" title="Copy it on top">⬒<span>Stack</span></button><button type="button" data-act="rot" title="Turn it 90°">⟳<span>90°</span></button><button type="button" data-act="edit" title="Size, turn and repeats">✎<span>Edit</span></button><button type="button" data-act="del" title="Delete (Delete)">✕<span>Delete</span></button><div class="pv-boxbar-hint" aria-hidden="true">drag to move · handles stretch</div></div>
       <div class="pv-tray" id="pvTray" role="group" aria-label="Fine-tune the selected box" hidden>
         <div class="pv-tray-tabs" role="tablist"><button type="button" data-tm="move">Move</button><button type="button" data-tm="lift">Lift</button><button type="button" data-tm="turn">Turn</button><button type="button" data-tm="tip">Tip</button><button type="button" data-tm="size">Size</button><button type="button" data-tm="shape">Shape</button><span class="pv-tray-end"><button type="button" data-ta="more" title="More: exact numbers, repeats" aria-label="More">⋯</button><button type="button" data-ta="done" class="go" aria-label="Done">✓</button></span></div>
         <div class="pv-tray-row"><div class="pv-tray-steps" id="pvTraySteps"></div><b class="pv-tray-read" id="pvTrayRead"></b></div>
         <div class="pv-tray-pad" id="pvTrayPad"></div>
       </div>
+      <button class="pv-orbit" id="pvWalkRound" type="button" aria-label="Walk round: hold and drag" title="Hold and drag to walk round what you’re looking at. Let go and it stops."><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.4"/><circle cx="12" cy="12" r="3.1"/><path d="M11.4 1.5l2.4 2.1-2.4 2.1"/><path d="M12.6 22.5l-2.4-2.1 2.4-2.1"/></svg></button>
       <button class="pv-lock" id="pvLockBtn" type="button" aria-pressed="false" title="Lock the view: the perspective can’t change. Scroll, pinch and drag only magnify and move the picture; boxes stay editable"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="5" y="11" width="14" height="10" rx="1.5"/><path class="shackle" d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span>Lock view</span></button>
       <svg id="pvPlan" viewBox="0 0 200 200" role="img" aria-label="Plan: where you stand and what the canvas takes in" hidden></svg>
       <div class="canvas-badge" id="canvasBadge">3D · 1-POINT PERSPECTIVE</div>
@@ -1127,7 +1132,7 @@
     function setBox(id,patch){set({boxes:st().boxes.map(b=>b.id===id?{...b,...patch,arr:{...b.arr,...(patch.arr||{})}}:b)})}
     const byId=id=>st().boxes.find(b=>b.id===id);
     let sel=null,hover=null,pin=null;   // {id,k}: the box (and which of its copies) under the hand; pin: an edge whose arc is shown
-    let steady=true;try{steady=localStorage.getItem('locus-steady')!=='0'}catch{}
+    let steady=true;try{steady=localStorage.getItem('locus-controls')!=='classic'&&!/[?&]controls=classic\b/.test(location.search)}catch{}
     let viewLock=false,guyHit=null,trayPan=null;const trayOn=()=>{const t=document.getElementById('pvTray');return!!t&&!t.hidden};try{viewLock=localStorage.getItem('locus-view-lock')==='1'}catch{}
     let walking=null;   // first person: {size, p: your feet, v, ground, ...} while you walk the scene
     let lastPtr='mouse',lastSnap='';
@@ -1376,7 +1381,7 @@
       drawMarks(K);
       drawSquares();
       if(!harvesting){drawOverlay(K,list);const t=snapNote?snapNote.text:'';if(t&&t!==lastSnap&&drag)buzz();lastSnap=t}
-      if(!harvesting&&!walking){placeBoxBar(K,list);drawPlan(K,list);if(!interacting){readouts(K,list);renderShots()}heading(K);save()}}
+      if(!harvesting&&!walking){placeBoxBar(K,list);queuePuck();drawPlan(K,list);if(!interacting){readouts(K,list);renderShots()}heading(K);save()}}
     // where the light is on the picture: a vanishing point's image, or a point's; null if it's behind you
     function lightSpot(K,pv=st()){const L=pv.light;if(!L||L.mode==='sun')return null;if(L.mode==='vp'){const q=dirImg(K,mv(K.CT,unit(L.dir)));return q&&Math.hypot(...q)<40*K.D?q:null}const c=toCam(K,L.p);return(!K.curvi&&c[2]<NEAR)?null:img(K,c)}
     function drawGlow(K){const q=lightSpot(K);if(!q)return;if(!els.svg.querySelector('#pvGlowGrad')){const d=svgEl('defs',{}),g=svgEl('radialGradient',{id:'pvGlowGrad'});[[0,.62],[.18,.34],[.5,.1],[1,0]].forEach(([o,a])=>g.appendChild(svgEl('stop',{offset:o,style:`stop-color:var(--lineage);stop-opacity:${a}`})));d.appendChild(g);els.svg.insertBefore(d,els.svg.firstChild)}
@@ -1522,12 +1527,14 @@
       const outline=(I,cls)=>emit(g,frontEdges(K,I),null,{class:cls});
       if(hover&&!(sel&&hover.id===sel.id))list.filter(I=>I.b.id===hover.id).forEach(I=>outline(I,'pv-hover'));
       if(sel)list.filter(I=>I.b.id===sel.id).forEach(I=>outline(I,I.k===sel.k?'pv-sel':'pv-sel twin'));
-      if(sel&&!harvesting&&!trayOn()&&!(steady&&coarse)){const G=gizmo();if(G){const at=w=>{const q=img(K,toCam(K,w));return q&&toSvg(q)};
-        const tips=G.vc?G.faces.filter(F=>F.front).map(F=>at(F.tip)).filter(Boolean):[],hr=(coarse?24:12)*U,crowd=!(drag&&drag.type==='face')&&tips.some((a,i)=>tips.some((b,j)=>j>i&&Math.hypot(a[0]-b[0],a[1]-b[1])<1.5*hr));crowdSel=crowd?sel.id+':'+sel.k:crowdSel===sel.id+':'+sel.k?null:crowdSel;
-        G.faces.forEach(F=>{if(!F.front||crowd)return;const a=at(F.c),t=at(F.tip);if(!a||!t)return;g.appendChild(svgEl('path',{d:`M${a[0]},${a[1]}L${t[0]},${t[1]}`,class:'pv-stalk'}));
-          const h=svgEl('g',{'data-pv':'face:'+F.f,class:'pv-handle'}),hs=(coarse?14:10)*U;h.appendChild(svgEl('rect',{x:t[0]-hs/2,y:t[1]-hs/2,width:hs,height:hs}));h.appendChild(svgEl('circle',{cx:t[0],cy:t[1],r:(coarse?24:12)*U,class:'pv-handle-hit'}));g.appendChild(h);
+      if(sel&&!harvesting&&!trayOn()){const G=gizmo();if(G){const at=w=>{const q=img(K,toCam(K,w));return q&&toSvg(q)};
+        const tips=G.vc?G.faces.filter(F=>F.front).map(F=>at(F.tip)).filter(Boolean):[],hr=(coarse?29:12)*U,crowd=!(drag&&drag.type==='face')&&tips.some((a,i)=>tips.some((b,j)=>j>i&&Math.hypot(a[0]-b[0],a[1]-b[1])<1.5*hr));crowdSel=crowd?sel.id+':'+sel.k:crowdSel===sel.id+':'+sel.k?null:crowdSel;
+        const touchy=steady&&coarse,hull=touchy?hullOf((G.I.P||[]).map(at).filter(Boolean)):null,ext=k=>hull&&hull.length?(Math.max(...hull.map(q=>q[k]))-Math.min(...hull.map(q=>q[k])))/U:0,small=hull&&Math.max(ext(0),ext(1))<90;shownHandles=0;
+        G.faces.forEach(F=>{if(!F.front||crowd)return;const a=at(F.c),t=at(F.tip);if(!a||!t)return;if(small&&nearHull(hull,t,8*U))return;shownHandles++;g.appendChild(svgEl('path',{d:`M${a[0]},${a[1]}L${t[0]},${t[1]}`,class:'pv-stalk'}));
+          const h=svgEl('g',{'data-pv':'face:'+F.f,class:'pv-handle'}),hs=(coarse?14:10)*U;h.appendChild(svgEl('rect',{x:t[0]-hs/2,y:t[1]-hs/2,width:hs,height:hs}));h.appendChild(svgEl('circle',{cx:t[0],cy:t[1],r:(coarse?29:12)*U,class:'pv-handle-hit'}));g.appendChild(h);
           if(liveDim&&liveDim.f===F.f)g.appendChild(tag(t[0]+12,t[1]-10,liveDim.text,'start','vp-label pv-live'))});
-        if(G.dial){const a=at(G.base),t=at(G.dial);if(a&&t){g.appendChild(svgEl('path',{d:`M${a[0]},${a[1]}L${t[0]},${t[1]}`,class:'pv-stalk'}));const h=svgEl('g',{'data-pv':'turn',class:'pv-handle pv-dial'});
+        if(!G.dial||steady&&coarse){const t=liveDim&&liveDim.f==='turn'&&at(G.base);if(t)g.appendChild(tag(t[0]+14,t[1]+22,liveDim.text,'start','vp-label pv-live'))}
+        else{const a=at(G.base),t=at(G.dial);if(a&&t){g.appendChild(svgEl('path',{d:`M${a[0]},${a[1]}L${t[0]},${t[1]}`,class:'pv-stalk'}));const h=svgEl('g',{'data-pv':'turn',class:'pv-handle pv-dial'});
           const u=U*(coarse?1.4:1);h.appendChild(svgEl('circle',{cx:t[0],cy:t[1],r:6*u}));h.appendChild(svgEl('path',{d:`M${t[0]-10*u},${t[1]-3*u}A${10.5*u},${10.5*u} 0 0 1 ${t[0]+10*u},${t[1]-3*u}`,class:'pv-dial-arc'}));h.appendChild(svgEl('circle',{cx:t[0],cy:t[1],r:(coarse?26:14)*U,class:'pv-handle-hit'}));g.appendChild(h);
           if(liveDim&&liveDim.f==='turn')g.appendChild(tag(t[0]+14,t[1]+4,liveDim.text,'start','vp-label pv-live'))}}}}
       {const q=lightSpot(K);if(q&&pv.show.values){const [x,y]=toSvg(q),u=U*(coarse?1.3:1),rays=[...Array(8).keys()].map(i=>{const a=i*Math.PI/4;return`M${x+Math.cos(a)*8*u},${y+Math.sin(a)*8*u}L${x+Math.cos(a)*12*u},${y+Math.sin(a)*12*u}`}).join('');
@@ -1580,45 +1587,99 @@
     function pickEdge(x,y){if(!lastFrame||!sel)return null;const {K,list}=lastFrame;let best=null,bd=9;list.filter(I=>I.b.id===sel.id).forEach(I=>I.S.G.forEach(([a,b],e)=>segPolys(K,I.P[a],I.P[b]).forEach(p=>p.forEach((q,i)=>{if(!i)return;const r=p[i-1],dx=q[0]-r[0],dy=q[1]-r[1],l2=dx*dx+dy*dy||1,t=clamp(((x-r[0])*dx+(y-r[1])*dy)/l2,0,1),d=Math.hypot(r[0]+t*dx-x,r[1]+t*dy-y);if(d<bd){bd=d;best={id:I.b.id,k:I.k,edge:e}}}))));return best}
     function planeHit(K,X,Y,P0,n){const d=rayDir(K,X,Y),den=dot(d,n);if(Math.abs(den)<1e-9)return null;const t=dot(sub(P0,K.E),n)/den;return t>0?add(K.E,scl(d,t)):null}
     const snap=v=>st().show.snap?Math.round(v/3)*3:r1(v);
-    let drag=null;const touches=new Map();
-    function down(e){lastPtr=e.pointerType;if(walking){walkDown(e);return}const p=ev(e);
+    let drag=null,holdT=0,settling=null,shownHandles=0;const touches=new Map();
+    // the outline of a set of screen points (monotone chain), and whether a point is inside it or within pad of it
+    function hullOf(P){const Q=P.slice().sort((a,b)=>a[0]-b[0]||a[1]-b[1]);if(Q.length<3)return Q;const cr=(o,a,b)=>(a[0]-o[0])*(b[1]-o[1])-(a[1]-o[1])*(b[0]-o[0]),lo=[],hi=[];
+      for(const q of Q){while(lo.length>1&&cr(lo[lo.length-2],lo[lo.length-1],q)<=0)lo.pop();lo.push(q)}for(let i=Q.length-1;i>=0;i--){const q=Q[i];while(hi.length>1&&cr(hi[hi.length-2],hi[hi.length-1],q)<=0)hi.pop();hi.push(q)}return lo.slice(0,-1).concat(hi.slice(0,-1))}
+    function nearHull(H,t,pad){if(H.length<3)return H.some(q=>Math.hypot(q[0]-t[0],q[1]-t[1])<pad);let inside=true,best=1e9;for(let i=0;i<H.length;i++){const a=H[i],b=H[(i+1)%H.length],ex=b[0]-a[0],ey=b[1]-a[1],L=Math.hypot(ex,ey)||1e-9,c=(ex*(t[1]-a[1])-ey*(t[0]-a[0]))/L;if(c<0)inside=false;const u=clamp(((t[0]-a[0])*ex+(t[1]-a[1])*ey)/(L*L),0,1);best=Math.min(best,Math.hypot(a[0]+ex*u-t[0],a[1]+ey*u-t[1]))}return inside||best<pad}
+    // the chosen shape's outline on screen, for "near the chosen shape"
+    function chosenHull(){const I=lastFrame&&selInstance(lastFrame.list);if(!I)return null;const K=lastFrame.K;return hullOf((I.P||[]).map(w=>{const q=img(K,toCam(K,w));return q&&toSvg(q)}).filter(Boolean))}
+    // a drag cut short (a second finger, ◎) still lands on the inch and is its own undo step
+    function closeShapeDrag(){if(!drag||drag.type!=='move'&&drag.type!=='face')return;const d=drag;if(d.type==='move'&&d.moved&&steady&&st().show.snap&&!d.flush)settleInch(d);interacting=false;snapNote=null;snapCue=null;liveDim=null;commitChange();beginChange()}
+    const flatDist=(a,b)=>Math.hypot(a[0]-b[0],a[2]-b[2]);
+    // two fingers may turn the chosen shape about the vertical when it stands upright and turning it turns only it
+    function twistable(){if(!sel||!lastFrame)return null;const I=selInstance(lastFrame.list);if(!I)return null;const b=I.b,up=mv(I.R,[0,1,0]);if(Math.abs(up[1]-1)>1e-6||b.arr&&b.arr.type==='vortex'&&I.k>0)return null;return b}
+    // a touch on the chosen shape's body slides it, even where a handle's (generous) hit circle overlaps the body; the handle's own square still stretches
+    function bodyFirst(p,f){if(lastPtr==='mouse'||!steady)return false;const G=gizmo();if(!G)return false;const K=camera(),q0=img(K,toCam(K,G.faces[f].tip)),t=q0&&toSvg(q0);if(!t||Math.hypot(t[0]-p[0],t[1]-p[1])<14*U)return false;return!!pick(p[0],p[1])}
+    // ◎ sits on the left edge of what the sheet leaves of the picture, where it covers the fewest drawn shapes and not the box bar (the near floor first, then the sky, then halfway), and steps out of the way when there's no room. Each shape counts as a disc on screen, so it costs next to nothing in a scene of a thousand copies
+    let puckSig=null,puckQ=0;
+    // ◎'s place is worked out when the page is idle: reading where the picture and the sheet are inside a render would force a layout of the whole drawing (100 ms in a scene of a thousand copies)
+    function queuePuck(){if(puckQ)return;const ric=window.requestIdleCallback;puckQ=ric?ric(()=>{puckQ=0;placePuck()},{timeout:250}):setTimeout(()=>{puckQ=0;placePuck()},60)}
+    function placePuck(){try{const b=q('pvWalkRound');if(!b)return;const wr=els.wrap.getBoundingClientRect();let top0=wr.top+8,bot=wr.bottom-8;if(sheetMode()){const t=side.getBoundingClientRect().top;if(t<bot)bot=t-8}const room=bot-top0;
+      b.classList.toggle('pv-noroom',room<64);b.style.marginTop='0';if(room<64)return;
+      const bar=boxBar.hidden?null:boxBar.getBoundingClientRect(),sig={pv:st(),s:view.s,ox:view.ox,oy:view.oy,t:Math.round(top0),bt:Math.round(bot),l:Math.round(wr.left),bar:bar?[bar.left,bar.top].map(Math.round).join():''};
+      if(drag||interacting){if(puckSig)return}else if(puckSig&&Object.keys(sig).every(k=>sig[k]===puckSig[k]))return;puckSig=sig;
+      const L=wr.left+10,cands=[bot-52,top0,top0+(room-52)/2];let best=cands[0],bestS=1e9;
+      // every shape as a disc on screen (its centre and radius, two projections each): cheap even for a thousand copies
+      const disks=[],K=lastFrame&&lastFrame.K,m=els.svg.getScreenCTM();if(K&&m){const right=mv(K.C,[1,0,0]);for(const I of lastFrame.list){const c=I.c||I.t,a=img(K,toCam(K,c));if(!a)continue;const r0=I.rad||Math.max(I.hw,I.h,I.hd),e=img(K,toCam(K,add(c,scl(right,r0)))),pa=toSvg(a),P=new DOMPoint(pa[0],pa[1]).matrixTransform(m);let r=24;if(e){const pe=toSvg(e);r=Math.hypot(pe[0]-pa[0],pe[1]-pa[1])*m.a}disks.push([P.x,P.y,r])}}
+      for(const y of cands){let sc=0;if(bar&&L<bar.right&&L+52>bar.left&&y<bar.bottom&&y+52>bar.top)sc+=20;for(const [x0,y0,r] of disks){const dx=x0-clamp(x0,L,L+52),dy=y0-clamp(y0,y,y+52);if(dx*dx+dy*dy<r*r)sc++}
+        if(sc<bestS){best=y;bestS=sc;if(!sc)break}}
+      b.style.top=Math.round(best-wr.top)+'px'}catch{}}
+    // a twist turns more than the pair slides (by 30%) and more than twice its change in spread, keeps turning between two looks, and starts near its starting spread; a pinch or a slide is the picture's
+    function judgePinch(d){const a=touches.get(d.ids[0]),b=touches.get(d.ids[1]);if(!a||!b)return;const dd=Math.hypot(a[0]-b[0],a[1]-b[1]),m=[(a[0]+b[0])/2,(a[1]+b[1])/2],f=dd/d.d,ang=wrap180((Math.atan2(b[1]-a[1],b[0]-a[0])-d.a0)*R2D),shift=Math.hypot(m[0]-d.m[0],m[1]-d.m[1])/U,turn=Math.abs(ang)*D2R*dd/U,spread=Math.abs(dd-d.d)/U;
+      const looks=Math.abs(ang)>11.25&&Math.abs(f-1)<.12&&shift<60&&turn>1.3*shift&&turn>2*spread,turning=d.lastAng!=null&&Math.abs(ang)-Math.abs(d.lastAng)>=.5;
+      d.twN=looks&&(d.twN?turning:true)?(d.twN||0)+1:0;d.lastAng=looks?ang:null;
+      if(d.twN>=2){d.mode='twist';view.s=d.s;view.ox=d.ox;view.oy=d.oy;buzz(10);paint()}else if(Math.abs(f-1)>=.15||shift>=48)d.mode='view'}
+    function startPuck(e,p){if(viewLock)return;closeShapeDrag();const K=camera(),F=focus(),E=K.E,r=Math.max(1,len(sub(E,F)));cancelAnimationFrame(glide);try{els.wrap.setPointerCapture(e.pointerId)}catch{}beginChange();interacting=true;
+      drag={type:'orbit',p,F,r,az:Math.atan2(E[0]-F[0],E[2]-F[2])*R2D,el:Math.asin(clamp((E[1]-F[1])/r,-1,1))*R2D,moved:true,puck:e.pointerId,hold:e.pointerId,cx:e.clientX,cy:e.clientY,holdAt:[e.clientX,e.clientY]};q('pvWalkRound').classList.add('active');buzz(6)}
+    // re-aim the walk-round from where the eye is now, steered by pointer id from (x, y)
+    function steerPuck(d,id,x,y){const E=camera().E,F=d.F;d.az=Math.atan2(E[0]-F[0],E[2]-F[2])*R2D;d.el=Math.asin(clamp((E[1]-F[1])/d.r,-1,1))*R2D;d.puck=id;d.cx=x;d.cy=y}
+    function startMove(h,p,K,alt,vert,edge){interacting=true;let b=byId(h.id);if(alt){const c=dupe(b);b=c;h.id=c.id;h.k=0}sel={id:h.id,k:h.k};
+        const [X0,Y0]=fromSvg(p[0],p[1]),Ey=K.E[1];let ph=h.hit[1],g0=h.hit;if(Math.abs(rayDir(K,X0,Y0)[1])<.15)for(const y of [b.y,b.y+b.h].sort((u,v)=>Math.abs(v-Ey)-Math.abs(u-Ey))){const g=planeHit(K,X0,Y0,[0,y,0],[0,1,0]);if(g&&Math.abs(y-Ey)>Math.abs(ph-Ey)){ph=y;g0=g;break}}
+        // grabbed right at eye level: no level plane can follow the hand, so slide it sideways on an upright plane facing you
+        const fw=mv(K.C,[0,0,1]),side=Math.abs(rayDir(K,X0,Y0)[1])<.02&&Math.abs(ph-Ey)<1e-6&&len([fw[0],0,fw[2]])>1e-6?unit([fw[0],0,fw[2]]):null;
+        drag={type:'move',id:h.id,p,hit:h.hit,ph,g0,side,start:{x:b.x,y:b.y,z:b.z},vert,rest:Math.abs(b.y-supportUnder(st(),b))<1e-6,edge,moved:false};render();sync()}
+    // let go of a dragged shape: it settles onto the whole inch (no overshoot) with a tick. The record holds the whole inch at once, so undo and saving never see the in-between
+    function settleInch(d){const b=byId(d.id);if(!b)return;const to={x:Math.round(b.x),z:Math.round(b.z)};if(d.rest)to.y=supportUnder(st(),{...b,...to});if(to.x===b.x&&to.z===b.z&&(to.y==null||to.y===b.y))return;
+      const from={x:b.x,z:b.z},t0=performance.now();setBox(d.id,to);buzz(10);let last={x:to.x,z:to.z};
+      const step=now=>{const c=byId(d.id);if(!settling||!c||c.x!==last.x||c.z!==last.z){settling=null;return}const u=Math.min(1,(now-t0)/120),k=1-Math.pow(1-u,3);
+        last=u>=1?{x:to.x,z:to.z}:{x:from.x+(to.x-from.x)*k,z:from.z+(to.z-from.z)*k};setBox(d.id,last);render();settling=u<1?{raf:requestAnimationFrame(step),fin}:null};
+      const fin=()=>{const c=byId(d.id);if(c&&c.x===last.x&&c.z===last.z)setBox(d.id,{x:to.x,z:to.z})};settling={raf:requestAnimationFrame(step),fin}}
+    function finishSettle(){if(!settling)return;cancelAnimationFrame(settling.raf);const f=settling.fin;settling=null;f()}
+    function down(e){down0(e);if(drag&&drag.pid==null&&drag.type!=='pinch'&&drag.hold==null)drag.pid=e.pointerId}
+    function down0(e){lastPtr=e.pointerType;if(walking){walkDown(e);return}const p=ev(e);
       if(placingLight){const L=st().light,K=camera(),[X,Y]=fromSvg(p[0],p[1]);placingLight=false;
         /* on the tap's own line of sight: at the light's height if that line reaches it, otherwise as far from you as the light was */
         if(L&&L.mode==='point'&&L.p){const d0=Math.max(12,len(sub(L.p,K.E))),level=planeHit(K,X,Y,[0,L.p[1],0],[0,1,0]),dl=level?len(sub(level,K.E)):0,ok=level&&dl<=4*d0+120&&dl>=d0/4;let q=ok?level:add(K.E,scl(rayDir(K,X,Y),d0));
           if(q[1]<0)q=planeHit(K,X,Y,[0,0,0],[0,1,0])||[q[0],0,q[2]];q=[q[0],Math.max(0,q[1]),q[2]];
-          setLight({...L,p:q.map(v=>Math.round(v*10)/10)});showToast(ok?'The light is there':`The light is there, ${fmtIn(Math.round(q[1]))} up`)}else sync();return}if(refMode()&&refLock){drag={type:'swipe',p,x:e.clientX,y:e.clientY};return}touches.set(e.pointerId,p);try{els.wrap.setPointerCapture(e.pointerId)}catch{}beginChange();
-      if(touches.size===2){const [a,b]=[...touches.values()];drag={type:'pinch',d:Math.hypot(a[0]-b[0],a[1]-b[1]),m:[(a[0]+b[0])/2,(a[1]+b[1])/2],s:view.s,ox:view.ox,oy:view.oy};return}
+          setLight({...L,p:q.map(v=>Math.round(v*10)/10)});showToast(ok?'The light is there':`The light is there, ${fmtIn(Math.round(q[1]))} up`)}else sync();return}if(refMode()&&refLock){drag={type:'swipe',p,x:e.clientX,y:e.clientY};return}finishSettle();if(drag&&drag.hold!=null){if(drag.puck===drag.hold){steerPuck(drag,e.pointerId,e.clientX,e.clientY);try{els.wrap.setPointerCapture(e.pointerId)}catch{}}return}   // ◎ held: another finger steers the walk-round
+      if(e.target.closest('#pvWalkRound')){startPuck(e,p);return}if(touches.size>=2&&!touches.has(e.pointerId))return;touches.set(e.pointerId,p);try{els.wrap.setPointerCapture(e.pointerId)}catch{}beginChange();
+      if(touches.size>2)return;
+      if(touches.size===2){clearTimeout(holdT);closeShapeDrag();const [a,b]=[...touches.values()],H=chosenHull(),tb=steady&&!viewLock&&H&&[a,b,[(a[0]+b[0])/2,(a[1]+b[1])/2]].some(q=>nearHull(H,q,40*U))&&twistable();drag={type:'pinch',ids:[...touches.keys()],d:Math.hypot(a[0]-b[0],a[1]-b[1]),m:[(a[0]+b[0])/2,(a[1]+b[1])/2],s:view.s,ox:view.ox,oy:view.oy,a0:Math.atan2(b[1]-a[1],b[0]-a[0]),
+        tw:tb?{id:tb.id,ry0:tb.ry||0,sg:camera().E[1]>=tb.y+tb.h/2?1:-1}:null,mode:null};return}
       if(guyHit&&!e.target.closest('[data-pv^="face"],[data-pv="turn"]')&&p[0]>=guyHit[0]&&p[0]<=guyHit[2]&&p[1]>=guyHit[1]&&p[1]<=guyHit[3]){interacting=true;drag={type:'guy',p,moved:false};return}
       const K=camera(),ctl=e.target.closest('[data-pv]')?.dataset.pv;
       if(ctl==='cv'&&!viewLock&&!steady){drag={type:'cv',p,cv:{...st().cv}};return}
       if(ctl&&ctl.startsWith('vp:')&&!viewLock&&!steady){const gEl=e.target.closest('[data-pv]'),c=gEl.querySelector('.vp-handle'),near=!c||Math.hypot(+c.getAttribute('cx')-p[0],+c.getAttribute('cy')-p[1])<5*U;if(near||!pick(p[0],p[1])){drag={type:'vp',dir:gEl.dataset.dir.split(',').map(Number)};return}}
-      if(ctl&&ctl.startsWith('face:')&&sel){const G=gizmo();if(G){const F=G.faces[+ctl.slice(5)];drag={type:'face',f:+ctl.slice(5),axis:F.n,at:F.c,start:structuredClone(byId(sel.id)),s0:null,vc:G.vc,k:G.I.h/byId(sel.id).h||1,kTop:G.vc?vortexOf(byId(sel.id)).copies.slice(0,G.I.k+1).reduce((s,c)=>s+c.k,0):1};drag.s0=axisParam(drag,p)}return}
-      if(ctl==='turn'&&sel){const G=gizmo();if(G&&G.dial){const b=byId(sel.id);drag={type:'turn',ry0:b.ry,base:G.base,up:G.up,a0:null};drag.a0=dialAngle(drag,p)}return}
+      if(ctl&&ctl.startsWith('face:')&&sel&&!bodyFirst(p,+ctl.slice(5))){const G=gizmo();if(G){const F=G.faces[+ctl.slice(5)];drag={type:'face',p,f:+ctl.slice(5),axis:F.n,at:F.c,start:structuredClone(byId(sel.id)),s0:null,vc:G.vc,k:G.I.h/byId(sel.id).h||1,kTop:G.vc?vortexOf(byId(sel.id)).copies.slice(0,G.I.k+1).reduce((s,c)=>s+c.k,0):1};drag.s0=axisParam(drag,p)}return}
+      if(ctl==='turn'&&sel){const G=gizmo();if(G&&G.dial){const b=byId(sel.id);drag={type:'turn',p,ry0:b.ry,base:G.base,up:G.up,a0:null};drag.a0=dialAngle(drag,p)}return}
       if(ctl==='horizon'&&!viewLock&&!steady&&!pick(p[0],p[1])){drag={type:'horizon',p,cv:{...st().cv}};interacting=true;return}
       if(e.button===1||e.altKey&&!pick(p[0],p[1])){drag={type:'pan',p,ox:view.ox,oy:view.oy};return}
       const edge=K.curvi&&pickEdge(p[0],p[1]);
       const h=pick(p[0],p[1]);
-      // steady: the first touch on a shape only chooses it; dragging then slides the picture. Drag a chosen shape to move it
-      if(h&&steady&&!e.altKey&&!(sel&&sel.id===h.id)){sel={id:h.id,k:h.k};pin=null;drag={type:'pan',p,ox:view.ox,oy:view.oy,picked:true};render();sync();return}
-      if(h){interacting=true;let b=byId(h.id);if(e.altKey){const c=dupe(b);b=c;h.id=c.id;h.k=0}sel={id:h.id,k:h.k};const vert=e.shiftKey;
-        const [X0,Y0]=fromSvg(p[0],p[1]),Ey=K.E[1];let ph=h.hit[1],g0=h.hit;if(Math.abs(rayDir(K,X0,Y0)[1])<.15)for(const y of [b.y,b.y+b.h].sort((u,v)=>Math.abs(v-Ey)-Math.abs(u-Ey))){const g=planeHit(K,X0,Y0,[0,y,0],[0,1,0]);if(g&&Math.abs(y-Ey)>Math.abs(ph-Ey)){ph=y;g0=g;break}}
-        // grabbed right at eye level: no level plane can follow the hand, so slide it sideways on an upright plane facing you
-        const fw=mv(K.C,[0,0,1]),side=Math.abs(rayDir(K,X0,Y0)[1])<.02&&Math.abs(ph-Ey)<1e-6&&len([fw[0],0,fw[2]])>1e-6?unit([fw[0],0,fw[2]]):null;
-        drag={type:'move',id:h.id,p,hit:h.hit,ph,g0,side,start:{x:b.x,y:b.y,z:b.z},vert,rest:Math.abs(b.y-supportUnder(st(),b))<1e-6,edge,moved:false};render();sync();return}
-      if(viewLock||steady){drag={type:'pan',p,ox:view.ox,oy:view.oy};return}   // locked or steady: empty space moves the picture, never the camera
+      // a finger on a shape you haven't chosen: a tap chooses it, holding still for 0.4 s picks it up, and a drag slides the picture (the mouse just grabs it)
+      if(h&&steady&&lastPtr!=='mouse'&&!e.altKey&&!(sel&&sel.id===h.id)){const d={type:'pan',p,ox:view.ox,oy:view.oy,cand:{id:h.id,k:h.k}};drag=d;clearTimeout(holdT);
+        holdT=setTimeout(()=>{if(drag!==d||d.moved||touches.size!==1)return;const h2=pick(p[0],p[1]);if(!h2||h2.id!==h.id||!byId(h2.id))return;pin=null;buzz(15);startMove(h2,p,camera(),false,false,null);drag.moved=true;drag.held=true;drag.pid=d.pid},400);return}
+      if(h){startMove(h,p,K,e.altKey,e.shiftKey,edge);return}
+      if(viewLock||steady&&e.button!==2){drag={type:'pan',p,ox:view.ox,oy:view.oy};return}   // locked, or a finger or the left button: empty space moves the picture, never the camera (the right button walks round)
       cancelAnimationFrame(glide);interacting=true;
       // empty space: walk round what you're looking at (Shift or right-drag looks around from where you stand)
       const F=focus(),E=K.E,r=len(sub(E,F));
-      if(e.shiftKey||e.button===2||r<24){drag={type:'look',p,yaw:st().yaw,pitch:st().pitch,moved:false,edge};return}
+      if(e.shiftKey||e.button===2&&!steady||r<24){drag={type:'look',p,yaw:st().yaw,pitch:st().pitch,moved:false,edge};return}
       drag={type:'orbit',p,F,r,az:Math.atan2(E[0]-F[0],E[2]-F[2])*R2D,el:Math.asin(clamp((E[1]-F[1])/r,-1,1))*R2D,moved:false,edge}}
-    function move(e){if(walking){walkMove(e);return}const p=ev(e);if(touches.has(e.pointerId))touches.set(e.pointerId,p);
+    function move(e){if(walking){walkMove(e);return}const p=ev(e);if(touches.has(e.pointerId))touches.set(e.pointerId,p);if(drag&&drag.pid!=null&&e.pointerId!==drag.pid&&drag.type!=='pinch')return;
       if(!drag){const h=pick(p[0],p[1]),id=h&&h.id;if((hover&&hover.id)!==id){hover=h;paint()}els.wrap.style.cursor=e.target.closest('.pv-handle')?'':h?'grab':'';return}
       let dx=p[0]-(drag.p?.[0]??0),dy=p[1]-(drag.p?.[1]??0);const K=camera(),pv=st();
-      // a finger wobbles: steady waits for a real drag, then starts from where the finger is, so nothing jumps
-      if(!drag.moved&&Math.hypot(dx,dy)>(steady&&lastPtr!=='mouse'?10:3)*U){drag.moved=true;if(steady&&drag.type==='move'&&!drag.vert){const [X,Y]=fromSvg(p[0],p[1]),g=drag.side?planeHit(K,X,Y,drag.g0,drag.side):planeHit(K,X,Y,[0,drag.ph,0],[0,1,0]),b=byId(drag.id);if(g&&b){drag.g0=g;drag.start={x:b.x,y:b.y,z:b.z};drag.cur=[b.x,b.z];drag.lp=p}}}
+      // a finger wobbles: a drag starts after 8 px (Android's touch slop), and from then the grabbed point is exactly under the finger
+      if(!drag.moved&&Math.hypot(dx,dy)>(steady&&lastPtr!=='mouse'?(drag.cand?12:8):3)*U)drag.moved=true;
       if(drag.type==='pan'&&steady&&drag.moved&&!viewLock&&!drag.picked)steadyHint();
       if(drag.type==='swipe')return;
       if(drag.type==='pinch'){if(touches.size<2)return;const [a,b]=[...touches.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]),m=[(a[0]+b[0])/2,(a[1]+b[1])/2],f=d/drag.d;
+        // two fingers on a chosen shape: a twist past 11.25° turns it, and only turns it; a pinch or a slide first moves the picture, and then that is what the gesture is
+        // the gesture is judged once a frame, when every finger's latest move is in (each finger reports on its own, and a still finger not at all)
+        if(drag.tw&&!drag.mode&&!drag.raf){const dd=drag;dd.raf=requestAnimationFrame(()=>{dd.raf=0;if(drag===dd&&!dd.mode)judgePinch(dd)})}
+        if(drag.mode==='twist'){const ang=wrap180((Math.atan2(b[1]-a[1],b[0]-a[0])-drag.a0)*R2D),t=Math.abs(ang)>11.25?ang-Math.sign(ang)*11.25:0;let ry=wrap180(drag.tw.ry0+drag.tw.sg*t);if(st().show.snap)ry=Math.abs(t)<7.5?drag.tw.ry0:wrap180(Math.round(ry/15)*15);
+          if(ry!==(byId(drag.tw.id)||{}).ry){setBox(drag.tw.id,{ry});if(st().show.snap)buzz(6)}liveDim={f:'turn',text:`TURN ${Math.round(ry)}°`};paint();return}
         view.s=clamp(drag.s*f,.3,80);view.ox=m[0]-(drag.m[0]-drag.ox)*view.s/drag.s;view.oy=m[1]-(drag.m[1]-drag.oy)*view.s/drag.s;paint();return}
       if(drag.type==='pan'){view.ox=drag.ox+dx;view.oy=drag.oy+dy;paint();return}
       if(drag.type==='guy'){if(drag.moved){const [X,Y]=fromSvg(p[0],p[1]),g=planeHit(K,X,Y,[0,0,0],[0,1,0]);if(g&&len(sub(g,K.E))<1e5){const L=(lastFrame&&lastFrame.list)||sceneOf(pv,K);set({guy:{...pv.guy,x:g[0],z:g[2],y:groundAt(L,g[0],g[2],1e5)}});paint()}}return}
@@ -1626,7 +1687,7 @@
       if(drag.type==='look'){const k=R2D/(view.s*K.D),lim=K.curvi?90:80;let pitch=clamp(drag.pitch+dy*k,-lim,lim);const y=detentYaw(wrap180(drag.yaw-dx*k));snapNote=null;
         if(st().show.snap&&!e.ctrlKey&&!e.metaKey){if(Math.abs(pitch)<2){pitch=0;snapNote={text:'LEVEL · VERTICALS PARALLEL',p}}if(y.name)snapNote={text:y.name+(pitch===0?' · LEVEL':''),p}}
         set({yaw:st().show.snap&&!e.ctrlKey&&!e.metaKey?y.yaw:wrap180(drag.yaw-dx*k),pitch});paint();return}
-      if(drag.type==='orbit'){const k=.3,lim=88,F=drag.F,r=drag.r;let az=drag.az-dx*k,el=clamp(drag.el+dy*k,-lim,lim);snapNote=null;
+      if(drag.type==='orbit'){if(drag.puck!=null){if(e.pointerId===drag.hold)drag.holdAt=[e.clientX,e.clientY];if(e.pointerId!==drag.puck)return;dx=(e.clientX-drag.cx)*1.3;dy=(e.clientY-drag.cy)*1.3}const k=.3,lim=88,F=drag.F,r=drag.r;let az=drag.az-dx*k,el=clamp(drag.el+dy*k,-lim,lim);snapNote=null;
         let yaw=wrap180(az+180),pitch=-el;const free=!st().show.snap||e.ctrlKey||e.metaKey;
         if(!free){const y=detentYaw(yaw);if(y.name){yaw=y.yaw;az=yaw-180;snapNote={text:y.name,p}}if(Math.abs(pitch)<2.5){pitch=0;snapNote={text:(snapNote?snapNote.text+' · ':'')+'LEVEL · VERTICALS PARALLEL',p}}
           if(K.curvi&&Math.abs(pitch)>86){pitch=Math.sign(pitch)*90;snapNote={text:pitch>0?'STRAIGHT UP · 5-POINT':'STRAIGHT DOWN',p}}}
@@ -1639,22 +1700,28 @@
           for(const [x,name] of [[0,'VP ON THE LEFT EDGE'],[w,'VP ON THE RIGHT EDGE'],[w/2,'VP ON THE CENTRE LINE']])if(Math.abs(u-x)*view.s<9){t=[t[0]+x-u,t[1]];snapNote={text:name,p};break}
           for(const [y,name] of [[0,'VP ON THE BOTTOM EDGE'],[h,'VP ON THE TOP EDGE']])if(Math.abs(v-y)*view.s<9){t=[t[0],t[1]+y-v];snapNote={text:name,p};break}}
         aimAt(drag.dir,t);paint();return}
-      if(drag.type==='face'){stretch(drag,p);paint();return}
+      if(drag.type==='face'){if(steady&&lastPtr!=='mouse'&&!drag.moved)return;stretch(drag,p);paint();return}
       if(drag.type==='turn'){turnBy(drag,p,e.shiftKey);paint();return}
       if(drag.type==='move'){if(!drag.moved)return;const [X,Y]=fromSvg(p[0],p[1]),b=byId(drag.id);let q;
         if(drag.vert){const f=mv(K.C,[0,0,1]),n=unit([f[0],0,f[2]]);q=planeHit(K,X,Y,drag.hit,len(n)?n:[0,0,1]);if(!q)return;setBox(drag.id,{y:Math.max(0,snap(drag.start.y+q[1]-drag.hit[1]))})}
-        else{q=drag.side?planeHit(K,X,Y,drag.g0,drag.side):planeHit(K,X,Y,[0,drag.ph,0],[0,1,0]);const far=steady?4:20;if(!q||len(sub(q,K.E))>far*len(sub(drag.g0,K.E))+60)return;
+        else{q=drag.side?planeHit(K,X,Y,drag.g0,drag.side):planeHit(K,X,Y,[0,drag.ph,0],[0,1,0]);let far=false;
+          // the grabbed point stays exactly under the finger. Toward the horizon one pixel reaches ever further, so past a depth limit the shape stays at that depth and only follows the finger sideways: it can't shoot off, and it never stops following
+          if(!drag.side){const d0=flatDist(drag.g0,K.E),lim=steady?Math.max(4*d0,d0+240):20*d0+60;if(!q||flatDist(q,K.E)>lim){const r=rayDir(K,X,Y),hd=Math.hypot(r[0],r[2]);if(hd<1e-9)return;q=[K.E[0]+r[0]/hd*lim,drag.ph,K.E[2]+r[2]/hd*lim];far=true}}else if(!q)return;
           let tx=drag.start.x+q[0]-drag.g0[0],tz=drag.start.z+q[2]-drag.g0[2];
-          // steady: never faster than your finger. Toward the horizon one pixel is a long way, so each step is capped at what the finger's travel means at the shape's distance
-          if(steady){const cur=drag.cur||[b.x,b.z],lp=drag.lp||p,fin=Math.hypot(p[0]-lp[0],p[1]-lp[1])/view.s,dist=Math.max(12,len(sub([b.x,b.y+b.h/2,b.z],K.E))),cap=fin*dist/K.D*1.25+.3,ddx=tx-cur[0],ddz=tz-cur[1],dd=Math.hypot(ddx,ddz);
-            if(dd>cap){tx=cur[0]+ddx/dd*cap;tz=cur[1]+ddz/dd*cap}drag.cur=[tx,tz];drag.lp=p}
-          const whole=steady?Math.round:snap;let nb={...b,x:whole(tx),z:whole(tz)};if(drag.rest)nb.y=supportUnder(st(),nb);
+          const whole=steady?r1:snap;let nb={...b,x:whole(tx),z:whole(tz)};if(drag.rest)nb.y=supportUnder(st(),nb);
           snapNote=null;if(st().show.snap&&!e.ctrlKey&&!e.metaKey){const f=flush(st(),nb);nb={...nb,x:f.x,z:f.z};snapCue=f.cue;if(f.cue)snapNote={text:'FLUSH',p};if(drag.rest)nb.y=supportUnder(st(),nb);
-            if(!f.cue&&!steady){const c=compSnap(K,nb);if(c){nb={...nb,x:c.x,z:c.z};snapNote={text:c.name,p};if(drag.rest)nb.y=supportUnder(st(),nb)}}}else snapCue=null;setBox(drag.id,{x:nb.x,z:nb.z,y:nb.y})}
+            if(!f.cue&&!steady){const c=compSnap(K,nb);if(c){nb={...nb,x:c.x,z:c.z};snapNote={text:c.name,p};if(drag.rest)nb.y=supportUnder(st(),nb)}}}else snapCue=null;if(far)snapNote={text:'AS FAR AS IT GOES',p};drag.flush=!!snapCue;drag.far=far;setBox(drag.id,{x:nb.x,z:nb.z,y:nb.y})}
         paint()}}
     let lastTap=null;
     function up(e){if(walking){walkUp(e);return}if(drag&&drag.type==='guy'){const d=drag;drag=null;touches.delete(e.pointerId);interacting=false;commitChange();if(!d.moved)walkStart();else{render();sync()}return}if(drag&&drag.type==='swipe'){const dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag=null;if(Math.abs(dx)>48&&Math.abs(dx)>Math.abs(dy)*1.3)cycleShot(dx<0?1:-1);else if(Math.hypot(dx,dy)<10){if(refBar.classList.contains('idle'))wakeRefBar();else{clearTimeout(refIdle);refBar.classList.add('idle')}}return}
-      touches.delete(e.pointerId);if(!drag)return;const d=drag;if(d.type==='pinch'&&touches.size){drag=null;return}drag=null;interacting=false;snapNote=null;snapCue=null;liveDim=null;render();sync();renderShots();
+      touches.delete(e.pointerId);if(!drag)return;const d=drag;
+      if(d.hold!=null&&e.pointerId!==d.hold){if(e.pointerId===d.puck)steerPuck(d,d.hold,d.holdAt[0],d.holdAt[1]);return}   // the steering finger lifts: the thumb on ◎ steers again
+      if(d.pid!=null&&e.pointerId!==d.pid&&d.type!=='pinch')return;clearTimeout(holdT);
+      if(d.type==='pinch'&&d.ids&&!d.ids.includes(e.pointerId))return;
+      if(d.type==='pinch'&&touches.size){drag=null;if(d.mode==='twist'){interacting=false;liveDim=null;render();sync();commitChange()}return}drag=null;interacting=false;snapNote=null;snapCue=null;liveDim=null;if(d.hold!=null)q('pvWalkRound').classList.remove('active');render();sync();renderShots();
+      // a tap on a shape you hadn't chosen chooses it
+      if(d.cand&&!d.moved){sel=d.cand;pin=null;lastTap=null;render();sync();commitChange();return}
+      if(d.type==='move'&&d.moved&&steady&&st().show.snap&&!d.flush)settleInch(d);
       // double-tap the floor on a touch screen to add a box (the mouse has dblclick)
       if(e.pointerType==='touch'&&!d.moved&&(d.type==='look'||d.type==='orbit'||d.type==='pan'&&(viewLock||steady)&&!d.picked)){const now=performance.now(),p=ev(e);if(lastTap&&now-lastTap.t<350&&Math.hypot(p[0]-lastTap.p[0],p[1]-lastTap.p[1])<30*U){lastTap=null;commitChange();addAtPoint(p);return}lastTap={t:now,p}}
       if(!d.moved&&(d.type==='look'||d.type==='orbit'||d.type==='move'||d.type==='pan'&&(viewLock||steady)&&!d.picked)){if(d.edge&&(d.type==='look'||d.type==='orbit'||d.edge.id===d.id))pin=pin&&pin.edge===d.edge.edge&&pin.k===d.edge.k?null:d.edge;else if(d.type!=='move'){sel=null;pin=null}render();sync()}
@@ -1901,7 +1968,8 @@
     function placeBoxBar(K,list){const I=sel&&selInstance(list);if(!I||interacting||refMode()||drag||trayOn()){boxBar.hidden=true;return}let x0=1e9,x1=-1e9,y1=-1e9,y0=1e9;
       I.P.forEach(p=>{const q=img(K,toCam(K,p));if(!q)return;const [x,y]=toSvg(q);x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)});if(x0>x1){boxBar.hidden=true;return}
       const V=visibleRect(),px=x=>svgOff.x+(x-V.x0)/U,py=y=>svgOff.y+(y-V.y0)/U,W=els.wrap.clientWidth,H=els.wrap.clientHeight;boxBar.hidden=false;
-      const bw=boxBar.offsetWidth||260,bh=boxBar.offsetHeight||48;let left=clamp(px((x0+x1)/2)-bw/2,8,W-bw-8),top=py(y1)+14;if(top+bh>H-8)top=py(y0)-bh-14;top=clamp(top,8,H-bh-8);
+      const hint=boxBar.querySelector('.pv-boxbar-hint');if(hint)hint.textContent=['drag to move',steady&&!viewLock&&twistable()?'twist to turn':null,shownHandles?'handles stretch':'Edit resizes'].filter(Boolean).join(' · ');
+      const bw=boxBar.offsetWidth||260,bh=boxBar.offsetHeight||48;let left=clamp(px((x0+x1)/2)-bw/2,8,W-bw-8),top=py(y1)+14,above=false;if(top+bh>H-8){top=py(y0)-bh-14;above=true}top=clamp(top,8,H-bh-8);boxBar.classList.toggle('pv-bar-above',above||top+bh+30>H);
       boxBar.style.transform=`translate(${Math.round(left)}px,${Math.round(top)}px)`}
     boxBar.addEventListener('pointerdown',e=>e.stopPropagation());boxBar.addEventListener('keydown',e=>{if(e.key==='Escape')els.svg.focus()});   // by keyboard, Esc steps back from a box's buttons to the drawing
     onTap(boxBar,'[data-act]',el=>{const a=el.dataset.act,b=sel&&byId(sel.id);if(!a||!b)return;
@@ -1933,6 +2001,7 @@
     // type into a size and the sheet lifts, with the field clear of the keyboard
     side.addEventListener('focusin',e=>{const t=e.target;if(!document.body.classList.contains('pv-touch')||!t.matches('input[type=number],input[type=text]'))return;if(sheetMode()&&side.dataset.sheet!=='full')setSheet('full');setTimeout(()=>t.scrollIntoView({block:'start'}),340)});
     function openTab(t){tabOf[state.app]=t;side.dataset.tab=t;if(side.dataset.sheet==='peek')setSheet('half');syncTouch()}
+    side.addEventListener('transitionend',()=>queuePuck());addEventListener('resize',()=>queuePuck());
     function setSheet(v){side.dataset.sheet=v;side.style.transform='';side.scrollTop=0;if(v==='peek')disarmBack();else armBack()}
     onTap($('#pvSheetBar'),'[data-t]',t=>{{if(side.dataset.tab===t.dataset.t&&side.dataset.sheet!=='peek')setSheet('peek');else openTab(t.dataset.t);syncTouch()}});
     // drag the sheet by its bar: it follows the finger, then settles on peek, half or full
@@ -2000,8 +2069,10 @@
 
     /* ----- lock: the composition stays put. Scroll, pinch and drag only magnify and move the picture; boxes stay editable ----- */
     const lockBtn=$('#pvLockBtn');
-    function setSteady(on){steady=!!on;try{localStorage.setItem('locus-steady',steady?'1':'0')}catch{}sync();paint()}
-    let hinted=false;function steadyHint(){if(hinted)return;hinted=true;try{if(localStorage.getItem('locus-steady-seen'))return;localStorage.setItem('locus-steady-seen','1')}catch{}showToast('Steady: the canvas slides, the perspective stays put. Change the view with Camera, the shots or the plan')}
+    function setSteady(on){steady=!!on;try{localStorage.setItem('locus-controls',steady?'new':'classic')}catch{}sync();paint()}
+    let hinted=false;function steadyHint(){if(hinted)return;hinted=true;try{if(localStorage.getItem('locus-pan-seen'))return;localStorage.setItem('locus-pan-seen','1')}catch{}showToast('Dragging empty canvas slides the picture; the perspective stays put. To walk round, hold ◎ and drag')}
+    // the first time on a touch screen: the whole grammar in one line
+    let introduced=false;function introNew(){if(introduced||!steady||!coarse||state.app!=='perspective')return;introduced=true;try{if(localStorage.getItem('locus-touch-v2'))return;localStorage.setItem('locus-touch-v2','1')}catch{}setTimeout(()=>showToast('Tap a shape to choose it · drag it to slide it · twist two fingers to turn it · hold ◎ and drag to walk round'),700)}
     function locked(){if(viewLock)showToast('The view is locked. Unlock it (top right of the drawing) to move the camera');return viewLock}
     function setLock(on){viewLock=!!on;try{localStorage.setItem('locus-view-lock',viewLock?'1':'0')}catch{}syncLock();paint()}
     function syncLock(){document.body.classList.toggle('pv-locked',viewLock&&state.app==='perspective');lockBtn.setAttribute('aria-pressed',viewLock);lockBtn.querySelector('span').textContent=viewLock?'View locked':'Lock view';
@@ -2138,7 +2209,7 @@
     [['pvLightY',v=>p=>[p[0],v,p[2]]],['pvLightReach',null]].forEach(([id,f])=>{const el=q(id);rangeHistory(el);el.addEventListener('input',()=>{const L=st().light;if(!L||L.mode!=='point')return;set({light:f?{...L,p:f(+el.value)(L.p)}:{...L,reach:+el.value}});render();sync(id)})});
     q('pvAim').addEventListener('click',()=>{beginChange();aim();render();sync();commitChange()});
     $$('#pvShow [data-show]').forEach(b=>b.addEventListener('click',()=>{const k=b.dataset.show;beginChange();const on=k==='guy'?st().show.guy===false:!st().show[k];set({show:{...st().show,[k]:on}});if(k==='guy'&&on&&!st().guy)placeGuy();render();sync();commitChange()}));
-    function sync(skip){const pv=st(),K=camera(pv),val=(id,v)=>{if(id!==skip)q(id).value=v};
+    function sync(skip){introNew();const pv=st(),K=camera(pv),val=(id,v)=>{if(id!==skip)q(id).value=v};
       val('pvScene',pv.scene in SCENES?pv.scene:'blank');const wide=pv.canvas.w>pv.canvas.h;if(sizesWide!==wide){q('pvCanvas').innerHTML=sizeOptions(wide);sizesWide=wide}const ck=Math.min(pv.canvas.w,pv.canvas.h)+'x'+Math.max(pv.canvas.w,pv.canvas.h),known=CANVASES.some(([w,h])=>w+'x'+h===ck);q('pvCanvas').value=known?ck:'custom';q('pvCustom').hidden=known;val('pvCw',pv.canvas.w);val('pvCh',pv.canvas.h);
       val('pvDist',pv.dist);q('pvDistValue').textContent=`${fov(K)}° across · reads true ${fmtIn(pv.dist)} back`;
       $$('#pvProj button').forEach(b=>b.classList.toggle('active',b.dataset.v===pv.proj));
@@ -2177,7 +2248,7 @@
       for(let i=0;i*n<w-1e-9;i++)out.push({x:(i*n+Math.min((i+1)*n,w))/2,y:size*1.25,size,anchor:'middle',text:colName(i)});for(let j=0;j*n<h-1e-9;j++)out.push({x:size*.45,y:(j*n+Math.min((j+1)*n,h))/2+size*.36,size,anchor:'start',text:String(j+1)});return out}
     return{castsToDo,castSome,get castsReady(){return runsPv===st()&&!!runsCache.full},get copies(){return lastFrame&&runsPv===st()?lastFrame.list.length:st().boxes.reduce((n,b)=>n+instances(st(),b).length,0)},tabBox,setSteady,get steady(){return steady},clearAll,SOLIDS,SACRED,SHAPES,perfectPatch,isPerfect,silhouettes,span,sliceAt,frontOf,sacredLines,setShape,makePerfect,shapeIcon,openTray,closeTray,get trayOn(){return trayOn()},get trayMode(){return trayMode},get viewLock(){return viewLock},get viewS(){return [view.s,view.ox,view.oy]},setLock,placeGuy,get guyHit(){return guyHit},get walking(){return walking},walkStart,walkStop,walkStep,setWalkSize,groundAt,rayBox,solids,get refLock(){return refLock},cycleShot,refAction,openTab,setSheet,syncTouch,addAtPoint,get frames(){return frames},get snapNote(){return snapNote},SHOTS,frameShot,thumbSvg,renderShots,focus,glideTo,setRef,compSnap,detentYaw,gizmo,flush,aim,initial,render,sync,key,down,move,up,wheel,dblclick,frame,onCanvasView,strokes,squareText,fit,clip:clipPoly,camera,img,dirImg,rayDir,circleOf,toCam,instances,sceneOf,segPolys,toSvg,fromSvg,onCanvas,vanishing,runsOf,hidden,aimAt,
       settle,norm:normPv,stored,saveNow,hasWork,
-      get sel(){return sel},set sel(v){sel=v},get pin(){return pin},set pin(v){pin=v},get placing(){return placingLight},set placing(v){placingLight=!!v},view,EDGES,SCENES,fromScene,arcOf:e=>lastFrame&&arcOf(lastFrame.K,lastFrame.list,e)}})();
+      get sel(){return sel},set sel(v){sel=v},get pin(){return pin},set pin(v){pin=v},get settling(){return!!settling},pickAt:(x,y)=>{const m=els.svg.getScreenCTM();if(!m)return null;const q=new DOMPoint(x,y).matrixTransform(m.inverse()),h=pick(q.x,q.y);return h&&{id:h.id,k:h.k}},get shownHandles(){return shownHandles},get dragInfo(){return drag&&{type:drag.type,id:drag.id,g0:drag.g0,start:drag.start,far:!!drag.far,mode:drag.mode||null}},get placing(){return placingLight},set placing(v){placingLight=!!v},view,EDGES,SCENES,fromScene,arcOf:e=>lastFrame&&arcOf(lastFrame.K,lastFrame.list,e)}})();
 
   state.pv=PV.initial();try{if(localStorage.getItem('locus-app')==='perspective')state.app='perspective'}catch{}
   // launched from the home screen or one of its shortcuts: ?app= picks the mode, &ref=1 opens Reference view. Then the address is tidied, so a reload remembers your own choice
@@ -3245,7 +3316,7 @@
   els.wrap.addEventListener('pointerdown',pvOnly(e=>{e.preventDefault();getSelection()?.removeAllRanges();els.wrap.classList.add('dragging');PV.down(e)}),true);
   els.wrap.addEventListener('pointermove',pvOnly(PV.move),true);
   ['pointerup','pointercancel'].forEach(t=>els.wrap.addEventListener(t,pvOnly(e=>{els.wrap.classList.remove('dragging');PV.up(e)}),true));
-  els.wrap.addEventListener('dblclick',pvOnly(PV.dblclick),true);
+  els.wrap.addEventListener('dblclick',pvOnly(e=>{if(!e.target.closest?.('#pvWalkRound'))PV.dblclick(e)}),true);
   els.wrap.addEventListener('wheel',e=>{if(state.app==='perspective'&&!e.target.closest('#pvPlan'))PV.wheel(e)},{passive:false});
   /* ---------- the drawing by keyboard ----------
      The drawing is one stop for the Tab key, marked only when the keyboard put the focus there (a click or a touch shows nothing new).

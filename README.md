@@ -79,15 +79,16 @@ Open the **Perspective** tab at the top of the sidebar. It's built around the re
   - *Straight up* (5-point, lying on your back)
 
   Click one and the camera glides there with the whole scene framed on your canvas. Level shots keep verticals vertical: they shift the lens rather than tilting it, put your eye just above the subject's top, and put the horizon on a third.
-- **Steady (the default): nothing moves unless you mean it.**
-  - Touching or dragging the canvas only **slides** the picture; pinching or scrolling only **magnifies** it. The perspective never changes by accident.
-  - You change the view on purpose: the **shots**, the **Camera** tab's sliders (eye height, look up/down, head turn, tilt, lens), **Aim**, or **YOU** in the plan.
-  - **Shapes:** the first touch on a shape only chooses it. Drag a chosen shape and it follows your finger along the floor in whole inches. It can't outrun your finger, so dragged toward the horizon it slides back a little and stops instead of shooting off. On a touch screen the drag handles step aside; size and turn go through **Edit** (the tray).
+- **Touch: nothing moves unless you mean it, and what you touch stays under your finger.** One grammar, decided the moment your finger lands:
+  - **Empty canvas:** drag to **slide** the picture, pinch to **magnify** it. The perspective never changes by accident.
+  - **A shape you haven't chosen:** a **tap** chooses it. **Hold it still for 0.4 s** and it's picked up (a buzz says so) and slides with you. A drag that starts on it slides the picture instead, so a near miss never moves a shape.
+  - **The chosen shape:** drag it and the exact point you grabbed stays under your finger along the floor. Toward the horizon one pixel reaches ever further, so past a depth limit (4× as far, or 240 in more) it stops at that depth and only follows you sideways: it can't shoot off and it never stops following. Let go and it settles onto the whole inch with a tick.
+  - **Two fingers on or near the chosen shape:** a **twist** turns it about the vertical, past an 11.25° dead-zone and onto the same 15° steps as the turn dial. It has to be a real twist (the fingers turn more than they slide or spread), so a pinch, a sloppy two-finger slide or fingers far from the shape never turn it; those move the picture. One undo takes back a whole twist. A third finger, or a palm, is ignored, and each drag follows only the finger that started it.
+  - **Handles** show the moment a shape is chosen, with thumb-sized hit areas. On a small shape (under 90 px across), a handle that would sit on its body isn't drawn (a thumb there means "slide it"); **Edit** resizes it. Touch a handle's square to stretch; touch beside it and whatever shape is under your finger wins. A handle needs a real drag, so a wobbly tap never resizes. On a touch screen the turn dial gives way to the two-finger twist. A drag cut short by a second finger still settles on the inch and is its own undo step.
+  - **◎ (on the left edge of the part of the picture the sheet leaves free, wherever it covers the fewest shapes):** hold it and drag to walk round what you're looking at, or hold it with one thumb and drag another finger. Let go and it stops dead. It's the one way a finger moves the camera; otherwise you change the view on purpose with the **shots**, the **Camera** tab, **Aim**, or **YOU** in the plan.
+  - On a mouse: drag a shape to move it, drag empty space to slide the picture, right-drag to walk round (Shift + right-drag to look round from where you stand), scroll to magnify.
   - The horizon line and vanishing points can't be grabbed by accident, and the "on the thirds" magnet doesn't tug shapes while you drag (snapping flush to neighbours still works).
-- **Drag moves the camera** (Camera tab) switches to the free way of working:
-  - Drag empty space to walk round what you're looking at (the selected box, or the scene). Scroll to come closer or step back. Shift-drag (or right-drag) to look around from where you stand.
-  - Drag the horizon line to slide it up or down the canvas, or a vanishing point to turn your head.
-  - Pinch, or Ctrl-scroll, zooms the view itself.
+- **The old way, for comparison:** open Locus with `?controls=classic` to drag empty space to walk round, scroll to come closer, and drag the horizon and vanishing points. It lasts for that visit only.
 - **New** (top bar): **Clear shapes** takes every shape away and keeps your canvas and your view, for a new composition on the same canvas. **Start fresh** gives you a clean slate: an empty 36 × 48 canvas, standing at eye level. Both have an **Undo** in the message that pops up.
 - **Snap-tos** (hold Ctrl/⌘ to switch them off):
   - Views click to 1-point square-on, 2-point at 45° and the classic 30/60, level (verticals parallel), and straight up.
@@ -244,7 +245,7 @@ tools/                  Playwright checks (see below)
 
 ```
 npm i -D playwright       # or set PLAYWRIGHT to an existing install
-node tools/verify.js              # 317 pass/fail checks: kernel provenance, 78 chords, Flower r = d, √3, the Sri Yantra, planner VPs and arcs, hidden lines, drag, export, and the planner on an emulated Galaxy S24 and Galaxy Tab S9 (upright and on its side) driven by real touch events …
+node tools/verify.js              # 339 pass/fail checks: kernel provenance, 78 chords, Flower r = d, √3, the Sri Yantra, planner VPs and arcs, hidden lines, drag, export, and the planner on an emulated Galaxy S24 and Galaxy Tab S9 (upright and on its side) driven by real touch events …
 node tools/output-check.js        # 56 pass/fail checks on what leaves the Studio, read from the real downloaded files: the same file at any magnification, slide, lock or window size; every line in a print, plotter or stencil file is a line on screen (every figure, four scenes); the grid's letters; thin things hiding what is behind them, against an independent ray cast; PNG shape, name and dpi; depth ink; millimetres (Inkscape reads the size too, if it is installed)
 node tools/sweep.js               # every figure × view × step × overlay, looking for script errors and for a step that does not show its own label; fails if it finds one
 node tools/studio-sweep.js        # print / plotter / stencil for every figure × view × primitive; fails on a script error or a number that is not finite
@@ -255,6 +256,11 @@ node tools/touch-check.js         # phone, tablet and desktop: each mode shows o
 
 ## History
 
+- **v18, Sticky floor**: after "the controls just aren't intuitive", and six threads of research on why (`reports/Natural controls for Locus.md` in the Claude Master Folder).
+  - The grabbed point stays exactly under your finger (Steady's speed cap, which made shapes lag behind the finger, is gone); a depth limit near the horizon replaces it.
+  - Gestures are decided on first touch: tap chooses, hold picks up, drag on an unchosen shape slides the picture, two-finger twist turns the chosen shape past an 11.25° dead-zone.
+  - Handles show on touch; the body wins over a handle's hit circle; values settle onto whole inches on release; ◎ walks round only while held. The Drag-moves-the-camera switch is gone (`?controls=classic` keeps the old way one link away).
+  - 14 checks replace 7 of Steady's 8, and its horizon check stays; then 9 more after an independent review, 4 after a second and 2 after a third (339 in all): drift under the finger (median ≤ 2 px), never outrunning the finger near the horizon, tap, hold, twist and its dead-zone, handle or body, ◎ stopping dead, the classic link, and the first-time hint. The review's: every Platonic solid slides from its middle and is never stretched on a phone; handles off a small shape's body; a wobbly tap never resizes; a tap on a neighbour chooses it; three fingers fling nothing; twist only near, only real, never jumping; ◎ never a double-tap target, steerable by a second finger, never covered; a cut-short drag settles and undoes on its own; a scene change mid-hold breaks nothing; the hint off the shape and truthful. The second review's: a thumb-anchored twist turns the shape; ◎ covers no shape; a wide low shape keeps its height handle; a third finger lifting doesn't end a pinch. The third's: a two-finger slide over the chosen shape slides the picture, fast or slow, wide or close, with one finger starting first (each finger reports on its own, so the gesture is judged once a frame, and a twist must keep turning); ◎ finds a clear spot with the sheet half up. Before and after in `docs/evidence/sticky-floor/`.
 - **v17, Vortex, light and ghosts**: after a curvilinear picture of a twisting column pouring into one point.
   - **Vortex** repeat: a spiral of copies round an axis, shrinking to a heart (φ golden at a press); tip it to hang it.
   - **Light** from the upper left, a vanishing point, or a point in the scene with a reach; values, curved solids and thumbnails follow it; the light glows.

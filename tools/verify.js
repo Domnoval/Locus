@@ -11,7 +11,7 @@ const wrapA = a => ((a + 180) % 360 + 360) % 360 - 180;
   const browser = await chromium.launch();
   const ctx = await browser.newContext({ viewport: { width: 1400, height: 900 }, acceptDownloads: true });
   // most checks drive the camera by dragging the canvas, so they run with "Drag moves the camera" on; Steady (the default) has its own checks below
-  const freeCam = () => { try { if (localStorage.getItem('locus-steady') == null) localStorage.setItem('locus-steady', '0'); } catch { } };
+  const freeCam = () => { try { if (localStorage.getItem('locus-controls') == null) localStorage.setItem('locus-controls', 'classic'); localStorage.setItem('locus-touch-v2', '1'); } catch { } };
   await ctx.addInitScript(freeCam);
   const page = await ctx.newPage();
   const errors = [];
@@ -440,7 +440,7 @@ for(const k of Object.keys(T))await T[k]();
 for(const k of Object.keys(T))await T[k]();
   }
   // ── at the easel: Android phone and tablet, driven with real touch events (CDP), so pointerType is 'touch'
-  const touchCtx = async (dev, steady) => { const c = await browser.newContext({ ...dev, colorScheme: 'dark' }); await c.addInitScript(() => { window.__buzz = []; navigator.vibrate = ms => { window.__buzz.push(ms); return true; }; }); if (!steady) await c.addInitScript(freeCam); return c; };
+  const touchCtx = async (dev, steady) => { const c = await browser.newContext({ ...dev, colorScheme: 'dark' }); await c.addInitScript(() => { window.__buzz = []; navigator.vibrate = ms => { window.__buzz.push(ms); return true; }; try { localStorage.setItem('locus-touch-v2', '1'); } catch { } }); if (!steady) await c.addInitScript(freeCam); return c; };
   for (const [dn, dev] of [['Galaxy S24', devices['Galaxy S24']], ['Galaxy Tab S9', devices['Galaxy Tab S9']]]) {
     const tctx = await touchCtx(dev), tp = await tctx.newPage();
     tp.on('pageerror', e => errors.push(dn + ': ' + e.message));
@@ -498,7 +498,7 @@ for(const k of Object.keys(T))await T[k]();
     check(`${dn}: tray · ⋯ opens the Box tab for exact numbers and repeats`, (await sheet()).tab === 'box' && await shown('#pvBoxPanel') && !(await shown('#pvTray')), await sheet());
     await tp.evaluate(() => { window.__pv.setSheet('peek'); window.__pv.sel = null; window.__pv.render(); window.__pv.sync(); }); await tp.waitForTimeout(400);
     const spot = await tp.evaluate(() => { const W = document.querySelector('#canvasWrap').getBoundingClientRect(), sb = document.querySelector('.sidebar').getBoundingClientRect().top, faces = [...document.querySelectorAll('#geometry .pv-face')].map(f => f.getBoundingClientRect()), bot = Math.min(W.bottom, sb) - 30;
-      for (let y = bot; y > W.y + W.height * .55; y -= 12) for (let x = W.x + 30; x < W.right - 120; x += 12) if (!faces.some(r => x > r.left - 14 && x < r.right + 14 && y > r.top - 14 && y < r.bottom + 14)) return [x, y]; return null; });
+      for (let y = bot; y > W.y + W.height * .55; y -= 12) for (let x = W.x + 30; x < W.right - 120; x += 12) if (!faces.some(r => x > r.left - 14 && x < r.right + 14 && y > r.top - 14 && y < r.bottom + 14) && !document.elementFromPoint(x, y)?.closest('button,#pvPlan,.pv-boxbar')) return [x, y]; return null; });
     c0 = await n(); await tap(...spot); await tp.waitForTimeout(90); await tap(...spot); await tp.waitForTimeout(250);
     check(`${dn}: double-tap the floor adds a box there`, await n() === c0 + 1, spot);
     c0 = await n(); await tap(spot[0] + 4, spot[1] - 40); await tp.waitForTimeout(450); check(`${dn}: a single tap adds nothing`, await n() === c0);
@@ -823,30 +823,82 @@ for(const k of Object.keys(T))await T[k]();
     const recentre = () => kp.evaluate(() => { window.__pv.fit(true); window.__pv.render(); });
     const centre = id => kp.evaluate(id => { const P = window.__pv, K = P.camera(), I = P.sceneOf(window.__state.pv, K).find(I => I.b.id === id), [x, y] = P.toSvg(P.img(K, P.toCam(K, I.c))), q = new DOMPoint(x, y).matrixTransform(document.querySelector('#geometry').getScreenCTM()); return [q.x, q.y]; }, id);
     const box = id => kp.evaluate(id => { const v = window.__state.pv, b = v.boxes.find(b => b.id === id); return { x: b.x, z: b.z, dist: Math.hypot(b.x - v.eye.x, b.z - v.eye.z) }; }, id);
-    const d0 = await kp.evaluate(() => ({ steady: window.__pv.steady, chip: document.querySelector('#pvFreeCam').classList.contains('active') }));
-    check('Steady is how it starts: “Drag moves the camera” is off', d0.steady && !d0.chip, d0);
+    const dinfo = () => kp.evaluate(() => window.__pv.dragInfo);
+    const viewN = async () => (await view()).split(',').map(Number);
+    const sameView = (a, b) => Math.abs(a[0] / b[0] - 1) < .01 && Math.abs(a[1] - b[1]) < 2 && Math.abs(a[2] - b[2]) < 2;
+    const ids = (pts) => pts.map((q, i) => ({ x: q[0], y: q[1], id: i }));
+    // a drag that records, each step, where the grabbed point is on screen against where the finger is
+    const track = async (a, pts) => { await T('touchStart', [{ x: a[0], y: a[1] }]); const out = [];
+      for (const f of pts) { await T('touchMove', [{ x: f[0], y: f[1] }]); await kp.waitForTimeout(16);
+        out.push({ f, r: await kp.evaluate(() => { const P = window.__pv, d = P.dragInfo, v = window.__state.pv; if (!d || d.type !== 'move' || !d.g0) return null; const b = v.boxes.find(b => b.id === d.id), w = [d.g0[0] + b.x - d.start.x, d.g0[1] + b.y - d.start.y, d.g0[2] + b.z - d.start.z], K = P.camera(), q = P.img(K, P.toCam(K, w)); if (!q) return null; const [x, y] = P.toSvg(q), c = new DOMPoint(x, y).matrixTransform(document.querySelector('#geometry').getScreenCTM()); return { s: [c.x, c.y], far: d.far, dist: Math.hypot(d.g0[0] + b.x - d.start.x - v.eye.x, d.g0[2] + b.z - d.start.z - v.eye.z), d0: Math.hypot(d.g0[0] - v.eye.x, d.g0[2] - v.eye.z), x: b.x }; }) }); }
+      await T('touchEnd', []); await kp.waitForTimeout(220); return out; };
+    const d0 = await kp.evaluate(() => ({ steady: window.__pv.steady, chip: !!document.querySelector('#pvFreeCam').offsetParent, puck: (r => r.width >= 48 && r.height >= 48)(document.querySelector('#pvWalkRound').getBoundingClientRect()) }));
+    check('The new touch is how it starts: no camera switch to remember, and the ◎ walk-round button sits in reach (≥ 48 px)', d0.steady && !d0.chip && d0.puck, d0);
     const c0 = await cam(), v0 = await view(); await drag([60, 500], [240, 600]); const t1 = { cam: (await cam()) === c0, slid: (await view()) !== v0 };
     await recentre(); const c1 = await cam(), s1 = await view(); await T('touchStart', [{ x: 150, y: 480 }, { x: 230, y: 540 }]); for (let i = 1; i <= 8; i++) { await T('touchMove', [{ x: 150 - i * 8, y: 480 - i * 4 }, { x: 230 + i * 8, y: 540 + i * 4 }]); await kp.waitForTimeout(16); } await T('touchEnd', []); await kp.waitForTimeout(150);
     t1.pinch = (await cam()) === c1 && (await view()) !== s1;
-    check('Steady: dragging the canvas slides the picture and pinching magnifies it; the perspective never changes', t1.cam && t1.slid && t1.pinch, t1);
-    await recentre(); const a = await centre(2), b0 = await box(2), c2 = await cam(); await drag(a, [a[0] + 30, a[1] - 20]); const b1 = await box(2);
-    const t2 = { sel: await kp.evaluate(() => window.__pv.sel && window.__pv.sel.id), still: b1.x === b0.x && b1.z === b0.z, cam: (await cam()) === c2 };
-    check('Steady: the first touch on a shape only chooses it; it doesn’t move', t2.sel === 2 && t2.still && t2.cam, t2);
-    await recentre(); const a2 = await centre(2); await tap(a2[0], a2[1], 6); const b2 = await box(2);
-    const handles = await kp.evaluate(() => document.querySelectorAll('#overlayLayer [data-pv^="face"],#overlayLayer [data-pv="turn"]').length);
-    check('Steady: a wobbly tap on the chosen shape leaves it where it is, and no drag handles sit on top of it', b2.x === b1.x && b2.z === b1.z && handles === 0, { b1, b2, handles });
-    await drag(a2, [a2[0] + 60, a2[1]]); const b3 = await box(2), c3 = await cam();
-    check('Steady: drag the chosen shape and it follows your finger along the floor, in whole inches', Math.hypot(b3.x - b2.x, b3.z - b2.z) > 5 && Number.isInteger(b3.x) && Number.isInteger(b3.z) && c3 === c2, { b2, b3 });
-    await recentre(); const a4 = await centre(2), dd0 = (await box(2)).dist; await drag(a4, [a4[0], a4[1] - 150], 25); const dd1 = (await box(2)).dist;
-    check('Steady: dragged toward the horizon it slides back a little and stops; it never shoots off', dd1 > dd0 && dd1 < dd0 * 1.6, { from: dd0, to: dd1 });
+    check('Dragging empty canvas slides the picture and pinching magnifies it; the perspective never changes', t1.cam && t1.slid && t1.pinch, t1);
+    await recentre(); const a = await centre(2), b0 = await box(2), c2 = await cam(), vv0 = await view(); await drag(a, [a[0] + 30, a[1] - 20]); const b1 = await box(2);
+    const t2 = { sel: await kp.evaluate(() => window.__pv.sel && window.__pv.sel.id), still: b1.x === b0.x && b1.z === b0.z, cam: (await cam()) === c2, slid: (await view()) !== vv0 };
+    check('A drag that starts on a shape you haven’t chosen slides the picture: the shape stays put and isn’t chosen', t2.sel !== 2 && t2.still && t2.cam && t2.slid, t2);
+    await recentre(); const a2 = await centre(2); await tap(a2[0], a2[1], 4); const b2 = await box(2);
+    const hs = await kp.evaluate(() => ({ sel: window.__pv.sel && window.__pv.sel.id, faces: document.querySelectorAll('#overlayLayer [data-pv^="face"]').length, dial: document.querySelectorAll('#overlayLayer [data-pv="turn"]').length, hit: Math.min(...[...document.querySelectorAll('#overlayLayer [data-pv^="face"] .pv-handle-hit')].map(c => c.getBoundingClientRect().width)), hint: (h => h && getComputedStyle(h).display !== 'none' && h.textContent)(document.querySelector('.pv-boxbar-hint')) }));
+    check('A tap chooses a shape and leaves it where it is: its stretch handles show (thumb-sized hit areas, ≥ 56 px) where they don’t sit on its body, the turn dial gives way to two fingers, and a hint says what a finger does', hs.sel === 2 && b2.x === b0.x && b2.z === b0.z && hs.dial === 0 && (hs.faces === 0 || hs.hit >= 56) && /drag to move/.test(hs.hint || ''), { hs, b2 });
+    // twist: two fingers on the chosen shape
+    await recentre(); const tc = await centre(2), ry0 = await kp.evaluate(() => window.__state.pv.boxes.find(b => b.id === 2).ry || 0), sv0 = await viewN(), axisAng = () => kp.evaluate(() => { const P = window.__pv, v = window.__state.pv, b = v.boxes.find(b => b.id === 2), I = P.instances(v, b)[0], K = P.camera(), pr = w => P.toSvg(P.img(K, P.toCam(K, w))), o = pr(I.t), e = pr([I.t[0] + 20 * I.R[0][0], I.t[1] + 20 * I.R[1][0], I.t[2] + 20 * I.R[2][0]]); return Math.atan2(e[1] - o[1], e[0] - o[0]) * 180 / Math.PI; });
+    const twist = async (deg, steps = 8, r = 55) => { const at = t => ids([[tc[0] - r * Math.cos(t), tc[1] - r * Math.sin(t)], [tc[0] + r * Math.cos(t), tc[1] + r * Math.sin(t)]]); await T('touchStart', at(0)); for (let i = 1; i <= steps; i++) { await T('touchMove', at(deg * Math.PI / 180 * i / steps)); await kp.waitForTimeout(16); } await T('touchEnd', []); await kp.waitForTimeout(150); };
+    const aa0 = await axisAng(); await twist(8); const small = { ry: await kp.evaluate(() => window.__state.pv.boxes.find(b => b.id === 2).ry || 0), view: sameView(await viewN(), sv0), cam: (await cam()) === c2 };
+    check('Two fingers on a chosen shape: a twist under 11.25° leaves it alone (no accidental turn) and the picture where it was', small.ry === ry0 && small.view && small.cam, { ry0, small });
+    await twist(40); const big = { ry: await kp.evaluate(() => window.__state.pv.boxes.find(b => b.id === 2).ry || 0), view: sameView(await viewN(), sv0), cam: (await cam()) === c2, turned: ((await axisAng()) - aa0 + 540) % 360 - 180 };
+    check('…a 40° twist turns it by 40° less the 11.25° dead-zone, onto the 15° grid the turn dial uses, the same way your fingers turned; the picture doesn’t zoom', big.ry === (Math.round((ry0 + 28.75) / 15) * 15 + 540) % 360 - 180 && big.turned > 0 && big.view && big.cam, { ry0, big });
+    await kp.evaluate(() => { document.querySelector('#undoBtn')?.click(); }); await kp.waitForTimeout(120); const undone = await kp.evaluate(() => window.__state.pv.boxes.find(b => b.id === 2).ry || 0);
+    const pv0 = await viewN(), ryp = undone; await T('touchStart', ids([[tc[0] - 40, tc[1]], [tc[0] + 40, tc[1]]])); for (let i = 1; i <= 8; i++) { await T('touchMove', ids([[tc[0] - 40 - i * 9, tc[1] + i], [tc[0] + 40 + i * 9, tc[1] - i]])); await kp.waitForTimeout(16); } await T('touchEnd', []); await kp.waitForTimeout(150);
+    const pz = { ry: await kp.evaluate(() => window.__state.pv.boxes.find(b => b.id === 2).ry || 0), zoom: (await viewN())[0] / pv0[0] };
+    check('One undo takes the whole twist back; a pinch on a chosen shape magnifies the picture and never turns it', undone === ry0 && pz.ry === ryp && pz.zoom > 1.3, { undone, ry0, pz });
+    // hold to pick up
+    await kp.evaluate(() => { const P = window.__pv; P.sel = null; P.render(); P.sync(); window.__buzz = []; }); await recentre(); const hc = await centre(3), hb0 = await box(3), hcam = await cam();
+    await T('touchStart', [{ x: hc[0], y: hc[1] }]); await kp.waitForTimeout(480); const held = await kp.evaluate(() => ({ sel: window.__pv.sel && window.__pv.sel.id, type: window.__pv.dragInfo && window.__pv.dragInfo.type, buzz: [...window.__buzz] }));
+    for (let i = 1; i <= 6; i++) { await T('touchMove', [{ x: hc[0] + i * 8, y: hc[1] + i * 3 }]); await kp.waitForTimeout(16); } await T('touchEnd', []); await kp.waitForTimeout(220); const hb1 = await box(3);
+    check('Hold a shape you haven’t chosen still for 0.4 s and it’s picked up (with a buzz); then it slides with your finger', held.sel === 3 && held.type === 'move' && held.buzz.includes(15) && (hb1.x !== hb0.x || hb1.z !== hb0.z) && (await cam()) === hcam, { held, hb0, hb1 });
+    // the grabbed point stays under the finger, toward the horizon it stops at a depth limit and keeps following sideways, and it lands on whole inches
+    await kp.evaluate(() => { const s = document.querySelector('#pvScene'); s.value = 'blank'; s.dispatchEvent(new Event('change')); }); await kp.waitForTimeout(300); await recentre();
+    await kp.evaluate(() => { const P = window.__pv, v = window.__state.pv; P.sel = { id: v.boxes[0].id, k: 0 }; P.render(); P.sync(); });
+    const bid = await kp.evaluate(() => window.__state.pv.boxes[0].id), st0 = await centre(bid), ccam = await cam(), path = [];
+    for (let i = 1; i <= 12; i++) path.push([st0[0] + i * 6, st0[1] - i * 3]);
+    const tr = await track(st0, path), dr = tr.filter(t => t.r && !t.r.far).map(t => Math.hypot(t.r.s[0] - t.f[0], t.r.s[1] - t.f[1])).sort((u, v) => u - v), bxa = await kp.evaluate(id => window.__state.pv.boxes.find(b => b.id === id), bid);
+    check('Drag a chosen shape: the point you grabbed stays under your finger (median drift ≤ 2 px), and on letting go it settles onto whole inches', dr.length >= 10 && dr[dr.length >> 1] <= 2 && Number.isInteger(bxa.x) && Number.isInteger(bxa.z) && (await cam()) === ccam, { drift: dr.map(v => +v.toFixed(2)), x: bxa.x, z: bxa.z });
+    await recentre(); const hz0 = await centre(bid), up = []; for (let i = 1; i <= 24; i++) up.push([hz0[0], hz0[1] - i * 12]); for (let i = 1; i <= 10; i++) up.push([hz0[0] + i * 10, hz0[1] - 288]);
+    const tr2 = await track(hz0, up), rs = tr2.filter(t => t.r), d0h = rs.length ? rs[0].r.d0 : 0, lim = Math.max(4 * d0h, d0h + 240), maxD = Math.max(...rs.map(t => t.r.dist));
+    // outrunning = the grabbed point farther from where the drag began than the finger is (a late touch event only ever leaves it behind)
+    let worst = -1e9; for (const t of tr2) if (t.r) worst = Math.max(worst, Math.hypot(t.r.s[0] - hz0[0], t.r.s[1] - hz0[1]) - Math.hypot(t.f[0] - hz0[0], t.f[1] - hz0[1]));
+    const side = rs.slice(-10), follows = side.length === 10 && side.every((t, i) => !i || t.r.x !== side[i - 1].r.x), reached = rs.some(t => t.r.far);
+    check('Toward the horizon it never shoots off: it never outruns your finger on screen (≤ 4 px), stops at a depth limit (4× as far, or 240 in more), and still follows you sideways', worst <= 4 && maxD <= lim + 1 && reached && follows && (await cam()) === ccam, { worst: +worst.toFixed(2), maxD: +maxD.toFixed(1), lim: +lim.toFixed(1), reached, follows });
+    // the face handle and the body share space on a phone: a touch on the handle's own square stretches, a touch beside it on the body slides
+    await kp.evaluate(() => { const P = window.__pv, S = window.__state; S.pv = { ...S.pv, eye: { x: 0, y: 15, z: 0 }, yaw: 0, pitch: 0, boxes: [{ id: 1, x: 0, y: 0, z: 70, w: 30, h: 30, d: 30, ry: 0, rx: 0, arr: { type: 'none', n: 1 } }] }; P.sel = { id: 1, k: 0 }; P.fit(true); P.render(); P.sync(); });
+    const ft = await kp.evaluate(() => { const P = window.__pv, G = P.gizmo(), F = G.faces.find(f => f.dim === 'd' && f.sg < 0), K = P.camera(), [x, y] = P.toSvg(P.img(K, P.toCam(K, F.tip))), c = new DOMPoint(x, y).matrixTransform(document.querySelector('#geometry').getScreenCTM()); return [c.x, c.y]; });
+    await T('touchStart', [{ x: ft[0], y: ft[1] }]); await kp.waitForTimeout(40); const onSq = (await dinfo())?.type; await T('touchEnd', []); await kp.waitForTimeout(150);
+    const fb0 = await kp.evaluate(() => ({ ...window.__state.pv.boxes[0] })); await T('touchStart', [{ x: ft[0] + 24, y: ft[1] }]); for (let i = 1; i <= 6; i++) { await T('touchMove', [{ x: ft[0] + 24 + i * 8, y: ft[1] }]); await kp.waitForTimeout(16); } const onBody = (await dinfo())?.type; await T('touchEnd', []); await kp.waitForTimeout(220); const fb1 = await kp.evaluate(() => ({ ...window.__state.pv.boxes[0] }));
+    check('Handle or body: a touch on a handle’s square stretches; a touch beside it on the shape slides the shape (its size untouched)', onSq === 'face' && onBody === 'move' && fb1.x !== fb0.x && fb1.w === fb0.w && fb1.d === fb0.d, { onSq, onBody, fb0: [fb0.x, fb0.w, fb0.d], fb1: [fb1.x, fb1.w, fb1.d] });
     await kp.evaluate(() => { const P = window.__pv; P.sel = null; P.render(); P.sync(); }); await kp.waitForTimeout(100); await recentre();
     const hz = await kp.evaluate(() => { const h = document.querySelector('#overlayLayer [data-pv="horizon"]'); if (!h) return null; const r = h.getBoundingClientRect(); return [r.x + r.width * .2, r.y + r.height / 2]; });
     const c5 = await cam(); if (hz) await drag(hz, [hz[0], hz[1] + 60]);
-    check('Steady: the horizon line can’t be dragged by accident', (await cam()) === c5, hz);
-    await kp.evaluate(() => window.__pv.openTab('camera')); await kp.waitForTimeout(300); await kp.evaluate(() => document.querySelector('#pvFreeCam').click()); await kp.evaluate(() => window.__pv.setSheet('peek')); await kp.waitForTimeout(300); await recentre();
-    const c6 = await cam(); await drag([60, 500], [240, 520]); const free = { steady: await kp.evaluate(() => window.__pv.steady), moved: (await cam()) !== c6 };
-    await kp.evaluate(() => window.__pv.setSteady(true));
-    check('“Drag moves the camera” brings back walking round by dragging, for when you want it', !free.steady && free.moved, free);
+    check('The horizon line can’t be dragged by accident', (await cam()) === c5, hz);
+    // ◎: hold and drag to walk round; let go and it stops dead
+    await kp.evaluate(() => { const s = document.querySelector('#pvScene'); s.value = 'platonic'; s.dispatchEvent(new Event('change')); }); await kp.waitForTimeout(400);
+    const pk = await kp.evaluate(() => { const r = document.querySelector('#pvWalkRound').getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }), pc0 = await cam();
+    await T('touchStart', [{ x: pk[0], y: pk[1] }]); for (let i = 1; i <= 12; i++) { await T('touchMove', [{ x: pk[0] + i * 10, y: pk[1] - i * 2 }]); await kp.waitForTimeout(16); } const during = await kp.evaluate(() => document.querySelector('#pvWalkRound').classList.contains('active')); await T('touchEnd', []); await kp.waitForTimeout(60);
+    const pc1 = await cam(); await kp.waitForTimeout(300); const pc2 = await cam(), after = await kp.evaluate(() => document.querySelector('#pvWalkRound').classList.contains('active'));
+    check('Hold ◎ and drag to walk round the subject; let go and it stops dead (no drift afterwards)', pc1 !== pc0 && pc2 === pc1 && during && !after, { during, after, moved: pc1 !== pc0, still: pc2 === pc1 });
+    // the old drag-to-orbit is one link away, and doesn't stick
+    const cp = await kctx.newPage(); await cp.route(/fonts\.(googleapis|gstatic)/, r => r.abort()); await cp.goto('file://' + file + '?app=perspective&controls=classic'); await cp.waitForTimeout(600);
+    const ccdp = await kctx.newCDPSession(cp), CT = (type, pts) => ccdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts }), ccam0 = await cp.evaluate(() => JSON.stringify([window.__state.pv.eye, window.__state.pv.yaw]));
+    await CT('touchStart', [{ x: 60, y: 500 }]); for (let i = 1; i <= 12; i++) { await CT('touchMove', [{ x: 60 + i * 15, y: 500 + i * 2 }]); await cp.waitForTimeout(16); } await CT('touchEnd', []); await cp.waitForTimeout(150);
+    const classic = { steady: await cp.evaluate(() => window.__pv.steady), moved: (await cp.evaluate(() => JSON.stringify([window.__state.pv.eye, window.__state.pv.yaw]))) !== ccam0 };
+    await cp.goto('file://' + file + '?app=perspective'); await cp.waitForTimeout(400); classic.back = await cp.evaluate(() => window.__pv.steady); await cp.close();
+    check('?controls=classic brings back walking round by dragging for comparison, and doesn’t stick', !classic.steady && classic.moved && classic.back, classic);
+    const ictx = await browser.newContext({ ...devices['Galaxy S24'] }), ip = await ictx.newPage(); await ip.route(/fonts\.(googleapis|gstatic)/, r => r.abort()); await ip.goto('file://' + file + '?app=perspective'); await ip.waitForTimeout(1400);
+    const intro = await ip.evaluate(() => document.querySelector('#toast').textContent); await ictx.close();
+    check('The first time on a phone, one line gives the whole grammar (tap, drag, twist, ◎)', /tap a shape/i.test(intro) && /twist two fingers/.test(intro) && /◎/.test(intro), intro);
     // New, in the top bar on a phone
     const nb = await kp.evaluate(() => { const r = document.querySelector('#pvNewBtn').getBoundingClientRect(); return r.width > 0 && r.top < 80; });
     await kp.tap('#pvNewBtn'); await kp.waitForTimeout(150); const menu = await kp.evaluate(() => !document.querySelector('#pvNewMenu').hidden);
@@ -1096,6 +1148,99 @@ for(const k of Object.keys(T))await T[k]();
       const sel0 = document.querySelector('#pvLightVp'), o = [...sel0.options].find(o => /^box ahead/.test(o.textContent)); if (!o) return { options: [...sel0.options].map(o => o.textContent) }; sel0.value = o.value; sel0.dispatchEvent(new Event('change'));
       const note = document.querySelector('#pvLightNote').textContent; S.pv = { ...S.pv, proj: 'linear', yaw: 0 }; P.render(); P.sync(); return { note }; });
     check('Light: a turned box’s point ahead reads “the turned box’s vanishing point ahead”, never “the box ahead”', !!bx.note && /the turned box’s vanishing point ahead/.test(bx.note) && !/the box ahead/.test(bx.note), bx);
+  }
+  // ── the sticky floor's review, each finding held by a check (a phone, the new touch)
+  {
+    const rctx = await touchCtx(devices['Galaxy S24'], true), rp = await rctx.newPage(); rp.on('pageerror', e => errors.push('sticky review: ' + e.message));
+    await rp.route(/fonts\.(googleapis|gstatic)/, r => r.abort()); await rp.goto('file://' + file + '?app=perspective'); await rp.waitForTimeout(500);
+    const scene = async id => { await rp.evaluate(id => { const s = document.querySelector('#pvScene'); s.value = id; s.dispatchEvent(new Event('change')); }, id); await rp.waitForTimeout(350); await rp.evaluate(() => { window.__pv.fit(true); window.__pv.render(); }); };
+    const cdp = await rctx.newCDPSession(rp), T = (type, pts) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts.map((q, i) => ({ x: q[0], y: q[1], id: q[2] ?? i })) });
+    const drag = async (a, z, steps = 10) => { await T('touchStart', [a]); for (let i = 1; i <= steps; i++) { await T('touchMove', [[a[0] + (z[0] - a[0]) * i / steps, a[1] + (z[1] - a[1]) * i / steps]]); await rp.waitForTimeout(16); } await T('touchEnd', []); await rp.waitForTimeout(200); };
+    const tap = async (q, wob = 0) => { await T('touchStart', [q]); if (wob) await T('touchMove', [[q[0] + wob, q[1] + wob / 2]]); await rp.waitForTimeout(40); await T('touchEnd', []); await rp.waitForTimeout(180); };
+    const centre = (id, k = 0) => rp.evaluate(([id, k]) => { const P = window.__pv, K = P.camera(), I = P.sceneOf(window.__state.pv, K).find(I => I.b.id === id && I.k === k), [x, y] = P.toSvg(P.img(K, P.toCam(K, I.c))), q = new DOMPoint(x, y).matrixTransform(document.querySelector('#geometry').getScreenCTM()); return [q.x, q.y]; }, [id, k]);
+    const boxOf = id => rp.evaluate(id => { const b = window.__state.pv.boxes.find(b => b.id === id); return b && { x: b.x, z: b.z, w: b.w, h: b.h, d: b.d, ry: b.ry || 0 }; }, id);
+    const cam = () => rp.evaluate(() => { const v = window.__state.pv; return JSON.stringify([v.eye, v.yaw, v.pitch, v.roll || 0, v.cv, v.dist]); });
+    const selId = () => rp.evaluate(() => window.__pv.sel && window.__pv.sel.id);
+    const choose = async id => { await rp.evaluate(id => { const P = window.__pv; P.sel = { id, k: 0 }; P.render(); P.sync(); }, id); await rp.waitForTimeout(60); };
+    // small shapes on a phone: dragging the chosen one from its middle moves it, every time, and never resizes it
+    await scene('platonic'); const ids = await rp.evaluate(() => window.__state.pv.boxes.map(b => b.id)), mv = [];
+    for (const id of ids) { await scene('platonic'); const c = await centre(id); await tap(c); const b0 = await boxOf(id), chosen = await selId(); await drag(c, [c[0] + 40, c[1] + 6]); const b1 = await boxOf(id);
+      mv.push({ id, chosen, moved: b1.x !== b0.x || b1.z !== b0.z, size: b1.w === b0.w && b1.h === b0.h && b1.d === b0.d, handles: await rp.evaluate(() => window.__pv.shownHandles) }); }
+    check('On a phone, each Platonic solid: tap it, then drag it from its middle, and it slides; it is never stretched out of shape', mv.every(m => m.chosen === m.id && m.moved && m.size), mv);
+    // a handle that shows on a small shape is off its body, and the hint says what is there
+    await choose(ids[1]); const hb = await rp.evaluate(id => { const P = window.__pv, hs = [...document.querySelectorAll('#overlayLayer [data-pv^="face"] rect')].map(r => { const q = r.getBoundingClientRect(); return [q.x + q.width / 2, q.y + q.height / 2]; }); return { n: hs.length, onBody: hs.filter(([x, y]) => (P.pickAt(x, y) || {}).id === id).length, hint: document.querySelector('.pv-boxbar-hint').textContent }; }, ids[1]);
+    check('A small chosen shape shows only handles that sit off its body, and the hint says “handles stretch” only when there are some', hb.onBody === 0 && (hb.n ? /handles stretch/.test(hb.hint) : /Edit resizes/.test(hb.hint)), hb);
+    // a wobbly tap near the middle of the chosen shape never resizes it; a tap on another shape chooses that one
+    await choose(ids[0]); const wc = await centre(ids[0]), wb0 = await boxOf(ids[0]); await tap([wc[0] + 8, wc[1] + 6], 4); const wb1 = await boxOf(ids[0]);
+    const oc = await centre(ids[2]); await tap(oc); const other = await selId();
+    check('A wobbly tap on the chosen shape never resizes it, and a tap on another shape chooses that one (a handle’s hit area doesn’t swallow it)', wb1.w === wb0.w && wb1.h === wb0.h && wb1.d === wb0.d && other === ids[2], { wb0, wb1, other });
+    // three fingers, or a palm: nothing shoots off, the camera stays
+    await scene('blank'); const bid = await rp.evaluate(() => window.__state.pv.boxes[0].id); await choose(bid); const bc = await centre(bid), tb0 = await boxOf(bid), tc0 = await cam();
+    await T('touchStart', [[60, 300, 0]]); await T('touchStart', [[60, 300, 0], [120, 300, 1]]); await T('touchStart', [[60, 300, 0], [120, 300, 1], [bc[0], bc[1], 2]]);
+    for (let i = 1; i <= 10; i++) { await T('touchMove', [[60 + i * 6, 300 - i * 10, 0], [120 + i * 6, 300 - i * 10, 1], [bc[0] + i * 6, bc[1] - i * 20, 2]]); await rp.waitForTimeout(16); } await T('touchEnd', []); await rp.waitForTimeout(200);
+    const tb1 = await boxOf(bid);
+    check('Three fingers (or a palm) on the canvas never fling the chosen shape, and the camera stays put', Math.hypot(tb1.x - tb0.x, tb1.z - tb0.z) < 1 && (await cam()) === tc0, { tb0, tb1 });
+    // two fingers turn the chosen shape only near it, only when they really turn, and starting a twist never jumps the angle
+    await rp.evaluate(id => { const S = window.__state, P = window.__pv; S.pv = { ...S.pv, boxes: S.pv.boxes.map(b => b.id === id ? { ...b, ry: 28 } : b) }; P.render(); P.sync(); }, bid); await choose(bid);
+    const tw = async (c, deg, r = 45, steps = 8) => { const at = t => [[c[0] - r * Math.cos(t), c[1] - r * Math.sin(t)], [c[0] + r * Math.cos(t), c[1] + r * Math.sin(t)]]; await T('touchStart', at(0)); for (let i = 1; i <= steps; i++) { await T('touchMove', at(deg * Math.PI / 180 * i / steps)); await rp.waitForTimeout(16); } await T('touchEnd', []); await rp.waitForTimeout(150); };
+    const far = await rp.evaluate(() => { const r = document.querySelector('#geometry').getBoundingClientRect(); return [r.x + r.width * .5, r.y + 70]; }); const bc2 = await centre(bid);
+    await tw(far, 40); const away = (await boxOf(bid)).ry; await tw(bc2, 16); const nudge = (await boxOf(bid)).ry;
+    await T('touchStart', [[bc2[0] - 20, bc2[1]], [bc2[0] + 20, bc2[1]]]); for (let i = 1; i <= 8; i++) { await T('touchMove', [[bc2[0] - 20 + i * 8, bc2[1] - i * 6], [bc2[0] + 20 + i * 8, bc2[1] - i * 6 + (i < 4 ? i * 3 : 10)]]); await rp.waitForTimeout(16); } await T('touchEnd', []); await rp.waitForTimeout(150); const slide = (await boxOf(bid)).ry;
+    const z0 = await rp.evaluate(() => window.__pv.viewS[0]); await T('touchStart', [[bc2[0] - 30, bc2[1]], [bc2[0] + 30, bc2[1]]]); for (let i = 1; i <= 8; i++) { const t = 25 * Math.PI / 180 * i / 8, r = 30 * (1 + .3 * i / 8); await T('touchMove', [[bc2[0] - r * Math.cos(t), bc2[1] - r * Math.sin(t)], [bc2[0] + r * Math.cos(t), bc2[1] + r * Math.sin(t)]]); await rp.waitForTimeout(16); } await T('touchEnd', []); await rp.waitForTimeout(150);
+    const pinchTw = { ry: (await boxOf(bid)).ry, zoom: (await rp.evaluate(() => window.__pv.viewS[0])) / z0 };
+    check('Two fingers far from the chosen shape, a sloppy two-finger slide, or a pinch that drifts 25° never turn it; a small twist (16°) doesn’t jump it onto the 15° grid', away === 28 && nudge === 28 && slide === 28 && pinchTw.ry === 28 && pinchTw.zoom > 1.15, { away, nudge, slide, pinchTw });
+    // ◎: a double-tap on it adds nothing; one thumb holds it while another finger steers; it's lit only while held
+    const pk = await rp.evaluate(() => { const r = document.querySelector('#pvWalkRound').getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }), n0 = await rp.evaluate(() => window.__state.pv.boxes.length);
+    await tap(pk); await rp.waitForTimeout(40); await tap(pk); await rp.waitForTimeout(250); const n1 = await rp.evaluate(() => window.__state.pv.boxes.length);
+    const pc0 = await cam(); await T('touchStart', [[pk[0], pk[1], 0]]); await T('touchStart', [[pk[0], pk[1], 0], [far[0] - 60, far[1], 1]]); for (let i = 1; i <= 10; i++) { await T('touchMove', [[pk[0], pk[1], 0], [far[0] - 60 + i * 12, far[1], 1]]); await rp.waitForTimeout(16); }
+    const lit = await rp.evaluate(() => document.querySelector('#pvWalkRound').classList.contains('active')); await T('touchEnd', [[pk[0], pk[1], 0]]); await rp.waitForTimeout(40); await T('touchEnd', []); await rp.waitForTimeout(150);
+    const two = { added: n1 - n0, moved: (await cam()) !== pc0, lit, after: await rp.evaluate(() => document.querySelector('#pvWalkRound').classList.contains('active')), covered: await rp.evaluate(([x, y]) => !document.querySelector('#pvWalkRound').contains(document.elementFromPoint(x, y)), pk) };
+    check('◎: a double-tap on it adds no shape; hold it with one thumb and drag another finger to walk round; it’s lit only while held, and nothing covers it', two.added === 0 && two.moved && two.lit && !two.after && !two.covered, two);
+    // a drag cut short by a second finger still lands on the inch, and is its own undo step
+    await scene('blank'); const cid = await rp.evaluate(() => window.__state.pv.boxes[0].id); await choose(cid); const cc = await centre(cid), cb0 = await boxOf(cid);
+    await T('touchStart', [[cc[0], cc[1], 0]]); for (let i = 1; i <= 6; i++) { await T('touchMove', [[cc[0] + i * 7.3, cc[1] - i * 2.1, 0]]); await rp.waitForTimeout(16); } await T('touchStart', [[cc[0] + 44, cc[1] - 13, 0], [300, 300, 1]]); await rp.waitForTimeout(30); await T('touchEnd', []); await rp.waitForTimeout(250);
+    const cb1 = await boxOf(cid); await rp.evaluate(() => document.querySelector('#undoBtn').click()); await rp.waitForTimeout(150); const cb2 = await boxOf(cid), still = await rp.evaluate(() => window.__state.pv.scene);
+    check('A drag cut short by a second finger still settles on whole inches, and one undo takes back just that move', Number.isInteger(cb1.x) && Number.isInteger(cb1.z) && (cb1.x !== cb0.x || cb1.z !== cb0.z) && cb2.x === cb0.x && cb2.z === cb0.z && still === 'blank', { cb0, cb1, cb2, still });
+    // holding a shape while the scene changes underneath picks nothing up and breaks nothing
+    await scene('platonic'); await rp.evaluate(() => { const P = window.__pv; P.sel = null; P.render(); P.sync(); }); const hc = await centre(ids[3]); const e0 = errors.length;
+    await T('touchStart', [hc]); await rp.waitForTimeout(150); await rp.evaluate(() => { const s = document.querySelector('#pvScene'); s.value = 'blank'; s.dispatchEvent(new Event('change')); }); await rp.waitForTimeout(400); await T('touchEnd', []); await rp.waitForTimeout(150);
+    const hs = await rp.evaluate(() => { const P = window.__pv, v = window.__state.pv; return { sel: P.sel, ok: !P.sel || v.boxes.some(b => b.id === P.sel.id) }; });
+    check('Holding a shape while the scene changes underneath picks nothing up and throws nothing', errors.length === e0 && hs.ok, { hs, errs: errors.slice(e0) });
+    // the hint: away from the shape, and only what a finger can do there (no twist on a vortex's later copy)
+    await scene('vortex'); await rp.evaluate(() => { const P = window.__pv; P.sel = { id: window.__state.pv.boxes[0].id, k: 3 }; P.render(); P.sync(); }); await rp.waitForTimeout(80);
+    const vh = await rp.evaluate(() => document.querySelector('.pv-boxbar-hint').textContent);
+    await scene('blank'); const hid = await rp.evaluate(() => window.__state.pv.boxes[0].id); await choose(hid); await rp.waitForTimeout(80);
+    const geo = await rp.evaluate(id => { const P = window.__pv, h = document.querySelector('.pv-boxbar-hint').getBoundingClientRect(), pts = []; for (let x = h.left + 4; x < h.right; x += 12) for (const y of [h.top + 2, h.top + h.height / 2, h.bottom - 2]) pts.push((P.pickAt(x, y) || {}).id === id); return { over: pts.filter(Boolean).length, text: document.querySelector('.pv-boxbar-hint').textContent }; }, hid);
+    check('The hint sits off the chosen shape and says only what a finger can do there (no “twist” on a vortex’s later copy)', !/twist/.test(vh) && /twist to turn/.test(geo.text) && geo.over === 0, { vh, geo });
+    // the second review: a thumb-anchored twist turns the shape; ◎ covers no shape; a wide low shape keeps its height handle; a third finger lifting doesn't end a pinch
+    await scene('blank'); const aid = await rp.evaluate(() => window.__state.pv.boxes[0].id); await rp.evaluate(id => { const S = window.__state, P = window.__pv; S.pv = { ...S.pv, boxes: S.pv.boxes.map(b => b.id === id ? { ...b, ry: 0 } : b) }; P.sel = { id, k: 0 }; P.render(); P.sync(); }, aid); await rp.waitForTimeout(60);
+    const ac = await centre(aid), anchor = [ac[0] - 40, ac[1]], ryA0 = (await boxOf(aid)).ry; await T('touchStart', [anchor, [anchor[0] + 100, anchor[1]]]);
+    for (let i = 1; i <= 10; i++) { const t = 45 * Math.PI / 180 * i / 10; await T('touchMove', [anchor, [anchor[0] + 100 * Math.cos(t), anchor[1] + 100 * Math.sin(t)]]); await rp.waitForTimeout(16); } await T('touchEnd', []); await rp.waitForTimeout(150);
+    const ryA1 = (await boxOf(aid)).ry;
+    check('A thumb planted on the shape and a finger sweeping 45° round it turns the shape (the commonest phone twist)', ryA1 !== ryA0, { ryA0, ryA1 });
+    const cover = []; for (const sc of ['platonic', 'blank', 'vortex']) { await scene(sc); await rp.waitForTimeout(350); cover.push(await rp.evaluate(sc => { const P = window.__pv, r = document.querySelector('#pvWalkRound').getBoundingClientRect(); let hit = 0; for (let x = r.left + 4; x < r.right; x += 8) for (let y = r.top + 4; y < r.bottom; y += 8) if (P.pickAt(x, y)) hit++; return { sc, hit, top: Math.round(r.top) }; }, sc)); }
+    check('◎ sits clear of the shapes in the Platonic, Blank and Vortex scenes', cover.every(c => c.hit === 0), cover);
+    await scene('blank'); const sid = await rp.evaluate(() => window.__state.pv.boxes[0].id); await rp.evaluate(id => { const S = window.__state, P = window.__pv; S.pv = { ...S.pv, boxes: S.pv.boxes.map(b => b.id === id ? { ...b, w: 48, h: 4, d: 48 } : b) }; P.sel = { id, k: 0 }; P.fit(true); P.render(); P.sync(); }, sid); await rp.waitForTimeout(80);
+    const slab = await rp.evaluate(() => ({ n: window.__pv.shownHandles, top: !!document.querySelector('#overlayLayer [data-pv="face:2"]') }));
+    check('A wide low slab keeps its handles on a phone, its height handle among them', slab.n >= 2 && slab.top, slab);
+    await scene('blank'); const zc = await rp.evaluate(() => { const r = document.querySelector('#geometry').getBoundingClientRect(); return [r.x + r.width / 2, r.y + 120]; }), zz0 = await rp.evaluate(() => window.__pv.viewS[0]); let zMid = 0;
+    await T('touchStart', [[zc[0] - 30, zc[1], 0], [zc[0] + 30, zc[1], 1]]);
+    for (let i = 1; i <= 12; i++) { const pts = [[zc[0] - 30 - i * 6, zc[1], 0], [zc[0] + 30 + i * 6, zc[1], 1]]; if (i === 5) { await T('touchStart', [...pts, [zc[0], zc[1] + 150, 2]]); await rp.waitForTimeout(16); await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [{ x: zc[0], y: zc[1] + 150, id: 2 }] }); zMid = await rp.evaluate(() => window.__pv.viewS[0]); } await T('touchMove', pts); await rp.waitForTimeout(16); }
+    await T('touchEnd', []); await rp.waitForTimeout(150); const zz1 = await rp.evaluate(() => window.__pv.viewS[0]);
+    check('A third finger brushing the screen mid-pinch doesn’t stop it: the picture keeps magnifying', zz1 > zMid * 1.2 && zMid > zz0, { zz0, zMid, zz1 });
+    // the third review: a two-finger slide over the chosen shape slides the picture (each finger reports on its own), even with one finger starting first; ◎ finds a clear spot with the sheet half up
+    await scene('blank'); const fid = await rp.evaluate(() => window.__state.pv.boxes[0].id); await rp.evaluate(id => { const S = window.__state, P = window.__pv; S.pv = { ...S.pv, boxes: S.pv.boxes.map(b => b.id === id ? { ...b, ry: 0 } : b) }; P.sel = { id, k: 0 }; P.render(); P.sync(); }, fid); await rp.waitForTimeout(60);
+    const fc = await centre(fid), slides = [];
+    for (const [gap, step, lead] of [[70, 20, 0], [110, 24, 0], [50, 12, 0], [85, 6, 20], [110, 6, 24]]) { await rp.evaluate(() => { window.__pv.fit(true); window.__pv.render(); }); const v0 = await rp.evaluate(() => window.__pv.viewS.join()), r0 = (await boxOf(fid)).ry;
+      const A = [fc[0] - gap / 2, fc[1]], B = [fc[0] + gap / 2, fc[1]]; await T('touchStart', [A, B]);
+      if (lead) for (let i = 1; i <= lead / 4; i++) { await T('touchMove', [[A[0], A[1] - i * 4], B]); await rp.waitForTimeout(16); }
+      for (let i = 1; i <= Math.round(160 / step); i++) { await T('touchMove', [[A[0], A[1] - lead - i * step], [B[0], B[1] - i * step]]); await rp.waitForTimeout(16); } await T('touchEnd', []); await rp.waitForTimeout(150);
+      slides.push({ gap, step, lead, turned: (await boxOf(fid)).ry !== r0, slid: (await rp.evaluate(() => window.__pv.viewS.join())) !== v0 }); }
+    check('A two-finger slide over the chosen shape slides the picture and never turns the shape: fast, slow, wide or close, and with one finger starting first', slides.every(x => !x.turned && x.slid), slides);
+    const half = []; for (const sc of ['street', 'totem', 'platonic']) { if (!(await rp.evaluate(sc => !![...document.querySelectorAll('#pvScene option')].find(o => o.value === sc), sc))) continue; await scene(sc); await rp.evaluate(() => window.__pv.setSheet('half')); await rp.waitForTimeout(500); await rp.evaluate(() => window.__pv.render()); await rp.waitForTimeout(400);
+      half.push(await rp.evaluate(sc => { const P = window.__pv, b = document.querySelector('#pvWalkRound'), r = b.getBoundingClientRect(); if (getComputedStyle(b).display === 'none') return { sc, hidden: true, hit: 0 }; let hit = 0, n = 0; for (let x = r.left + 4; x < r.right; x += 8) for (let y = r.top + 4; y < r.bottom; y += 8) { n++; if (P.pickAt(x, y)) hit++; } return { sc, hit, n, covered: !b.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)) }; }, sc)); await rp.evaluate(() => window.__pv.setSheet('peek')); await rp.waitForTimeout(400); }
+    check('With the sheet half up, ◎ moves to a clear spot on the left edge (Street, Totem, Platonic) and nothing covers it', half.every(h => h.hidden || (h.hit <= 2 && !h.covered)), half);
+    await rctx.close();
   }
   check('No script errors', errors.length === 0, errors);
   await browser.close();
