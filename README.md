@@ -147,6 +147,16 @@ Any box can be another solid, and a repeat can be a sacred figure, with every co
   - **Spacing**: copies are a diagonal apart plus the spacing, so they never touch however they're turned. Take it below zero to close them up.
 - **Scenes:** *Metatron's Cube · 13 cubes*, *The five Platonic solids*, *Fruit of Life · 13 spheres* and *Metatron of Metatrons* (from straight overhead, in curvilinear).
 
+### Vortex, light and ghosts
+
+- **Repeat → Vortex** stacks copies up the box's own axis. Each stands on the last, steps round the axis and turns:
+  - **Turn round** is how far each copy steps round the axis (the same way a tower's twist turns), **Radius** how far the spiral stands from it, **Twist** each copy's own extra turn on top, **Gap** the space between copies, **Count** up to 96.
+  - **Each copy** shrinks it: under 100% every copy is that much smaller and nearer the axis, so the spiral closes on one point in space, its **heart** (axis + height ÷ (1 − shrink) up). **φ golden** makes each copy 61.8% of the last.
+  - Tip the box over and the whole vortex tips with it: hang one from above and two spirals can share one heart.
+- **Light** (Guides): **Upper left** as before; **a vanishing point** (the light comes from that direction: faces turned toward it are lit, the rest fall into shadow, and the point glows); or **a point** in the scene (within its **Reach**, what faces it is lit, brightest close up and fading toward the edge; beyond its reach, dark). Put the point at **the vortex's heart**, **the chosen shape**, or **where you tap**, and set its **Height**. Light, half-tone and shadow follow it, curved solids included, and so do the shot thumbnails. A little sun marks the light on the plan view; the glow shows in Reference view and in the exported picture.
+- **Ghosts in the print** (Guides): the floor grid, the lines to vanishing points and the cone of vision you can see go to the paper too, faintly, on the Construction layer: an underpainting map in the Studio's prints and plotter files and on the setting-out sheet's key drawing. Off, they stay on screen only.
+- **Scene:** *Two vortices · one heart*: one vortex climbing from the floor, one hanging from above turning the other way, both closing on one point, lit from there, on a 24 × 48 canvas with a 3″ squaring grid.
+
 ### Lock view, and the little guy
 
 Once the boxes are where you want them and the view is right, **lock it**: the padlock at the top right of the drawing.
@@ -234,7 +244,7 @@ tools/                  Playwright checks (see below)
 
 ```
 npm i -D playwright       # or set PLAYWRIGHT to an existing install
-node tools/verify.js              # 275 pass/fail checks: kernel provenance, 78 chords, Flower r = d, √3, the Sri Yantra, planner VPs and arcs, hidden lines, drag, export, and the planner on an emulated Galaxy S24 and Galaxy Tab S9 (upright and on its side) driven by real touch events …
+node tools/verify.js              # 317 pass/fail checks: kernel provenance, 78 chords, Flower r = d, √3, the Sri Yantra, planner VPs and arcs, hidden lines, drag, export, and the planner on an emulated Galaxy S24 and Galaxy Tab S9 (upright and on its side) driven by real touch events …
 node tools/output-check.js        # 56 pass/fail checks on what leaves the Studio, read from the real downloaded files: the same file at any magnification, slide, lock or window size; every line in a print, plotter or stencil file is a line on screen (every figure, four scenes); the grid's letters; thin things hiding what is behind them, against an independent ray cast; PNG shape, name and dpi; depth ink; millimetres (Inkscape reads the size too, if it is installed)
 node tools/sweep.js               # every figure × view × step × overlay, looking for script errors and for a step that does not show its own label; fails if it finds one
 node tools/studio-sweep.js        # print / plotter / stencil for every figure × view × primitive; fails on a script error or a number that is not finite
@@ -245,6 +255,12 @@ node tools/touch-check.js         # phone, tablet and desktop: each mode shows o
 
 ## History
 
+- **v17, Vortex, light and ghosts**: after a curvilinear picture of a twisting column pouring into one point.
+  - **Vortex** repeat: a spiral of copies round an axis, shrinking to a heart (φ golden at a press); tip it to hang it.
+  - **Light** from the upper left, a vanishing point, or a point in the scene with a reach; values, curved solids and thumbnails follow it; the light glows.
+  - **Ghosts in the print**: the visible floor, lines to VPs and cone of vision on the Construction layer.
+  - The scene *Two vortices · one heart*. The light is kept with saved and kept work.
+  - 13 new checks, then 9 more after an independent review: a light's name from a file is text, never markup; each vortex copy keeps its own size on the setting-out sheet and under its handles; "Where I tap" lands under the finger; twist adds to the turn round; reach means reach; tiny boxes and out-of-range files are safe. Then 11 more after a second review: ordinary boxes keep their handle sizes; a later vortex copy has no turn dial or bottom handle, and its top handle follows the pointer; stretching any copy leaves the spiral where it is; "Where I tap" never puts the light under the floor or a thousand inches off; the light's name reads plainly; waiting for a tap ends with the scene. Then 5 more after a third: a tap never puts the light in your face; the light's direction reads plainly in curvilinear; a file's point light stands on the floor; a copy too small to tell its handles apart shows none; a smaller copy's live size is its own. Then 4 more after a fourth: a copy's handles stay with you to the end of a drag; the heart and the chosen shape never put the light under the floor; a copy too small for handles says what to do; a turned box's point is named in plain words. 317 checks.
 - **v16, True output**: what leaves the Studio is what is on screen.
   - **The file no longer follows the screen.** In Perspective the Studio read its lines back off the screen drawing, trimmed to a window round whatever you had magnified, and kept that reading. After a few scrolls and a slide a 215-stroke Street printed 78 strokes, and Fit didn't bring them back. The planner now hands the Studio its own list of strokes, drawn on a fixed view of the canvas. Print, plotter, stencil, Export, Screen SVG and PNG are the same to the byte fitted, magnified, slid, locked or in a smaller window.
   - **No stray lines.** Separate lines that shared one screen path came back joined end to end: a diagonal across every square of the squaring grid, a zigzag floor, a slash through each vanishing-point cross. In one scene that came to 144 m of line that was never drawn. Every line is now its own stroke.

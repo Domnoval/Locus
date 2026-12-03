@@ -423,6 +423,8 @@
     .pv-shapes button:hover{border-color:var(--strong)}
     .pv-ico{width:30px;height:30px;overflow:visible;flex:none}.pv-ico path{stroke:none;fill:currentColor}.pv-ico .l{opacity:.07}.pv-ico .m{opacity:.2}.pv-ico .d{opacity:.38}.pv-ico .e{fill:none;stroke:currentColor;stroke-width:1.15;vector-effect:non-scaling-stroke;stroke-linejoin:round;stroke-linecap:round}
     .pv-perfect{margin-top:10px}
+    #geometry .pv-glow{pointer-events:none}
+    #geometry .pv-sun{fill:var(--lineage);stroke:var(--canvas);stroke-width:1.5px}#geometry .pv-sun-rays{stroke:var(--lineage);stroke-width:1.6px;stroke-linecap:round;fill:none}#geometry .pv-light-label{fill:var(--lineage)}
     .pv-tray-pad.shapes{overflow-x:auto;overflow-y:hidden;scrollbar-width:none;touch-action:pan-x;padding-bottom:1px;-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 18px,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(90deg,transparent 0,#000 18px,#000 calc(100% - 28px),transparent)}.pv-tray-pad.shapes::-webkit-scrollbar{display:none}
     .pv-tray-pad.shapes button{flex:0 0 60px;min-height:58px}
     .pv-tray-steps [data-ta="perfect"]{padding:0 10px;color:var(--ink)}
@@ -628,7 +630,7 @@
       <button type="button" class="chip pv-perfect" id="pvPerfect" title="True proportions at about the same size: every edge of a cube the same, a sphere round, a tetrahedron regular">◆ <span id="pvPerfectName">Perfect cube</span></button>
       <div class="control"><div class="control-head"><label for="pvRy">Rotation</label><span class="value" id="pvRyValue">0°</span></div><input id="pvRy" type="range" min="-180" max="180" step="1"></div>
       <div class="control"><div class="control-head"><label for="pvRx">Tip</label><span class="value" id="pvRxValue">0°</span></div><input id="pvRx" type="range" min="-90" max="90" step="1"></div>
-      <label class="st-field" style="margin-top:14px">Repeat<select id="pvArr"><option value="none">None</option><option value="row">Row</option><option value="grid">Grid</option><option value="tower">Tower</option><option value="ring">Ring around you</option><option value="arch">Arch over you</option><optgroup label="Sacred geometry"><option value="seed">Seed of Life · 7</option><option value="metatron">Metatron’s Cube · 13</option><option value="flower">Flower of Life · 19</option><option value="metatron3">Metatron in 3D · 13</option><option value="merkaba">Star tetrahedron · 8</option></optgroup><optgroup label="On the corners of a solid"><option value="p-tetra">Tetrahedron · 4</option><option value="p-octa">Octahedron · 6</option><option value="p-box">Cube · 8</option><option value="p-icosa">Icosahedron · 12</option><option value="p-dodeca">Dodecahedron · 20</option></optgroup></select></label>
+      <label class="st-field" style="margin-top:14px">Repeat<select id="pvArr"><option value="none">None</option><option value="row">Row</option><option value="grid">Grid</option><option value="tower">Tower</option><option value="vortex">Vortex: a spiral that closes on a point</option><option value="ring">Ring around you</option><option value="arch">Arch over you</option><optgroup label="Sacred geometry"><option value="seed">Seed of Life · 7</option><option value="metatron">Metatron’s Cube · 13</option><option value="flower">Flower of Life · 19</option><option value="metatron3">Metatron in 3D · 13</option><option value="merkaba">Star tetrahedron · 8</option></optgroup><optgroup label="On the corners of a solid"><option value="p-tetra">Tetrahedron · 4</option><option value="p-octa">Octahedron · 6</option><option value="p-box">Cube · 8</option><option value="p-icosa">Icosahedron · 12</option><option value="p-dodeca">Dodecahedron · 20</option></optgroup></select></label>
       <p class="picker-note" id="pvArrNote"></p>
       <div id="pvAxisRow" style="margin-top:10px"><div class="segmented two" id="pvAxis" role="group" aria-label="Row direction"><button data-v="across" type="button">Across</button><button data-v="away" type="button">Away from you</button></div></div>
       <div id="pvPlaneRow" style="margin-top:10px" hidden><div class="segmented two" id="pvPlane" role="group" aria-label="The figure lies"><button data-v="floor" type="button">On the floor</button><button data-v="wall" type="button">Standing up</button></div></div>
@@ -638,13 +640,29 @@
       <div class="control" id="pvGapRow"><div class="control-head"><label for="pvGap" id="pvGapLabel">Gap</label><span class="value" id="pvGapValue">6 in</span></div><input id="pvGap" type="range" min="0" max="120" step="1"></div>
       <div class="control" id="pvSpanRow"><div class="control-head"><label for="pvSpan">Sweep</label><span class="value" id="pvSpanValue">180°</span></div><input id="pvSpan" type="range" min="10" max="360" step="5"></div>
       <div class="control" id="pvTwistRow"><div class="control-head"><label for="pvTwist" title="Each cube in the tower turns this much more than the one below">Twist</label><span class="value" id="pvTwistValue">0°</span></div><input id="pvTwist" type="range" min="-45" max="45" step="1"></div>
+      <div class="control" id="pvOrbitRow" hidden><div class="control-head"><label for="pvOrbit" title="How far round the axis each copy steps from the one below">Turn round</label><span class="value" id="pvOrbitValue">0°</span></div><input id="pvOrbit" type="range" min="-180" max="180" step="1"></div>
+      <div class="control" id="pvRadiusRow" hidden><div class="control-head"><label for="pvRadius" title="How far the first copy stands from the axis it spirals round">Radius</label><span class="value" id="pvRadiusValue">0 in</span></div><input id="pvRadius" type="range" min="0" max="240" step="1"></div>
+      <div class="control" id="pvShrinkRow" hidden><div class="control-head"><label for="pvShrink" title="Each copy is this much the size of the one below. Under 100% the spiral closes on a point: its heart">Each copy</label><span class="value" id="pvShrinkValue">100%</span></div><input id="pvShrink" type="range" min="30" max="100" step="0.2">
+        <div class="toggle-row" style="margin-top:8px"><button class="chip" id="pvGolden" type="button" title="Each copy 1/φ (61.8%) of the one below: the golden spiral">φ golden</button><button class="chip" id="pvNoShrink" type="button">Same size</button></div></div>
     </section>
     <section class="panel">
       <span class="label">Guides</span>
-      <div class="toggle-row" id="pvShow">
+      <div class="pv-light" id="pvLightBox">
+        <span class="label" style="margin-top:16px">Light</span>
+        <div class="segmented" id="pvLightMode" role="group" aria-label="Where the light comes from"><button data-v="sun" type="button">Upper left</button><button data-v="vp" type="button">A vanishing point</button><button data-v="point" type="button">A point</button></div>
+        <label class="st-field" id="pvLightVpRow" style="margin-top:10px" hidden>From<select id="pvLightVp"></select></label>
+        <div id="pvLightPtRow" hidden>
+          <div class="toggle-row" style="margin-top:10px"><button class="chip" id="pvLightHeart" type="button" title="The point a shrinking vortex closes on">The vortex’s heart</button><button class="chip" id="pvLightSel" type="button">The chosen shape</button><button class="chip" id="pvLightTap" type="button">Where I tap</button></div>
+          <div class="control"><div class="control-head"><label for="pvLightY">Height</label><span class="value" id="pvLightYValue">0 in</span></div><input id="pvLightY" type="range" min="0" max="2400" step="1"></div>
+          <div class="control"><div class="control-head"><label for="pvLightReach" title="How far the light carries before the dark takes over">Reach</label><span class="value" id="pvLightReachValue">120 in</span></div><input id="pvLightReach" type="range" min="6" max="1200" step="1"></div>
+        </div>
+        <p class="picker-note" id="pvLightNote"></p>
+      </div>
+      <div class="toggle-row" id="pvShow" style="margin-top:14px">
+        <button class="chip" data-show="ghosts" type="button" title="Ghosts: the floor grid, the lines to vanishing points and the cone of vision you can see go to the paper too, faintly, on the Construction layer: an underpainting map in the Studio's prints, plotter files and the setting-out sheet">Ghosts in the print</button>
         <button class="chip" data-show="floor" type="button">Floor grid</button><button class="chip" data-show="horizon" type="button">Horizon</button><button class="chip" data-show="vps" type="button">Vanishing points</button>
         <button class="chip" data-show="guides" type="button" title="Carry the selected box’s edges on to their vanishing points">Lines to VPs</button><button class="chip" data-show="cone" type="button">Cone of vision</button><button class="chip" data-show="hidden" type="button">Hidden edges</button>
-        <button class="chip" data-show="values" type="button" title="Shade the faces light, mid and dark, lit from the upper left">Values</button><button class="chip" data-show="depth" type="button">Depth ink</button><button class="chip" data-show="plan" type="button">Plan</button><button class="chip" data-show="snap" type="button" title="Snap-tos: views click to 1- and 2-point, the horizon and boxes to the thirds, boxes flush to each other">Snap</button><button class="chip" data-show="guy" type="button" title="The little guy: a figure at your walking size, standing in the scene. Tap him to walk as him, drag him to place him">Little guy</button><button class="chip" data-show="thirds" type="button" title="Rule-of-thirds lines on the canvas">Thirds</button><button class="chip" data-show="golden" type="button" title="Golden-section lines (φ) on the canvas">Golden φ</button><button class="chip" id="pvSqChip" type="button" title="A squaring grid on the canvas, columns lettered and rows numbered, for transferring the plan to the real canvas. It prints too, on the Construction layer; its letters and numbers go in the print SVG and Print PNG (a plotter or stencil file gets the lines only).">Squaring grid</button>
+        <button class="chip" data-show="values" type="button" title="Shade the faces light, mid and dark, from the light you choose below">Values</button><button class="chip" data-show="depth" type="button">Depth ink</button><button class="chip" data-show="plan" type="button">Plan</button><button class="chip" data-show="snap" type="button" title="Snap-tos: views click to 1- and 2-point, the horizon and boxes to the thirds, boxes flush to each other">Snap</button><button class="chip" data-show="guy" type="button" title="The little guy: a figure at your walking size, standing in the scene. Tap him to walk as him, drag him to place him">Little guy</button><button class="chip" data-show="thirds" type="button" title="Rule-of-thirds lines on the canvas">Thirds</button><button class="chip" data-show="golden" type="button" title="Golden-section lines (φ) on the canvas">Golden φ</button><button class="chip" id="pvSqChip" type="button" title="A squaring grid on the canvas, columns lettered and rows numbered, for transferring the plan to the real canvas. It prints too, on the Construction layer; its letters and numbers go in the print SVG and Print PNG (a plotter or stencil file gets the lines only).">Squaring grid</button>
       </div>
     </section>
     <section class="panel">
@@ -1033,9 +1051,9 @@
     const turn=(k,a)=>{const c=Math.cos(a),s=Math.sin(a),t=1-c,[x,y,z]=k;return[[c+x*x*t,x*y*t-z*s,x*z*t+y*s],[y*x*t+z*s,c+y*y*t,y*z*t-x*s],[z*x*t-y*s,z*y*t+x*s,c+z*z*t]]};   // Rodrigues, right-handed about k
 
     /* ----- scenes ----- */
-    const ARR={type:'none',n:6,n2:3,gap:6,span:180,axis:'across',twist:0,plane:'floor',levels:1,lines:true};
+    const ARR={type:'none',n:6,n2:3,gap:6,span:180,axis:'across',twist:0,plane:'floor',levels:1,lines:true,orbit:0,radius:0,shrink:100};
     const box=(id,x,y,z,s,extra={})=>({id,x,y,z,w:s,h:s,d:s,ry:0,rx:0,...extra,arr:{...ARR,...(extra.arr||{})}});
-    const SHOW={guy:true,floor:true,horizon:true,vps:true,guides:true,cone:false,hidden:false,values:true,depth:true,plan:true,snap:true,thirds:true,golden:false};
+    const SHOW={guy:true,floor:true,horizon:true,vps:true,guides:true,cone:false,hidden:false,values:true,depth:true,plan:true,snap:true,thirds:true,golden:false,ghosts:false};
     const SCENES={
       overhead:{name:'Cubes overhead',note:'An arch of cubes rising from the floor in front of you, over your head and down behind. Linear perspective can’t hold it: switch to Linear and watch it tear.',
         pv:{canvas:{w:48,h:48},dist:15,proj:'curvi',eye:{x:0,y:62,z:0},yaw:-32,pitch:42,boxes:[box(1,0,0,84,18,{arr:{type:'arch',n:15,span:250,pivot:{x:0,y:62,z:0}}}),box(2,0,0,132,14,{arr:{type:'ring',n:16,span:360,pivot:{x:0,y:62,z:0}}})]}},
@@ -1058,6 +1076,9 @@
         pv:{canvas:{w:36,h:48},dist:26,proj:'curvi',eye:{x:0,y:48,z:0},yaw:0,pitch:0,boxes:[box(1,0,0,104,16,{shape:'sphere',arr:{type:'metatron',plane:'wall',gap:-3}})]}},
       sprawl:{name:'Metatron of Metatrons',note:'The whole figure again on each of its own thirteen centres: 169 cubes, and Metatron’s lines at both scales on the floor. Seen from straight overhead in curvilinear, the cubes lean out from the middle like a mandala.',
         pv:{canvas:{w:48,h:48},dist:16,proj:'curvi',eye:{x:0,y:190,z:300},yaw:0,pitch:-90,show:{...SHOW,floor:false,vps:false},boxes:[box(1,0,0,300,8,{arr:{type:'metatron',gap:3,levels:2}})]}},
+      vortex:{name:'Two vortices · one heart',note:'After your canvas: one vortex climbs from the floor, another hangs from above turning the other way, and both close on the same point: their heart. The light is there, so the cubes brighten as they shrink into it and the big ones fall into the dark. Ghosts are on, so the floor and the guides reach the paper.',
+        pv:{canvas:{w:24,h:48},dist:10,proj:'curvi',eye:{x:0,y:240,z:52},yaw:0,pitch:0,sq:3,light:{mode:'point',p:[0,240,120],reach:95},show:{...SHOW,ghosts:true},
+          boxes:[box(1,40,0,120,36,{arr:{type:'vortex',n:47,orbit:28,twist:6,radius:40,shrink:85,gap:0}}),box(2,40,480,120,36,{rx:180,arr:{type:'vortex',n:47,orbit:28,twist:6,radius:40,shrink:85,gap:0}})]}},
       empty:{name:'Empty canvas',note:'Nothing here yet. Double-tap the floor, or + Box, to put a shape down.',
         pv:{canvas:{w:36,h:48},dist:40,proj:'linear',eye:{x:0,y:62,z:0},yaw:0,pitch:-12,boxes:[]}},
       blank:{name:'One cube',note:'A single cube on the floor in front of you. Add more, drag them around, and look at them from anywhere.',
@@ -1079,19 +1100,24 @@
       pv.yaw=num(v,'yaw',B.yaw,-1e9,1e9,CAM);if(pv.yaw<-180||pv.yaw>180)pv.yaw=wrap180(pv.yaw);pv.pitch=num(v,'pitch',B.pitch,-90,90,CAM);pv.roll=num(v,'roll',0,-180,180,CAM);
       pv.sq=num(v,'sq',0,0,600,'the squaring grid');if(pv.sq&&pv.sq<.25){fix('the squaring grid');pv.sq=0}
       pv.guy=null;if(own(v,'guy')&&v.guy!==null){const G=v.guy;if(isO(G)&&far(G.x)&&far(G.z)&&far(G.yaw)&&far(G.size)&&G.size>=SMIN&&G.size<=SMAX)pv.guy={x:G.x,y:far(G.y)?G.y:0,z:G.z,yaw:G.yaw,size:G.size};else fix('the little guy')}
-      const TYPES=['none','row','grid','tower','ring','arch',...Object.keys(SACRED)],used=new Set(),again=[];let dropped=Math.max(0,v.boxes.length-2000);pv.boxes=[];
+      const TYPES=['none','row','grid','tower','vortex','ring','arch',...Object.keys(SACRED)],used=new Set(),again=[];let dropped=Math.max(0,v.boxes.length-2000);pv.boxes=[];
       v.boxes.slice(0,2000).forEach(b=>{if(!isO(b)){dropped++;return}
         // where it stands and how big it is must be real numbers, or it is not a shape
         const r=reader(),g=(k,lo,hi,d=NaN)=>r.num(b,k,d,lo,hi,'x'),o={id:0,x:g('x',-1e6,1e6),y:g('y',-1e6,1e6,0),z:g('z',-1e6,1e6),w:g('w',1e-3,1e5),h:g('h',1e-3,1e5),d:g('d',1e-3,1e5)};
         if(r.fixed.length||!['x','y','z','w','h','d'].every(k=>isFinite(o[k]))){dropped++;return}
         o.ry=num(b,'ry',0,-36000,36000,SHP);o.rx=num(b,'rx',0,-360,360,SHP);if(own(b,'shape')){if(typeof b.shape==='string'&&own(SOLIDS,b.shape))o.shape=b.shape;else fix(SHP)}
-        const a0=part(b,'arr',REP),a={};a.type=pick(a0,'type',ARR.type,TYPES,REP);a.n=num(a0,'n',ARR.n,1,48,REP);a.n2=num(a0,'n2',ARR.n2,1,24,REP);a.gap=num(a0,'gap',ARR.gap,-1e4,1e4,REP);a.span=num(a0,'span',ARR.span,-360,360,REP);
+        const a0=part(b,'arr',REP),a={};a.type=pick(a0,'type',ARR.type,TYPES,REP);a.n=num(a0,'n',ARR.n,1,96,REP);a.n2=num(a0,'n2',ARR.n2,1,24,REP);a.gap=num(a0,'gap',ARR.gap,-1e4,1e4,REP);a.span=num(a0,'span',ARR.span,-360,360,REP);
         a.axis=pick(a0,'axis',ARR.axis,['across','away'],REP);a.twist=num(a0,'twist',ARR.twist,-360,360,REP);a.plane=pick(a0,'plane',ARR.plane,['floor','wall'],REP);a.levels=num(a0,'levels',ARR.levels,1,2,REP);a.lines=bool(a0,'lines',ARR.lines,REP);
+        a.orbit=num(a0,'orbit',ARR.orbit,-180,180,REP);a.radius=num(a0,'radius',ARR.radius,0,1e4,REP);a.shrink=num(a0,'shrink',ARR.shrink,30,100,REP);if(a.type!=='vortex'&&a.n>48){a.n=48;fix(REP)}
         Object.keys(ARR).forEach(k=>{if(!(k in a))a[k]=soft(a0,k,ARR[k],REP)});
         if(own(a0,'pivot')){const p=a0.pivot;if(isO(p)&&far(p.x)&&far(p.y)&&far(p.z))a.pivot={x:p.x,y:p.y,z:p.z};else fix(REP)}if((a.type==='ring'||a.type==='arch')&&!a.pivot)a.pivot={...pv.eye};
         o.arr=a;const n=typeof b.id==='string'&&b.id.trim()?Number(b.id):b.id;if(Number.isInteger(n)&&n>0&&n<1e9&&!used.has(n)){o.id=n;used.add(n)}else again.push(o);pv.boxes.push(o)});
       again.forEach(o=>{o.id=Math.max(0,...used)+1;used.add(o.id)});
       const s=isO(v.sel)&&pv.boxes.some(b=>b.id===v.sel.id)?{id:v.sel.id,k:Number.isInteger(v.sel.k)&&v.sel.k>=0?v.sel.k:0}:null;
+      // the light: from the upper left, from a vanishing point (a direction), or from a point in the scene with a reach
+      if(own(v,'light')){const L=part(v,'light','the light'),m=pick(L,'mode','sun',['sun','vp','point'],'the light'),v3=x=>Array.isArray(x)&&x.length===3&&x.every(far)?x.map(Number):null;
+        if(m==='vp'&&v3(L.dir)&&Math.hypot(...L.dir)>1e-9)pv.light={mode:'vp',dir:v3(L.dir),name:typeof L.name==='string'?L.name.slice(0,40):''};
+        else if(m==='point'&&v3(L.p)){const p=v3(L.p);if(p[1]<0){p[1]=0;fix('the light')}pv.light={mode:'point',p,reach:num(L,'reach',120,1,1e5,'the light')}}else{if(m!=='sun')fix('the light');pv.light={mode:'sun'}}}
       return{pv,sel:s,fixed:R.fixed,dropped}}
     function initial(){let raw=null;try{raw=localStorage.getItem('locus-pv')}catch{}if(raw==null)return fromScene('overhead');
       let v=null;try{v=JSON.parse(raw)}catch{}const n=normPv(v);if(!n){keepNotes.push({area:'scene',lost:true});return fromScene('overhead')}
@@ -1259,11 +1285,18 @@
       merkaba:{name:'Star tetrahedron',pts:unitEdge(SOLIDS.box.raw),chords:'diag',note:'Eight copies on the corners of a cube, joined as two tetrahedra through each other.'},
       ...Object.fromEntries(['tetra','octa','box','icosa','dodeca'].map(id=>['p-'+id,{name:SOLIDS[id].name,pts:unitEdge(SOLIDS[id].raw),chords:'edges',note:`A copy on every corner of ${{tetra:'a tetrahedron',octa:'an octahedron',box:'a cube',icosa:'an icosahedron',dodeca:'a dodecahedron'}[id]}, joined along its edges.`}]))};
     Object.values(SACRED).forEach(F=>{const p=F.pts||F.flat.map(([u,v])=>[u,0,v]);F.size=p.length;F.reach=Math.max(...p.map(len));F.pairs=[];if(F.chords)p.forEach((A,i)=>p.forEach((B,j)=>{if(j<=i)return;const d=len(sub(A,B));if(F.chords==='all'||F.chords==='edges'&&Math.abs(d-1)<1e-6||F.chords==='diag'&&Math.abs(d-Math.SQRT2)<1e-6)F.pairs.push([i,j])}))});
+    // a vortex: copies climbing the box's own up (tip the box and the whole spiral tips), each standing on the last, stepping round the axis and turning.
+    // With a shrink each copy is that much smaller and that much nearer the axis, so the spiral closes on one point in space: its heart
+    function vortexOf(b){const a=b.arr||ARR,R0=boxR(b),n=Math.max(1,Math.round(a.n||1)),sh=clamp((+a.shrink||100)/100,.3,1),r=Math.max(0,+a.radius||0),gap=Math.max(+a.gap||0,-.9*b.h),orb=(+a.orbit||0)*D2R,tw=(+a.twist||0)*D2R;
+      const axis=add([b.x,b.y,b.z],mv(R0,[-r,0,0])),up=mv(R0,[0,1,0]),copies=[];let y=0,k=1;
+      for(let i=0;i<n&&(!i||Math.max(b.w,b.h,b.d)*k>=.02);i++){const th=i*orb;copies.push({t:add(axis,mv(R0,[Math.cos(th)*r*k,y,-Math.sin(th)*r*k])),R:mm(R0,rotY(th+i*tw)),k});y+=(b.h+gap)*k;k*=sh}
+      return{copies,axis,up,heart:sh<1?add(axis,scl(up,(b.h+gap)/(1-sh))):null}}
     function instances(pv,b){const R0=boxR(b),t0=[b.x,b.y,b.z],a=b.arr||ARR,n=Math.max(1,Math.round(a.n||1)),gap=+a.gap||0,out=[];
       const put=(R,t,k)=>out.push({b,k,R,t,hw:b.w/2,h:b.h,hd:b.d/2});
       if(a.type==='row'){const away=a.axis==='away',dir=mv(R0,away?[0,0,1]:[1,0,0]),step=(away?b.d:b.w)+gap;for(let i=0;i<n;i++)put(R0,add(t0,scl(dir,i*step)),i)}
       else if(a.type==='grid'){const m=Math.max(1,Math.round(a.n2||1)),dx=mv(R0,[1,0,0]),dz=mv(R0,[0,0,1]);for(let i=0;i<n;i++)for(let j=0;j<m;j++)put(R0,add(t0,add(scl(dx,i*(b.w+gap)),scl(dz,j*(b.d+gap)))),i*m+j)}
       else if(a.type==='tower'){const up=mv(R0,[0,1,0]),tw=(+a.twist||0)*D2R;for(let i=0;i<n;i++)put(mm(R0,rotY(i*tw)),add(t0,scl(up,i*(b.h+gap))),i)}   // twist: each cube turns that much more than the one below
+      else if(a.type==='vortex')vortexOf(b).copies.forEach((c,i)=>out.push({b,k:i,R:c.R,t:c.t,hw:b.w/2*c.k,h:b.h*c.k,hd:b.d/2*c.k}));
       else if(a.type==='ring'||a.type==='arch'){
         // a ring turns about the vertical through your eye; an arch turns about the level line through your eye that is square to the box, so it rises over you
         const E=a.pivot?[a.pivot.x,a.pivot.y,a.pivot.z]:[pv.eye.x,pv.eye.y,pv.eye.z],span=clamp(+a.span||0,-360,360)*D2R,full=Math.abs(Math.abs(span)-2*Math.PI)<1e-9,step=n>1?span/(full?n:n-1):0;
@@ -1336,20 +1369,33 @@
       const S=pv.show;
       if(S.floor)drawFloor(K,list);
       if(S.horizon){emit(els.guides,circlePolys(K,circleOf(K,mv(K.CT,[0,1,0]))),'horizon')}
+      if(!sink&&S.values)drawGlow(K);
+      if(S.cone&&S.ghosts)drawConeGhost(K);
       const guyOn=pv.guy&&!walking&&!harvesting&&S.guy!==false,guys=guyOn?guyList(pv,K):[];drawSacred(K,list,'under');drawBoxes(K,list,guys);drawSacred(K,list,'over');guyHit=guyOn?screenBounds(K,guys):null;
       if(S.guides&&sel)drawGuides(K,list);
       drawMarks(K);
       drawSquares();
       if(!harvesting){drawOverlay(K,list);const t=snapNote?snapNote.text:'';if(t&&t!==lastSnap&&drag)buzz();lastSnap=t}
       if(!harvesting&&!walking){placeBoxBar(K,list);drawPlan(K,list);if(!interacting){readouts(K,list);renderShots()}heading(K);save()}}
+    // where the light is on the picture: a vanishing point's image, or a point's; null if it's behind you
+    function lightSpot(K,pv=st()){const L=pv.light;if(!L||L.mode==='sun')return null;if(L.mode==='vp'){const q=dirImg(K,mv(K.CT,unit(L.dir)));return q&&Math.hypot(...q)<40*K.D?q:null}const c=toCam(K,L.p);return(!K.curvi&&c[2]<NEAR)?null:img(K,c)}
+    function drawGlow(K){const q=lightSpot(K);if(!q)return;if(!els.svg.querySelector('#pvGlowGrad')){const d=svgEl('defs',{}),g=svgEl('radialGradient',{id:'pvGlowGrad'});[[0,.62],[.18,.34],[.5,.1],[1,0]].forEach(([o,a])=>g.appendChild(svgEl('stop',{offset:o,style:`stop-color:var(--lineage);stop-opacity:${a}`})));d.appendChild(g);els.svg.insertBefore(d,els.svg.firstChild)}
+      const [x,y]=toSvg(q),r=Math.max(st().canvas.w,st().canvas.h)*.42*view.s;els.grid.appendChild(svgEl('circle',{cx:x,cy:y,r,fill:'url(#pvGlowGrad)',class:'pv-glow'}))}
+    // ghosts: the cone of vision as real lines, so it can go to the paper
+    function drawConeGhost(K){const [cx,cy]=toSvg([0,0]),R=K.curvi?[2*K.D*Math.tan(30*D2R),2*K.D,2*K.D*Math.tan(67.5*D2R)]:[K.D*Math.tan(30*D2R),K.D];
+      R.forEach(r=>{const n=Math.max(96,Math.round(r*view.s/3*Math.max(1,RES))),pts=[];for(let i=0;i<=n;i++){const a=i/n*2*Math.PI;pts.push([cx+Math.cos(a)*r*view.s,cy+Math.sin(a)*r*view.s])}emit(els.guides,clipPoly(pts),'cone-ring')})}
     function drawFloor(K,list){const pv=st(),g=pv.grid||12;let R=360;list.forEach(I=>R=Math.max(R,Math.hypot(I.c[0]-K.E[0],I.c[2]-K.E[2])+I.rad+96));R=Math.ceil(R/g)*g;
       const cx=Math.round(K.E[0]/g)*g,cz=Math.round(K.E[2]/g)*g;
       // the floor only changes when you move, so it is kept between frames (sampled every 3°: it is a guide, not a line you paint)
-      const key=JSON.stringify([pv.yaw,pv.pitch,pv.eye,pv.dist,pv.proj,pv.cv,view.s,view.ox,view.oy,R,g,RES]);
-      if(floorCache.key!==key){const polys=[];for(let i=-R;i<=R;i+=g){polys.push(...segPolys(K,[cx+i,0,cz-R],[cx+i,0,cz+R],0,1,3),...segPolys(K,[cx-R,0,cz+i],[cx+R,0,cz+i],0,1,3))}floorCache={key,d:dOf(polys),polys}}
+      const fine=!!sink&&!!pv.show.ghosts,key=JSON.stringify([pv.yaw,pv.pitch,pv.eye,pv.dist,pv.proj,pv.cv,view.s,view.ox,view.oy,R,g,RES,fine]);
+      if(floorCache.key!==key){const polys=[];for(let i=-R;i<=R;i+=g){polys.push(...segPolys(K,[cx+i,0,cz-R],[cx+i,0,cz+R],0,1,fine?1.2:3),...segPolys(K,[cx-R,0,cz+i],[cx+R,0,cz+i],0,1,fine?1.2:3))}floorCache={key,d:dOf(polys),polys}}
       if(sink){floorCache.polys.forEach(p=>sink.push({src:'grid',kind:'floor',pts:p}));return}
       if(floorCache.d){const el=svgEl('path',{d:floorCache.d,'vector-effect':'non-scaling-stroke'});el.dataset.kind='floor';els.grid.appendChild(el)}}
     let floorCache={key:''};
+    // the light. Upper left (the sun); from a vanishing point (a direction: faces turned toward that point are lit, and it glows); or a point in the scene,
+    // which lights what faces it and fades with distance, so beyond its reach the dark takes over. lit() gives a score whose bands are the same in every case
+    function lightOf(pv=st()){const L=pv.light;if(L&&L.mode==='vp'&&L.dir)return{dir:unit(L.dir)};if(L&&L.mode==='point'&&L.p)return{p:L.p,reach:Math.max(1,+L.reach||120)};return{dir:LIGHT}}
+    function lit(Lt,n,P){if(Lt.dir)return dot(n,Lt.dir);const v=sub(Lt.p,P),d=len(v);if(d<1e-9)return 1;if(d>=Lt.reach)return-1;const l=dot(n,scl(v,1/d));return l>0?l*(1-(d/Lt.reach)**2):l}
     const LIGHT=unit([-.45,.82,-.36]),BANDS=[['light',.45,Infinity],['mid',-.15,.45],['dark',-Infinity,-.15]];
     // the part of a little face whose light falls in [lo, hi), the light varying linearly between its corners
     function band(pts,lv,lo,hi){let P=pts.map((p,i)=>[p,lv[i]]);const cut=(keep,th)=>{const out=[];for(let i=0;i<P.length;i++){const a=P[i],b=P[(i+1)%P.length],ka=keep(a[1]),kb=keep(b[1]);if(ka)out.push(a);
@@ -1379,13 +1425,13 @@
         list.forEach(I=>{const T=I.S;T.E.forEach(([a,b],e)=>{if(!T.smoothE[e])put(I,e,I.P[a],I.P[b])});const others=list.filter(J=>J!==I);silhouettes(I,K.E).forEach((pl,s)=>chainRuns(K,pl,others,I,'s'+s,'main'))});return}
       // on screen: far to near, each solid's lit faces then its edges, so nearer ones cover farther ones; cheap enough to run every frame
       const far=Math.max(...list.map(I=>I.dist),1),near=Math.min(...list.map(I=>I.dist),far-1),f2=v=>v.toFixed(2);
-      [...list,...extra].sort((a,b)=>b.dist-a.dist).forEach(I=>{const px=I.rad/Math.max(I.dist,1e-9)*K.D*view.s/(canon?1:U),T=I.S.lod?(px<16?I.S.lod[1]:px<56?I.S.lod[0]:I.S):I.S,P=T===I.S?I.P:T===I.S.lod[1]?roughP(I):T.V.map(u=>fromU(I,u));
+      const Lt=lightOf();[...list,...extra].sort((a,b)=>b.dist-a.dist).forEach(I=>{const px=I.rad/Math.max(I.dist,1e-9)*K.D*view.s/(canon?1:U),T=I.S.lod?(px<16?I.S.lod[1]:px<56?I.S.lod[0]:I.S):I.S,P=T===I.S?I.P:T===I.S.lod[1]?roughP(I):T.V.map(u=>fromU(I,u));
         const front=frontOf(I,K.E,T),fast=projAll(K,P),vl=[],pc=[],poly=e=>{if(pc[e])return pc[e];const [a,b]=T.E[e];return pc[e]=fast&&short(fast,a,b)?[[fast[a],fast[b]]]:segPolys(K,P[a],P[b])},tones={};
         T.F.forEach((F,fi)=>{if(!front[fi])return;let ring=[];if(fast&&!fast.cam)ring=F.c.map(i=>fast[i]);else for(let j=0;j<F.c.length;j++){const {e,rev}=T.ei(F.c[j],F.c[(j+1)%F.c.length]),p=poly(e);if(p.length!==1)return;ring=ring.concat(rev?[...p[0]].reverse():p[0])}
           const put=(t,r)=>tones[t]=(tones[t]||'')+'M'+r.map(q=>f2(q[0])+','+f2(q[1])).join('L')+'Z';if(!S.values){put('flat',ring);return}
-          if(F.smooth&&fast&&F.c.every(i=>T.vn[i])){const lv=F.c.map(i=>vl[i]!==undefined?vl[i]:(vl[i]=dot(unit(mv(I.R,[T.vn[i][0]/I.hw,T.vn[i][1]/I.h,T.vn[i][2]/I.hd])),LIGHT))),pts=F.c.map(i=>fast[i]);
+          if(F.smooth&&fast&&F.c.every(i=>T.vn[i])){const lv=F.c.map(i=>vl[i]!==undefined?vl[i]:(vl[i]=lit(Lt,unit(mv(I.R,[T.vn[i][0]/I.hw,T.vn[i][1]/I.h,T.vn[i][2]/I.hd])),P[i]))),pts=F.c.map(i=>fast[i]);
             BANDS.forEach(([t,lo,hi])=>{const r=band(pts,lv,lo,hi);if(r)put(t,r)});return}
-          const l=dot(normalW(I,F),LIGHT);put(l>.45?'light':l>-.15?'mid':'dark',ring)});
+          const n=normalW(I,F),l=Lt.dir?dot(n,Lt.dir):lit(Lt,n,scl(F.c.reduce((s,i)=>add(s,P[i]),[0,0,0]),1/F.c.length));put(l>.45?'light':l>-.15?'mid':'dark',ring)});
         Object.entries(tones).forEach(([t,d])=>els.shapes.appendChild(svgEl('path',{d,class:'pv-face '+t+(I.guy?' guy':'')})));
         const seen=[];T.E.forEach((_,e)=>{if(!T.smoothE[e]&&T.EF[e].some(f=>front[f]))seen.push(...poly(e))});silhouettes(I,K.E).forEach(pl=>seen.push(...chainPolys(K,pl)));
         const el=emit(els.shapes,seen,I.guy?'guy':'main');
@@ -1477,12 +1523,15 @@
       if(hover&&!(sel&&hover.id===sel.id))list.filter(I=>I.b.id===hover.id).forEach(I=>outline(I,'pv-hover'));
       if(sel)list.filter(I=>I.b.id===sel.id).forEach(I=>outline(I,I.k===sel.k?'pv-sel':'pv-sel twin'));
       if(sel&&!harvesting&&!trayOn()&&!(steady&&coarse)){const G=gizmo();if(G){const at=w=>{const q=img(K,toCam(K,w));return q&&toSvg(q)};
-        G.faces.forEach(F=>{if(!F.front)return;const a=at(F.c),t=at(F.tip);if(!a||!t)return;g.appendChild(svgEl('path',{d:`M${a[0]},${a[1]}L${t[0]},${t[1]}`,class:'pv-stalk'}));
+        const tips=G.vc?G.faces.filter(F=>F.front).map(F=>at(F.tip)).filter(Boolean):[],hr=(coarse?24:12)*U,crowd=!(drag&&drag.type==='face')&&tips.some((a,i)=>tips.some((b,j)=>j>i&&Math.hypot(a[0]-b[0],a[1]-b[1])<1.5*hr));crowdSel=crowd?sel.id+':'+sel.k:crowdSel===sel.id+':'+sel.k?null:crowdSel;
+        G.faces.forEach(F=>{if(!F.front||crowd)return;const a=at(F.c),t=at(F.tip);if(!a||!t)return;g.appendChild(svgEl('path',{d:`M${a[0]},${a[1]}L${t[0]},${t[1]}`,class:'pv-stalk'}));
           const h=svgEl('g',{'data-pv':'face:'+F.f,class:'pv-handle'}),hs=(coarse?14:10)*U;h.appendChild(svgEl('rect',{x:t[0]-hs/2,y:t[1]-hs/2,width:hs,height:hs}));h.appendChild(svgEl('circle',{cx:t[0],cy:t[1],r:(coarse?24:12)*U,class:'pv-handle-hit'}));g.appendChild(h);
           if(liveDim&&liveDim.f===F.f)g.appendChild(tag(t[0]+12,t[1]-10,liveDim.text,'start','vp-label pv-live'))});
         if(G.dial){const a=at(G.base),t=at(G.dial);if(a&&t){g.appendChild(svgEl('path',{d:`M${a[0]},${a[1]}L${t[0]},${t[1]}`,class:'pv-stalk'}));const h=svgEl('g',{'data-pv':'turn',class:'pv-handle pv-dial'});
           const u=U*(coarse?1.4:1);h.appendChild(svgEl('circle',{cx:t[0],cy:t[1],r:6*u}));h.appendChild(svgEl('path',{d:`M${t[0]-10*u},${t[1]-3*u}A${10.5*u},${10.5*u} 0 0 1 ${t[0]+10*u},${t[1]-3*u}`,class:'pv-dial-arc'}));h.appendChild(svgEl('circle',{cx:t[0],cy:t[1],r:(coarse?26:14)*U,class:'pv-handle-hit'}));g.appendChild(h);
           if(liveDim&&liveDim.f==='turn')g.appendChild(tag(t[0]+14,t[1]+4,liveDim.text,'start','vp-label pv-live'))}}}}
+      {const q=lightSpot(K);if(q&&pv.show.values){const [x,y]=toSvg(q),u=U*(coarse?1.3:1),rays=[...Array(8).keys()].map(i=>{const a=i*Math.PI/4;return`M${x+Math.cos(a)*8*u},${y+Math.sin(a)*8*u}L${x+Math.cos(a)*12*u},${y+Math.sin(a)*12*u}`}).join('');
+        g.appendChild(svgEl('circle',{cx:x,cy:y,r:5*u,class:'pv-sun'}));g.appendChild(svgEl('path',{d:rays,class:'pv-sun-rays'}));g.appendChild(tag(x+14*u,y-10*u,(pv.light.mode==='vp'&&lightName(K)?'LIGHT FROM '+lightName(K):'LIGHT').toUpperCase(),'start','vp-label pv-light-label'))}}
       if(snapCue)list.filter(I=>I.b.id===snapCue).forEach(I=>outline(I,'pv-snap'));
       if(snapNote)g.appendChild(tag(snapNote.p[0]+16,snapNote.p[1]-14,snapNote.text,'start','vp-label pv-live pv-snapnote'));
       if(pin)drawArc(K,list,g,tag)}
@@ -1532,13 +1581,18 @@
     function planeHit(K,X,Y,P0,n){const d=rayDir(K,X,Y),den=dot(d,n);if(Math.abs(den)<1e-9)return null;const t=dot(sub(P0,K.E),n)/den;return t>0?add(K.E,scl(d,t)):null}
     const snap=v=>st().show.snap?Math.round(v/3)*3:r1(v);
     let drag=null;const touches=new Map();
-    function down(e){lastPtr=e.pointerType;if(walking){walkDown(e);return}const p=ev(e);if(refMode()&&refLock){drag={type:'swipe',p,x:e.clientX,y:e.clientY};return}touches.set(e.pointerId,p);try{els.wrap.setPointerCapture(e.pointerId)}catch{}beginChange();
+    function down(e){lastPtr=e.pointerType;if(walking){walkDown(e);return}const p=ev(e);
+      if(placingLight){const L=st().light,K=camera(),[X,Y]=fromSvg(p[0],p[1]);placingLight=false;
+        /* on the tap's own line of sight: at the light's height if that line reaches it, otherwise as far from you as the light was */
+        if(L&&L.mode==='point'&&L.p){const d0=Math.max(12,len(sub(L.p,K.E))),level=planeHit(K,X,Y,[0,L.p[1],0],[0,1,0]),dl=level?len(sub(level,K.E)):0,ok=level&&dl<=4*d0+120&&dl>=d0/4;let q=ok?level:add(K.E,scl(rayDir(K,X,Y),d0));
+          if(q[1]<0)q=planeHit(K,X,Y,[0,0,0],[0,1,0])||[q[0],0,q[2]];q=[q[0],Math.max(0,q[1]),q[2]];
+          setLight({...L,p:q.map(v=>Math.round(v*10)/10)});showToast(ok?'The light is there':`The light is there, ${fmtIn(Math.round(q[1]))} up`)}else sync();return}if(refMode()&&refLock){drag={type:'swipe',p,x:e.clientX,y:e.clientY};return}touches.set(e.pointerId,p);try{els.wrap.setPointerCapture(e.pointerId)}catch{}beginChange();
       if(touches.size===2){const [a,b]=[...touches.values()];drag={type:'pinch',d:Math.hypot(a[0]-b[0],a[1]-b[1]),m:[(a[0]+b[0])/2,(a[1]+b[1])/2],s:view.s,ox:view.ox,oy:view.oy};return}
       if(guyHit&&!e.target.closest('[data-pv^="face"],[data-pv="turn"]')&&p[0]>=guyHit[0]&&p[0]<=guyHit[2]&&p[1]>=guyHit[1]&&p[1]<=guyHit[3]){interacting=true;drag={type:'guy',p,moved:false};return}
       const K=camera(),ctl=e.target.closest('[data-pv]')?.dataset.pv;
       if(ctl==='cv'&&!viewLock&&!steady){drag={type:'cv',p,cv:{...st().cv}};return}
       if(ctl&&ctl.startsWith('vp:')&&!viewLock&&!steady){const gEl=e.target.closest('[data-pv]'),c=gEl.querySelector('.vp-handle'),near=!c||Math.hypot(+c.getAttribute('cx')-p[0],+c.getAttribute('cy')-p[1])<5*U;if(near||!pick(p[0],p[1])){drag={type:'vp',dir:gEl.dataset.dir.split(',').map(Number)};return}}
-      if(ctl&&ctl.startsWith('face:')&&sel){const G=gizmo();if(G){const F=G.faces[+ctl.slice(5)];drag={type:'face',f:+ctl.slice(5),axis:F.n,at:F.c,start:structuredClone(byId(sel.id)),s0:null};drag.s0=axisParam(drag,p)}return}
+      if(ctl&&ctl.startsWith('face:')&&sel){const G=gizmo();if(G){const F=G.faces[+ctl.slice(5)];drag={type:'face',f:+ctl.slice(5),axis:F.n,at:F.c,start:structuredClone(byId(sel.id)),s0:null,vc:G.vc,k:G.I.h/byId(sel.id).h||1,kTop:G.vc?vortexOf(byId(sel.id)).copies.slice(0,G.I.k+1).reduce((s,c)=>s+c.k,0):1};drag.s0=axisParam(drag,p)}return}
       if(ctl==='turn'&&sel){const G=gizmo();if(G&&G.dial){const b=byId(sel.id);drag={type:'turn',ry0:b.ry,base:G.base,up:G.up,a0:null};drag.a0=dialAngle(drag,p)}return}
       if(ctl==='horizon'&&!viewLock&&!steady&&!pick(p[0],p[1])){drag={type:'horizon',p,cv:{...st().cv}};interacting=true;return}
       if(e.button===1||e.altKey&&!pick(p[0],p[1])){drag={type:'pan',p,ox:view.ox,oy:view.oy};return}
@@ -1621,19 +1675,19 @@
       beginChange();addBox({x:snap(q[0]),z:snap(q[2])});commitChange()}
     // the selected copy's handles: one on a stalk out of each face you can see, and a turn dial at its foot
     let liveDim=null,snapCue=null;
-    function gizmo(){if(!sel||!lastFrame)return null;const {K,list}=lastFrame,I=selInstance(list);if(!I)return null;const b=I.b,s=clamp(.35*Math.min(b.w,b.h,b.d),3,14);
+    function gizmo(){if(!sel||!lastFrame)return null;const {K,list}=lastFrame,I=selInstance(list);if(!I)return null;const b=I.b,vc=!!(b.arr&&b.arr.type==='vortex'&&I.k>0),mn=Math.min(2*I.hw,I.h,2*I.hd),s=vc?clamp(.35*mn,Math.min(3,.9*mn),14):clamp(.35*Math.min(b.w,b.h,b.d),3,14);
       const faces=[[1,0,0,'w',1],[-1,0,0,'w',-1],[0,1,0,'h',1],[0,-1,0,'h',-1],[0,0,1,'d',1],[0,0,-1,'d',-1]].map(([x,y,z,dim,sg],f)=>{const n=mv(I.R,[x,y,z]),c=add(I.t,mv(I.R,[x*I.hw,y>0?I.h:y<0?0:I.h/2,z*I.hd]));
-        return{f,n,c,tip:add(c,scl(n,s)),dim,sg,front:dot(n,sub(K.E,c))>1e-9}});
+        return{f,n,c,tip:add(c,scl(n,s)),dim,sg,front:!(vc&&dim==='h'&&sg<0)&&dot(n,sub(K.E,c))>1e-9}});
       const up=mv(I.R,[0,1,0]),upright=Math.abs(up[1]-1)<1e-9,fwd=mv(I.R,[0,0,1]),reach=I.hd+Math.max(8,.3*Math.max(b.w,b.d));
-      return{I,faces,base:I.t,up,dial:upright?add(I.t,scl(fwd,reach)):null}}
+      return{I,faces,base:I.t,up,vc,dial:upright&&!vc?add(I.t,scl(fwd,reach)):null}}
     // where the pointer's ray passes closest to a handle's axis, measured along the axis
     function axisParam(d,p){const K=camera(),[X,Y]=fromSvg(p[0],p[1]),r=rayDir(K,X,Y),w=sub(d.at,K.E),b=dot(d.axis,r),den=1-b*b;if(Math.abs(den)<1e-6)return null;return(b*dot(r,w)-dot(d.axis,w))/den}
     function stretch(d,p){const s1=axisParam(d,p);if(s1==null||d.s0==null)return;const b0=d.start,F=[[1,0,0,'w'],[-1,0,0,'w'],[0,1,0,'h'],[0,-1,0,'h'],[0,0,1,'d'],[0,0,-1,'d']][d.f],dim=F[3];
-      const fine=v=>st().show.snap?Math.round(v):r1(v),size=Math.max(1,fine(b0[dim]+s1-d.s0)),grow=size-b0[dim],patch={[dim]:size};
-      // the opposite face stays put: sideways faces shift the base centre by half the growth; the bottom face moves the base down
-      if(dim==='h'){if(F[1]<0){patch.y=Math.max(0,b0.y-grow);patch.h=b0.h+(b0.y-patch.y)}}
+      const vc=!!d.vc,mult=vc?(dim==='h'?1/d.kTop:2/(d.k||1)):1,fine=v=>st().show.snap?Math.round(v):r1(v),size=Math.max(1,fine(b0[dim]+(s1-d.s0)*mult)),grow=size-b0[dim],patch={[dim]:size};
+      // the opposite face stays put: sideways faces shift the base centre by half the growth; the bottom face moves the base down. A smaller copy's box just grows (moving it would move the whole spiral)
+      if(vc){}else if(dim==='h'){if(F[1]<0){patch.y=Math.max(0,b0.y-grow);patch.h=b0.h+(b0.y-patch.y)}}
       else{const o=mv(boxR(b0),[F[0]*grow/2,0,F[2]*grow/2]);patch.x=r1(b0.x+o[0]);patch.z=r1(b0.z+o[2])}
-      setBox(b0.id,patch);liveDim={f:d.f,text:`${{w:'WIDTH',h:'HEIGHT',d:'DEPTH'}[dim]} ${fmtIn(patch[dim]).toUpperCase()}`}}
+      setBox(b0.id,patch);liveDim={f:d.f,text:`${{w:'WIDTH',h:'HEIGHT',d:'DEPTH'}[dim]} ${fmtIn(vc?r1(patch[dim]*(d.k||1)):patch[dim]).toUpperCase()}`}}
     function dialAngle(d,p){const K=camera(),[X,Y]=fromSvg(p[0],p[1]),q=planeHit(K,X,Y,d.base,d.up);if(!q)return null;const v=sub(q,d.base);return Math.atan2(v[0],v[2])*R2D}
     function turnBy(d,p,fine){const a=dialAngle(d,p);if(a==null||d.a0==null)return;let ry=wrap180(d.ry0+a-d.a0);if(st().show.snap)ry=Math.round(ry/(fine?1:15))*(fine?1:15);setBox(sel.id,{ry});liveDim={f:'turn',text:`TURN ${Math.round(ry)}°`}}
     // flush: a moved box clicks against its neighbours' faces (touching or lined up) when it comes within a few inches
@@ -1714,9 +1768,9 @@
       const at=q=>[(q[0]+P.cv.x+W/2)*k,(H/2-q[1]-P.cv.y)*k],seg=(A,B)=>{const n=K.curvi?10:2,out=[];for(let i=0;i<n;i++){const q=img(K,toCam(K,lerp(A,B,i/(n-1))));if(!q||Math.hypot(...q)>40*K.D)return null;out.push(at(q))}return out};
       let body='';const G=circleOf(K,mv(K.CT,[0,1,0]));if(G){if(G.type==='line'){const [px,py]=G.p,[dx,dy]=G.d,l=Math.hypot(dx,dy),A=at([px-dx/l*1e3,py-dy/l*1e3]),B=at([px+dx/l*1e3,py+dy/l*1e3]);body+=`<path class="th-hz" d="M${f(A[0])},${f(A[1])}L${f(B[0])},${f(B[1])}"/>`}
         else{const c=at(G.c);body+=`<circle class="th-hz" cx="${f(c[0])}" cy="${f(c[1])}" r="${f(G.r*k)}"/>`}}
-      sceneOf(P,K).sort((a,b)=>b.dist-a.dist).forEach(I=>{const T=I.S.lod?I.S.lod[1]:I.S,V=T===I.S?I.P:T.V.map(u=>fromU(I,u)),pc=[],poly=e=>pc[e]!==undefined?pc[e]:(pc[e]=seg(V[T.E[e][0]],V[T.E[e][1]])),front=frontOf(I,K.E,T),tones={},xy=v=>f(v[0])+','+f(v[1]);
+      const Lt=lightOf(P);sceneOf(P,K).sort((a,b)=>b.dist-a.dist).forEach(I=>{const T=I.S.lod?I.S.lod[1]:I.S,V=T===I.S?I.P:T.V.map(u=>fromU(I,u)),pc=[],poly=e=>pc[e]!==undefined?pc[e]:(pc[e]=seg(V[T.E[e][0]],V[T.E[e][1]])),front=frontOf(I,K.E,T),tones={},xy=v=>f(v[0])+','+f(v[1]);
         T.F.forEach((F,fi)=>{if(!front[fi])return;let ring=[];for(let j=0;j<F.c.length;j++){const {e,rev}=T.ei(F.c[j],F.c[(j+1)%F.c.length]),q=poly(e);if(!q)return;ring=ring.concat(rev?[...q].reverse():q)}
-          const l=dot(normalW(I,F),LIGHT),t=l>.45?'light':l>-.15?'mid':'dark';tones[t]=(tones[t]||'')+'M'+ring.map(xy).join('L')+'Z'});
+          const n=normalW(I,F),l=Lt.dir?dot(n,Lt.dir):lit(Lt,n,scl(F.c.reduce((s,i)=>add(s,V[i]),[0,0,0]),1/F.c.length)),t=l>.45?'light':l>-.15?'mid':'dark';tones[t]=(tones[t]||'')+'M'+ring.map(xy).join('L')+'Z'});
         Object.entries(tones).forEach(([t,d])=>body+=`<path class="th-${t}" d="${d}"/>`);
         body+=`<path class="th-edge" d="${T.E.map((_,e)=>{if(T.smoothE[e]||!T.EF[e].some(x=>front[x]))return'';const q=poly(e);return q?'M'+q.map(xy).join('L'):''}).join('')}${silhouettes(I,K.E).map(pl=>{const q=pl.map(p=>img(K,toCam(K,p)));return q.every(v=>v&&Math.hypot(...v)<40*K.D)?'M'+q.map(v=>xy(at(v))).join('L'):''}).join('')}"/>`});
       return`<svg viewBox="0 0 ${f(tw)} ${f(th)}" width="${f(tw)}" height="${f(th)}" aria-hidden="true"><rect class="th-bg" width="${f(tw)}" height="${f(th)}"/>${body}</svg>`}
@@ -1774,7 +1828,7 @@
     Object.entries(ranges).forEach(([id,[k,f]])=>{const el=q(id);rangeHistory(el);el.addEventListener('input',()=>{set({[k]:f(+el.value)});paint();sync(id)})});
     {const el=q('pvDist');rangeHistory(el);el.addEventListener('input',()=>{const pv=st(),D1=+el.value,F=focus(),E=[pv.eye.x,pv.eye.y,pv.eye.z],v=sub(E,F),r=len(v),Q=r>1e-6?add(F,scl(v,D1/pv.dist)):E;
       set({dist:D1,eye:{x:Q[0],y:Math.max(1,Q[1]),z:Q[2]}});paint();sync('pvDist')})}
-    const boxRanges={pvRy:'ry',pvRx:'rx'},arrRanges={pvCount:'n',pvGap:'gap',pvRows:'n2',pvSpan:'span',pvTwist:'twist'};
+    const boxRanges={pvRy:'ry',pvRx:'rx'},arrRanges={pvCount:'n',pvGap:'gap',pvRows:'n2',pvSpan:'span',pvTwist:'twist',pvOrbit:'orbit',pvRadius:'radius',pvShrink:'shrink'};
     Object.entries(boxRanges).forEach(([id,k])=>{const el=q(id);rangeHistory(el);el.addEventListener('input',()=>{if(!sel)return;setBox(sel.id,{[k]:+el.value});render();sync(id)})});
     Object.entries(arrRanges).forEach(([id,k])=>{const el=q(id);rangeHistory(el);el.addEventListener('input',()=>{if(!sel)return;setBox(sel.id,{arr:{[k]:+el.value}});render();sync(id)})});
     const nums={pvW:'w',pvH:'h',pvD:'d',pvY:'y'};
@@ -1790,14 +1844,16 @@
     $$('#pvPlane button').forEach(x=>x.addEventListener('click',()=>{if(!sel)return;beginChange();setBox(sel.id,{arr:{plane:x.dataset.v}});render();sync();commitChange()}));
     q('pvLines').addEventListener('click',()=>{const b=sel&&byId(sel.id);if(!b)return;beginChange();setBox(b.id,{arr:{lines:b.arr.lines===false}});render();sync();commitChange()});
     q('pvSprawl').addEventListener('click',()=>{const b=sel&&byId(sel.id);if(!b)return;beginChange();setBox(b.id,{arr:{levels:b.arr.levels>1?1:2}});sel.k=0;render();sync();commitChange()});
-    q('pvArr').addEventListener('change',e=>{if(!sel)return;beginChange();const t=e.target.value,b=byId(sel.id),patch={type:t};if(SACRED[t]&&!SACRED[b.arr.type])patch.lines=true;if(!SACRED[t]&&b.arr.gap<0)patch.gap=0;if((t==='ring'||t==='arch')&&b.arr.type!==t){patch.span=t==='ring'?360:180;patch.pivot={...st().eye}}if(t!=='none'&&b.arr.n<2)patch.n=6;setBox(sel.id,{arr:patch});sel.k=0;render();sync();commitChange()});
+    q('pvGolden').addEventListener('click',()=>{if(!sel)return;beginChange();setBox(sel.id,{arr:{shrink:+(100/PHI).toFixed(1)}});render();sync();commitChange()});
+    q('pvNoShrink').addEventListener('click',()=>{if(!sel)return;beginChange();setBox(sel.id,{arr:{shrink:100}});render();sync();commitChange()});
+    q('pvArr').addEventListener('change',e=>{if(!sel)return;beginChange();const t=e.target.value,b=byId(sel.id),patch={type:t};if(t!=='vortex'&&b.arr.n>48)patch.n=48;if(SACRED[t]&&!SACRED[b.arr.type])patch.lines=true;if(!SACRED[t]&&b.arr.gap<0)patch.gap=0;if((t==='ring'||t==='arch')&&b.arr.type!==t){patch.span=t==='ring'?360:180;patch.pivot={...st().eye}}if(t!=='none'&&b.arr.n<2)patch.n=6;if(t==='vortex'&&b.arr.type!=='vortex')Object.assign(patch,{n:32,orbit:24,twist:0,radius:Math.round(b.w*.8),shrink:92,gap:0});setBox(sel.id,{arr:patch});sel.k=0;render();sync();commitChange()});
     $$('#pvAxis button').forEach(b=>b.addEventListener('click',()=>{if(!sel)return;beginChange();setBox(sel.id,{arr:{axis:b.dataset.v}});render();sync();commitChange()}));
     $$('#pvProj button').forEach(b=>b.addEventListener('click',()=>{if(st().proj===b.dataset.v)return;beginChange();set({proj:b.dataset.v,pitch:clamp(st().pitch,-80,80)});pin=null;render();sync();commitChange()}));
     // your own work in the scene: its shapes, the canvas, the view or the little guy differ from the built-in scene it started as
-    const sceneCore=p=>{const n=normPv(p);return n?JSON.stringify([n.pv.boxes,n.pv.canvas,n.pv.eye,n.pv.yaw,n.pv.pitch,n.pv.roll,n.pv.dist,n.pv.proj,n.pv.cv,n.pv.guy]):''};
+    const sceneCore=p=>{const n=normPv(p);return n?JSON.stringify([n.pv.boxes,n.pv.canvas,n.pv.eye,n.pv.yaw,n.pv.pitch,n.pv.roll,n.pv.dist,n.pv.proj,n.pv.cv,n.pv.guy,n.pv.light||null]):''};
     const hasWork=()=>{const pv=st();return!Object.prototype.hasOwnProperty.call(SCENES,pv.scene)||sceneCore(pv)!==sceneCore(fromScene(pv.scene))};
     // choosing a built-in scene over your own work says so, with an Undo that puts back exactly the scene that was replaced
-    q('pvScene').addEventListener('change',e=>{const id=e.target.value;settle();const back=hasWork()?wayBack(true):null;beginChange();state.pv=fromScene(id);sel=null;pin=null;hover=null;fit(true);render();sync();commitChange();if(back)showToast(`Your scene was replaced by ${st().name}`,{label:'Undo',fn:back})});
+    q('pvScene').addEventListener('change',e=>{const id=e.target.value;settle();const back=hasWork()?wayBack(true):null;beginChange();state.pv=fromScene(id);sel=null;pin=null;placingLight=false;hover=null;fit(true);render();sync();commitChange();if(back)showToast(`Your scene was replaced by ${st().name}`,{label:'Undo',fn:back})});
     q('pvCanvas').addEventListener('change',e=>{if(e.target.value==='custom'){q('pvCustom').hidden=false;return}beginChange();let [w,h]=e.target.value.split('x').map(Number);if(st().canvas.w>st().canvas.h)[w,h]=[h,w];set({canvas:{w,h}});fit(true);render();sync();commitChange()});
     ['pvCw','pvCh'].forEach(id=>q(id).addEventListener('change',()=>{const w=clamp(+q('pvCw').value||36,4,600),h=clamp(+q('pvCh').value||48,4,600);beginChange();set({canvas:{w,h}});fit(true);render();sync();commitChange()}));
     q('pvTurnCanvas').addEventListener('click',()=>{const {w,h}=st().canvas;beginChange();set({canvas:{w:h,h:w}});fit(true);render();sync();commitChange()});
@@ -1805,7 +1861,7 @@
     /* ----- clear: a new composition on the same canvas, keeping the view. Start fresh: a clean slate. Both undo ----- */
     function clearAll(fresh){const pv=st();if(!fresh&&!pv.boxes.length&&!pv.guy){showToast('Nothing to clear');return}
       settle();closeTray();const back=wayBack(true);beginChange();
-      if(fresh)state.pv=fromScene('empty');else set({boxes:[],guy:null,scene:'empty',name:SCENES.empty.name});
+      if(fresh){state.pv=fromScene('empty');placingLight=false}else set({boxes:[],guy:null,scene:'empty',name:SCENES.empty.name});
       sel=null;pin=null;hover=null;planT=null;fit(true);render();sync();renderShots();commitChange();buzz(6);
       // this Undo puts back the scene this clear took away, even if something else has been done since
       showToast(fresh?'A clean slate':`Cleared ${pv.boxes.length} shape${pv.boxes.length===1?'':'s'}`,{label:'Undo',fn:back})}
@@ -2059,6 +2115,27 @@
       addEventListener('keyup',e=>{if(walking)walking.keys.delete(e.key.toLowerCase())},true);addEventListener('blur',()=>{if(walking)walking.keys.clear()})}
     els.wrap.addEventListener('contextmenu',e=>{if(state.app==='perspective')e.preventDefault()});
     q('pvFreeCam').addEventListener('click',()=>{setSteady(!steady);showToast(steady?'Steady: touching the canvas only slides and magnifies the picture':'Drag moves the camera: drag to walk round, scroll to come closer')});
+    /* ----- the light's controls ----- */
+    let placingLight=false,crowdSel=null;
+    const lightVps=K=>vanishing(K,directionsOf(st(),K)).filter(v=>!/behind/.test(v.name));
+    function lightFrom(n){const m=/^(box )?(ahead|behind)( \d+)?$/.exec(n||'');if(!n)return'the direction you chose (not one of this view’s vanishing points)';if(!m)return'the '+n;const where=m[2]==='ahead'?'ahead':'behind you';return m[1]?`the turned box’s vanishing point ${where}${m[3]||''}`:m[2]==='ahead'?'straight ahead':'behind you'}
+    function lightName(K){const L=st().light;if(!L||L.mode!=='vp')return'';const v=vanishing(K,directionsOf(st(),K)).find(v=>Math.abs(dot(unit(v.dir),unit(L.dir))-1)<1e-6);return v?v.name:''}
+    function heartOf(){const pv=st(),s=sel&&byId(sel.id),c=[s,...pv.boxes].find(b=>b&&b.arr&&b.arr.type==='vortex'&&(+b.arr.shrink||100)<100);return c?vortexOf(c).heart:null}
+    function setLight(L){beginChange();set({light:L,show:{...st().show,values:true}});render();sync();commitChange()}
+    function syncLight(K){const L=st().light||{mode:'sun'},m=L.mode||'sun';if(m!=='point')placingLight=false;$$('#pvLightMode button').forEach(x=>x.classList.toggle('active',x.dataset.v===m));q('pvLightVpRow').hidden=m!=='vp';q('pvLightPtRow').hidden=m!=='point';
+      if(m==='vp'){const vs=lightVps(K),sel0=q('pvLightVp'),opt=(v,t)=>{const o=document.createElement('option');o.value=v;o.textContent=t;return o};sel0.replaceChildren(...vs.map((v,i)=>opt(i,v.name)));const i=vs.findIndex(v=>Math.abs(dot(unit(v.dir),unit(L.dir))-1)<1e-6);if(i<0)sel0.prepend(opt(-1,'the light’s direction'));sel0.value=String(i);sel0._vps=vs}
+      if(m==='point'){q('pvLightY').value=L.p[1];q('pvLightYValue').textContent=fmtIn(L.p[1]);q('pvLightReach').value=L.reach;q('pvLightReachValue').textContent=fmtIn(L.reach);q('pvLightHeart').disabled=!heartOf();q('pvLightSel').disabled=!sel;q('pvLightTap').classList.toggle('active',placingLight)}
+      q('pvLightNote').textContent=m==='vp'?`The light comes from ${lightFrom(lightName(K))}: every face turned toward it is lit, the rest fall into shadow, and the point glows.`:m==='point'?'A light in the scene: within its reach, what faces it is lit, brightest close up; beyond its reach the dark takes over. It glows where it is.':'Lit from the upper left, as a painter’s studio window.'}
+    $$('#pvLightMode button').forEach(x=>x.addEventListener('click',()=>{const m=x.dataset.v,L=st().light||{mode:'sun'},was=placingLight;placingLight=false;if(m===(L.mode||'sun')){if(was)sync();return}
+      if(m==='sun')setLight({mode:'sun'});
+      else if(m==='vp'){const vs=lightVps(camera()),v=[...vs].sort((a,b)=>b.dir[1]-a.dir[1])[0];/* the most upward vanishing point there is: light from above */setLight(v?{mode:'vp',dir:v.dir,name:v.name}:{mode:'vp',dir:[0,1,0],name:'zenith'})}
+      else{const h=heartOf(),I=lastFrame&&selInstance(lastFrame.list),F=focus(),P=h||(I?add(I.c,[0,I.h*1.5,0]):add(F,[0,60,0]));setLight({mode:'point',p:P.map(v=>Math.round(v*10)/10),reach:h?Math.round(Math.max(60,len(sub(h,[h[0],0,h[2]]))*.6)):120})}}));
+    q('pvLightVp').addEventListener('change',e=>{const vs=e.target._vps||[],v=vs[+e.target.value];if(v)setLight({mode:'vp',dir:v.dir,name:v.name})});
+    q('pvLightHeart').addEventListener('click',()=>{const h=heartOf(),L=st().light;if(h&&L&&L.mode==='point')setLight({...L,p:onFloor(h)})});
+    q('pvLightSel').addEventListener('click',()=>{const I=lastFrame&&selInstance(lastFrame.list),L=st().light;if(I&&L&&L.mode==='point')setLight({...L,p:onFloor(I.c)})});
+    function onFloor(w){return[w[0],Math.max(0,w[1]),w[2]].map(v=>Math.round(v*10)/10)}
+    q('pvLightTap').addEventListener('click',()=>{placingLight=!placingLight;sync();if(placingLight)showToast('Tap the drawing where the light goes')});
+    [['pvLightY',v=>p=>[p[0],v,p[2]]],['pvLightReach',null]].forEach(([id,f])=>{const el=q(id);rangeHistory(el);el.addEventListener('input',()=>{const L=st().light;if(!L||L.mode!=='point')return;set({light:f?{...L,p:f(+el.value)(L.p)}:{...L,reach:+el.value}});render();sync(id)})});
     q('pvAim').addEventListener('click',()=>{beginChange();aim();render();sync();commitChange()});
     $$('#pvShow [data-show]').forEach(b=>b.addEventListener('click',()=>{const k=b.dataset.show;beginChange();const on=k==='guy'?st().show.guy===false:!st().show[k];set({show:{...st().show,[k]:on}});if(k==='guy'&&on&&!st().guy)placeGuy();render();sync();commitChange()}));
     function sync(skip){const pv=st(),K=camera(pv),val=(id,v)=>{if(id!==skip)q(id).value=v};
@@ -2069,14 +2146,17 @@
       val('pvEye',pv.eye.y);q('pvEyeValue').textContent=fmtIn(pv.eye.y);q('pvPitch').min=K.curvi?-90:-80;q('pvPitch').max=K.curvi?90:80;val('pvPitch',pv.pitch);q('pvPitchValue').textContent=`${Math.round(pv.pitch)}°`;val('pvYaw',pv.yaw);q('pvYawValue').textContent=`${Math.round(pv.yaw)}°`;val('pvRoll',pv.roll||0);q('pvRollValue').textContent=`${Math.round(pv.roll||0)}°`;
       const b=sel&&byId(sel.id);q('pvBoxPanel').hidden=!b;q('pvBoxEmpty').hidden=!!b;q('pvSqChip').classList.toggle('active',!!pv.sq);syncTouch();q('pvDup').disabled=q('pvDel').disabled=!b;
       if(b){val('pvW',b.w);val('pvH',b.h);val('pvD',b.d);val('pvY',r1(b.y));val('pvRy',b.ry);q('pvRyValue').textContent=`${Math.round(b.ry)}°`;val('pvRx',b.rx||0);q('pvRxValue').textContent=`${Math.round(b.rx||0)}°`;
-        const a=b.arr;val('pvArr',a.type);val('pvCount',a.n);q('pvCountValue').textContent=a.type==='grid'?`${a.n} × ${a.n2}`:a.n;val('pvGap',a.gap);q('pvGapValue').textContent=fmtIn(a.gap);val('pvRows',a.n2);q('pvRowsValue').textContent=a.n2;val('pvSpan',a.span);q('pvSpanValue').textContent=`${Math.round(a.span)}°`;val('pvTwist',a.twist||0);q('pvTwistValue').textContent=`${Math.round(a.twist||0)}° a cube`;
-        const t=a.type,showIf=(id,on)=>q(id).hidden=!on,sac=SACRED[t];showIf('pvCountRow',t!=='none'&&!sac);showIf('pvGapRow',['row','grid','tower'].includes(t)||!!sac);showIf('pvPlaneRow',!!(sac&&sac.flat));showIf('pvSacredRow',!!sac);q('pvSprawl').hidden=!(sac&&sac.flat);q('pvGapLabel').textContent=sac?'Spacing':'Gap';q('pvGap').min=sac?-48:0;
-        $$('#pvPlane button').forEach(x=>x.classList.toggle('active',x.dataset.v===(a.plane==='wall'?'wall':'floor')));q('pvLines').classList.toggle('active',a.lines!==false);q('pvSprawl').classList.toggle('active',a.levels>1);showIf('pvRowsRow',t==='grid');showIf('pvSpanRow',t==='ring'||t==='arch');showIf('pvTwistRow',t==='tower');showIf('pvAxisRow',t==='row');
+        const a=b.arr;q('pvCount').max=a.type==='vortex'?96:48;val('pvArr',a.type);val('pvCount',a.n);const drawn=a.type==='vortex'?instances(pv,b).length:0;q('pvCountValue').textContent=a.type==='grid'?`${a.n} × ${a.n2}`:drawn&&drawn<a.n?`${a.n} · ${drawn} big enough to draw`:a.n;val('pvGap',a.gap);q('pvGapValue').textContent=fmtIn(a.gap);val('pvRows',a.n2);q('pvRowsValue').textContent=a.n2;val('pvSpan',a.span);q('pvSpanValue').textContent=`${Math.round(a.span)}°`;val('pvTwist',a.twist||0);q('pvTwistValue').textContent=`${Math.round(a.twist||0)}° a cube`;
+        const t=a.type,showIf=(id,on)=>q(id).hidden=!on,sac=SACRED[t];showIf('pvCountRow',t!=='none'&&!sac);showIf('pvGapRow',['row','grid','tower','vortex'].includes(t)||!!sac);showIf('pvPlaneRow',!!(sac&&sac.flat));showIf('pvSacredRow',!!sac);q('pvSprawl').hidden=!(sac&&sac.flat);q('pvGapLabel').textContent=sac?'Spacing':'Gap';q('pvGap').min=sac?-48:0;
+        $$('#pvPlane button').forEach(x=>x.classList.toggle('active',x.dataset.v===(a.plane==='wall'?'wall':'floor')));q('pvLines').classList.toggle('active',a.lines!==false);q('pvSprawl').classList.toggle('active',a.levels>1);showIf('pvRowsRow',t==='grid');showIf('pvSpanRow',t==='ring'||t==='arch');showIf('pvTwistRow',t==='tower'||t==='vortex');const vx=t==='vortex';showIf('pvOrbitRow',vx);showIf('pvRadiusRow',vx);showIf('pvShrinkRow',vx);
+        val('pvOrbit',a.orbit||0);q('pvOrbitValue').textContent=`${Math.round(a.orbit||0)}° a copy`;val('pvRadius',a.radius||0);q('pvRadiusValue').textContent=fmtIn(a.radius||0);const shr=+a.shrink||100;val('pvShrink',shr);
+        q('pvShrinkValue').textContent=shr>=100?'the same size':Math.abs(shr-100/PHI)<.15?`${shr.toFixed(1)}% · golden`:`${shr.toFixed(1)}%`;q('pvGolden').classList.toggle('active',Math.abs(shr-100/PHI)<.15);q('pvNoShrink').classList.toggle('active',shr>=100);showIf('pvAxisRow',t==='row');
         $$('#pvAxis button').forEach(x=>x.classList.toggle('active',x.dataset.v===a.axis));
-        q('pvArrNote').textContent=sac?sac.note:{none:'',row:'Copies side by side, across or running away from you.',grid:'A grid of copies on the floor.',tower:'Copies stacked straight up.',ring:'Copies in a circle around where you stand.',arch:'Copies swung over your head, from this box up and over to behind you.'}[t];
-        if(t!=='none'){const n=instances(st(),b).length;q('pvArrNote').textContent+=` Copy ${Math.min(sel.k,n-1)+1} of ${n} selected: moving or resizing it changes them all.`}
+        q('pvArrNote').textContent=sac?sac.note:{none:'',row:'Copies side by side, across or running away from you.',grid:'A grid of copies on the floor.',tower:'Copies stacked straight up.',vortex:'Copies spiralling up round an axis, each standing on the last. Shrink them and the spiral closes on one point in space, its heart: tip the box to tip the whole vortex, and put the light there (Guides → Light).',ring:'Copies in a circle around where you stand.',arch:'Copies swung over your head, from this box up and over to behind you.'}[t];
+        if(t!=='none'){const n=instances(st(),b).length;q('pvArrNote').textContent+=` Copy ${Math.min(sel.k,n-1)+1} of ${n} selected: moving or resizing it changes them all.`+(crowdSel===sel.id+':'+sel.k?' It is too small here for handles: magnify, or set its size above.':'')}
         const sh=b.shape||'box';$$('#pvShapes [data-shape]').forEach(x=>{const on=x.dataset.shape===sh;x.classList.toggle('on',on);x.setAttribute('aria-pressed',on)});q('pvPerfectName').textContent=`Perfect ${SOLIDS[sh].name.toLowerCase()}`;q('pvPerfect').classList.toggle('active',isPerfect(b))}
       q('pvFreeCam').classList.toggle('active',!steady);q('pvFreeCam').setAttribute('aria-pressed',!steady);
+      syncLight(K);
       $$('#pvShow [data-show]').forEach(x=>x.classList.toggle('active',x.dataset.show==='guy'?pv.show.guy!==false&&!!pv.guy:!!pv.show[x.dataset.show]));syncLock();if(trayOn()){if(!sel||!byId(sel.id))closeTray();else updateTray()}q('pvSceneNote').textContent=SCENES[pv.scene]?.note||'';syncPressed()}
 
     // Studio: the canvas is the page, at its real size
@@ -2097,7 +2177,7 @@
       for(let i=0;i*n<w-1e-9;i++)out.push({x:(i*n+Math.min((i+1)*n,w))/2,y:size*1.25,size,anchor:'middle',text:colName(i)});for(let j=0;j*n<h-1e-9;j++)out.push({x:size*.45,y:(j*n+Math.min((j+1)*n,h))/2+size*.36,size,anchor:'start',text:String(j+1)});return out}
     return{castsToDo,castSome,get castsReady(){return runsPv===st()&&!!runsCache.full},get copies(){return lastFrame&&runsPv===st()?lastFrame.list.length:st().boxes.reduce((n,b)=>n+instances(st(),b).length,0)},tabBox,setSteady,get steady(){return steady},clearAll,SOLIDS,SACRED,SHAPES,perfectPatch,isPerfect,silhouettes,span,sliceAt,frontOf,sacredLines,setShape,makePerfect,shapeIcon,openTray,closeTray,get trayOn(){return trayOn()},get trayMode(){return trayMode},get viewLock(){return viewLock},get viewS(){return [view.s,view.ox,view.oy]},setLock,placeGuy,get guyHit(){return guyHit},get walking(){return walking},walkStart,walkStop,walkStep,setWalkSize,groundAt,rayBox,solids,get refLock(){return refLock},cycleShot,refAction,openTab,setSheet,syncTouch,addAtPoint,get frames(){return frames},get snapNote(){return snapNote},SHOTS,frameShot,thumbSvg,renderShots,focus,glideTo,setRef,compSnap,detentYaw,gizmo,flush,aim,initial,render,sync,key,down,move,up,wheel,dblclick,frame,onCanvasView,strokes,squareText,fit,clip:clipPoly,camera,img,dirImg,rayDir,circleOf,toCam,instances,sceneOf,segPolys,toSvg,fromSvg,onCanvas,vanishing,runsOf,hidden,aimAt,
       settle,norm:normPv,stored,saveNow,hasWork,
-      get sel(){return sel},set sel(v){sel=v},get pin(){return pin},set pin(v){pin=v},view,EDGES,SCENES,fromScene,arcOf:e=>lastFrame&&arcOf(lastFrame.K,lastFrame.list,e)}})();
+      get sel(){return sel},set sel(v){sel=v},get pin(){return pin},set pin(v){pin=v},get placing(){return placingLight},set placing(v){placingLight=!!v},view,EDGES,SCENES,fromScene,arcOf:e=>lastFrame&&arcOf(lastFrame.K,lastFrame.list,e)}})();
 
   state.pv=PV.initial();try{if(localStorage.getItem('locus-app')==='perspective')state.app='perspective'}catch{}
   // launched from the home screen or one of its shortcuts: ?app= picks the mode, &ref=1 opens Reference view. Then the address is tidied, so a reload remembers your own choice
@@ -2297,7 +2377,7 @@
   // one table drives the page stylesheet and the exported file: colour token, opacity, width (fixed, or [× line weight, minimum]), dash
   const KIND={grid:['grid',.65,.6],'axis-x':['accent',.45,.8],'axis-y':['focus',.45,.8],'axis-z':['z-axis',.78,1.15],horizon:['perspective',.72,1],'perspective-line':['perspective',.3,.8,'5 6'],'perspective-box':['perspective',.4,.75],
     construction:['ghost',.72,[.75,.7]],boundary:['accent',.55,.9],web:['ink',.62,[.72,.65]],main:['ink',1,[1,0]],lens:['accent',1,[1.35,0]],'sphere-ring':['ink',.34,[.72,.65]],
-    node:['accent',.9,.9],guy:['accent',1,[1,1]],sacred:['lineage',.92,[.85,.75]],cube:['accent',.88,.85],phi:['z-axis',.34,.8,'3 5'],'phi-spiral':['z-axis',.78,1.2],dimension:['accent',.8,.8],extension:['accent',.35,.65,'3 4'],
+    node:['accent',.9,.9],guy:['accent',1,[1,1]],sacred:['lineage',.92,[.85,.75]],'cone-ring':['focus',.45,.7,'4 6'],cube:['accent',.88,.85],phi:['z-axis',.34,.8,'3 5'],'phi-spiral':['z-axis',.78,1.2],dimension:['accent',.8,.8],extension:['accent',.35,.65,'3 4'],
     aux:['perspective',.6,.75,'2 4'],sq:['focus',.5,.75],hidden:['ghost',.8,.8,'4 4'],floor:['ghost',.4,.6],'vp-mark':['perspective',0,.8],shadow:['focus',.45,[.5,.5]],lit:['lineage',1,[1.15,1.6]],ghost:['focus',.75,.8]};
   function kindCss(prefix,colour,weight){return Object.entries(KIND).map(([k,[c,o,w,d]])=>{const width=Array.isArray(w)?(weight==null?`max(${w[1]}px,calc(var(--w) * ${w[0]}px * var(--dzw,1)))`:`${+Math.max(w[1],weight*w[0]).toFixed(3)}px`):weight==null?`calc(${w}px * var(--dzw,1))`:`${w}px`;
     return `${prefix}[data-kind="${k}"]{fill:none;stroke:${colour(c)};opacity:${weight==null?`calc(${o} * var(--dzo,1))`:o};stroke-width:${width};stroke-linecap:round;stroke-linejoin:round${d?`;stroke-dasharray:${d}`:''}}`}).join('\n')}
@@ -2456,6 +2536,8 @@
   // --- read the drawing back out of the SVG ---
   let harvesting=false;
   function layerOf(kind,src){
+    // ghosts: with them on, the guides you can see (the floor, the lines to vanishing points, the cone of vision) go to the paper on Construction, faintly
+    if(state.app==='perspective'&&state.pv&&state.pv.show&&state.pv.show.ghosts&&(kind==='floor'||kind==='perspective-line'||kind==='cone-ring'))return 'construction';
     // a squaring grid you turned on should reach the paper
     if(kind==='hidden'||kind==='horizon'||kind==='sq')return 'construction';
     if(kind==='vp-mark')return 'marks';
@@ -2984,7 +3066,7 @@
     const on=([x,y])=>x>=-1e-6&&x<=w+1e-6&&y>=-1e-6&&y<=h+1e-6,xy=p=>`${soLen(p[0]*k)} across and ${soLen(p[1]*k)} up`,pts=[],rows=[];
     const beyond=([x,y])=>[x<0&&`${soLen(-x*k)} left of the left edge`,x>w&&`${soLen((x-w)*k)} right of the right edge`,y<0&&`${soLen(-y*k)} below the bottom edge`,y>h&&`${soLen((y-h)*k)} above the top edge`].filter(Boolean).join(' and ');
     // every corner you can see: on the canvas, with nothing in front of it
-    list.forEach((I,i)=>{const no=i+1,S=I.S,b=I.b;rows.push({full:`Shape ${no}: ${S.name}, ${f2(b.w)} × ${f2(b.h)} × ${f2(b.d)} in${S.sil?'. Its outline is a curve with no corners to plot: take it from the print or the squaring grid.':''}`});if(S.sil)return;let seen=0;
+    list.forEach((I,i)=>{const no=i+1,S=I.S,b=I.b;rows.push({full:`Shape ${no}: ${S.name}, ${f2(2*I.hw)} × ${f2(I.h)} × ${f2(2*I.hd)} in${S.sil?'. Its outline is a curve with no corners to plot: take it from the print or the squaring grid.':''}`});if(S.sil)return;let seen=0;
       I.P.forEach((P,vi)=>{const q=PV.img(K,PV.toCam(K,P));if(!q)return;const c=PV.onCanvas(q);if(!on(c)||PV.hidden(P,list,K))return;seen++;const nm=no+soName(vi),x=c[0]*k,y=(h-c[1])*k,twin=pts.find(t=>Math.hypot(t.x-x,t.y-y)<.02);
         pts.push({name:nm,x,y,twin:twin?twin.twin||twin.name:''});rows.push([nm,...soCells(x),...soCells(H-y)])});if(!seen)rows.push({full:'   none of its corners can be seen on the canvas'})});
     const curvi=K.curvi,G=PV.circleOf(K,[K.CT[0][1],K.CT[1][1],K.CT[2][1]]),cv=PV.onCanvas([0,0]),head=[],notes=[];let hz='Horizon: not in this picture (you are looking straight up or straight down).';
@@ -3143,7 +3225,7 @@
     if(!n)return no(scene?'That Locus file has no scene in it that can be read':o.kind==='figure'?'That Locus file has no figure in it that this Locus can draw':'That is not a kind of Locus file this Locus knows');
     const S=o.studio===undefined?null:normStudio(o.studio),did=keepDid([{fixed:n.fixed,dropped:n.dropped},{fixed:S?S.fixed:o.studio===undefined?[]:['the Studio settings']}]);
     PV.settle();if(PV.walking)PV.walkStop(false);const back=wayBack(scene,!!S);PV.closeTray();stopPlayback();inertia=0;beginChange();
-    if(scene){state.app='perspective';state.pv=n.pv;PV.sel=n.sel;PV.pin=null}else{state.app='geometry';Object.assign(state,n.geo);if(n.speed)els.speed.value=n.speed;tracing=null;tween=null}
+    if(scene){state.app='perspective';state.pv=n.pv;PV.sel=n.sel;PV.pin=null;PV.placing=false}else{state.app='geometry';Object.assign(state,n.geo);if(n.speed)els.speed.value=n.speed;tracing=null;tween=null}
     if(S){Object.keys(ST).forEach(k=>delete ST[k]);Object.assign(ST,S.st);saveST()}
     syncAllControls();if(scene)PV.fit(true);render();commitChange();if(dlg.open)updatePreview();
     showToast(did?`Opened ${label}, but part of it could not be read: Locus ${did}`:`Opened ${label}`,{label:'Undo',fn:back});return true}
