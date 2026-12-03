@@ -296,6 +296,10 @@ const wrapA = a => ((a + 180) % 360 + 360) % 360 - 180;
   // screen export from the planner resolves every token
   const [dl2] = await Promise.all([page.waitForEvent('download'), page.click('#exportBtn')]);const psvg = require('fs').readFileSync(await dl2.path(), 'utf8');
   check('Planner export: a standalone SVG with no unresolved tokens', psvg.startsWith('<svg') && !psvg.includes('var(--') && psvg.includes('pv-face'), { tokens: (psvg.match(/var\(--/g) || []).length });
+  // the file's picture is drawn off screen: exporting never redraws (or repaints) the drawing you're looking at, and gives the same file again
+  await page.waitForTimeout(400); await page.evaluate(() => { window.__mut = 0; window.__mo = new MutationObserver(l => window.__mut += l.length); window.__mo.observe(document.querySelector('#geometry'), { childList: true, subtree: true, attributes: true }); });
+  const [dl3] = await Promise.all([page.waitForEvent('download'), page.click('#exportBtn')]); await page.waitForTimeout(150); const mut = await page.evaluate(() => { window.__mo.disconnect(); return window.__mut; }), psvg3 = require('fs').readFileSync(await dl3.path(), 'utf8');
+  check('Export leaves the drawing on the screen as it is (not one element of it redrawn: the file’s picture is drawn off screen), and exporting again gives the same file to the byte', mut === 0 && psvg3 === psvg, { mut, same: psvg3 === psvg });
   // 12 back to geometry and forward again
   await page.click('#appMode [data-app="geometry"]');const gt=await page.textContent('#patternTitle');const steps=await page.isVisible('.steps');
   await page.click('#undoBtn');const back=await page.evaluate(()=>window.__state.app);
@@ -1333,6 +1337,24 @@ for(const k of Object.keys(T))await T[k]();
       fq.push({ id, ...m, empty });
     }
     check('Fly through Street, Platonic, Tower, Vortex, One cube and Metatron of Metatrons: never inside a form, never turning faster than 45°/s or tilting faster than 30°/s, never climbing faster than 40 in/s, forms filling at least 3% of every one of 16 frames round the loop (the flat field included), and the tall Tower and Vortex climbed past their tops', fq.every(f => f.clr > 0 && f.yaw <= 45 && f.pitch <= 30 && f.vy <= 40 && f.empty === 0) && fq.filter(f => f.id === 'tower' || f.id === 'vortex').every(f => f.climb >= 1), fq);
+    // Fly's three far points: the whole group inside the frame you'd keep for the whole hold, seen from above so its plan reads; and the crane down from there never lurches or lifts it into a form
+    const far = [], farIn = () => sp.evaluate(() => { const f = document.querySelector('#geometry .pv-frame').getBoundingClientRect(); let s = 0; document.querySelectorAll('#geometry .pv-face').forEach(e => { const r = e.getBoundingClientRect(); if (r.width || r.height) s = Math.max(s, f.left - r.left, r.right - f.right, f.top - r.top, r.bottom - f.bottom); }); return s; });
+    for (const id of ['street', 'room', 'metatron', 'platonic', 'totem', 'fruit']) {
+      await scene(id, true); await sp.waitForTimeout(150); await ringTo('fly'); await sp.waitForTimeout(200);
+      let spill = 0; for (let j = 0; j < 3; j++) for (const di of [-6, -3, 0, 3, 6]) { await sp.evaluate(u => window.__pv.stageSeek(u), ((j * 120 + di + 360) % 360) / 360); spill = Math.max(spill, await farIn()); }
+      const m = await sp.evaluate(() => { const P = window.__pv, n = 720, p = P.flyPath(n), S = P.spheres, dt = 50 / n, lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9]; let vy = 0, pt = 0, clr = 1e9;
+        S.forEach(s => { for (let k = 0; k < 3; k++) { lo[k] = Math.min(lo[k], s.c[k] - s.rad); hi[k] = Math.max(hi[k], s.c[k] + s.rad); } }); const F = lo.map((v, k) => (v + hi[k]) / 2);
+        for (let i = 0; i < n; i++) { const a = p[i], b = p[(i + 1) % n]; vy = Math.max(vy, Math.abs(b[1] - a[1]) / dt); pt = Math.max(pt, Math.abs(b[4] - a[4]) / dt); for (const s of S) clr = Math.min(clr, Math.hypot(a[0] - s.c[0], a[1] - s.c[1], a[2] - s.c[2]) - s.rad); }
+        return { down: [0, 240, 480].map(i => Math.round(Math.atan2(p[i][1] - F[1], Math.hypot(p[i][0] - F[0], p[i][2] - F[2])) * 180 / Math.PI)), vy: +vy.toFixed(1), pitch: +pt.toFixed(1), clr: +clr.toFixed(1) }; });
+      far.push({ id, spill: Math.round(spill), ...m });
+    }
+    check('Fly’s three far points hold the whole group inside the frame you’d keep (Street, Room, Metatron, Platonic, Totem, Fruit: 15 frames each, none cropped), looking down on it 15–30° so its plan reads; the crane down into each dive never climbs faster than 40 in/s or tilts faster than 30°/s, and comes no nearer a form than 5 in', far.every(f => f.spill <= 0 && f.down.every(d => d >= 15 && d <= 30) && f.vy <= 40 && f.pitch <= 30 && f.clr >= 5), far);
+    // pinch in during Fly: the far points come in with you (cropping is what you asked for), they aren't pushed back out
+    await scene('room', true); await sp.waitForTimeout(150); await ringTo('fly'); await sp.waitForTimeout(200);
+    const farD = () => sp.evaluate(() => { const P = window.__pv, p = P.flyPath(360), S = P.spheres; let x = 0, z = 0; S.forEach(s => { x += s.c[0]; z += s.c[2]; }); x /= S.length; z /= S.length; return [0, 120, 240].map(i => Math.hypot(p[i][0] - x, p[i][2] - z)); });
+    const fd1 = await farD(); for (let k = 0; k < 7; k++) { await sp.mouse.move(200, 400); await sp.mouse.wheel(0, -100); await sp.waitForTimeout(60); }
+    const fz = await sp.evaluate(() => window.__pv.stage.zoom), fd2 = await farD();
+    check('Zoom in about half during Fly and its far points come in about half with you, not pushed back out to fit', fz < .6 && fd2.every((d, i) => d / fd1[i] < .62), { zoom: +fz.toFixed(2), ratio: fd2.map((d, i) => +(d / fd1[i]).toFixed(2)) });
     // Build on the heaviest figure: no errors while it's part-way, and it finishes and stays built
     const e0 = errors.length; await scene('sprawl', true); await sp.waitForTimeout(150); await ringTo('build');
     await sp.waitForTimeout(4000); const bs = await sp.evaluate(() => ({ sacred: document.querySelectorAll('#geometry [data-kind="sacred"]').length, faces: document.querySelectorAll('#geometry .pv-face').length }));

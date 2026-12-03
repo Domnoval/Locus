@@ -1429,8 +1429,8 @@
       if(S.guides&&sel)drawGuides(K,list);
       drawMarks(K);
       drawSquares();
-      if(!harvesting){drawOverlay(K,list);const t=snapNote?snapNote.text:'';if(t&&t!==lastSnap&&drag)buzz();lastSnap=t}
-      if(!harvesting&&!walking){placeBoxBar(K,list);queuePuck();drawPlan(K,list);if(!interacting){readouts(K,list);renderShots()}heading(K);save()}}
+      if(!harvesting&&!capturing){drawOverlay(K,list);const t=snapNote?snapNote.text:'';if(t&&t!==lastSnap&&drag)buzz();lastSnap=t}
+      if(!harvesting&&!walking&&!capturing){placeBoxBar(K,list);queuePuck();drawPlan(K,list);if(!interacting){readouts(K,list);renderShots()}heading(K);save()}}
     // where the light is on the picture: a vanishing point's image, or a point's; null if it's behind you
     function lightSpot(K,pv=st()){const L=pv.light;if(!L||L.mode==='sun')return null;if(L.mode==='vp'){const q=dirImg(K,mv(K.CT,unit(L.dir)));return q&&Math.hypot(...q)<40*K.D?q:null}const c=toCam(K,L.p);return(!K.curvi&&c[2]<NEAR)?null:img(K,c)}
     function drawGlow(K){const q=lightSpot(K);if(!q)return;if(!els.svg.querySelector('#pvGlowGrad')){const d=svgEl('defs',{}),g=svgEl('radialGradient',{id:'pvGlowGrad'});[[0,.62],[.18,.34],[.5,.1],[1,0]].forEach(([o,a])=>g.appendChild(svgEl('stop',{offset:o,style:`stop-color:var(--lineage);stop-opacity:${a}`})));d.appendChild(g);els.svg.insertBefore(d,els.svg.firstChild)}
@@ -2051,7 +2051,9 @@
     // it skims over the low forms and swings round the tall ones, smoothed so it never lurches, and always faces into the group (leaning toward the forms it's passing).
     // The camera is a function of where you are on the loop: the same path at any frame rate
     const FN=360,spreadC=(a,w)=>{const n=a.length,o=new Float64Array(n);for(let i=0;i<n;i++){let p=0,m=0;for(let j=-w;j<=w;j++){const v=a[(i+j+n)%n];if(v>p)p=v;if(v<m)m=v}o[i]=p+m}return o},
-      blurC=(a,w)=>{const n=a.length,o=new Float64Array(n);for(let i=0;i<n;i++){let v=0,ws=0;for(let j=-w;j<=w;j++){const g=Math.exp(-2*j*j/(w*w));v+=a[(i+j+n)%n]*g;ws+=g}o[i]=v/ws}return o};
+      lowC=(a,w)=>{const n=a.length,o=new Float64Array(n);for(let i=0;i<n;i++){let m=Infinity;for(let j=-w;j<=w;j++)m=Math.min(m,a[(i+j+n)%n]);o[i]=m}return o},
+      blurG=new Map(),blurC=(a,w)=>{let G=blurG.get(w);if(!G){G=[];G.s=0;for(let j=-w;j<=w;j++){const g=Math.exp(-2*j*j/(w*w));G.push(g);G.s+=g}blurG.set(w,G)}   // the weights, worked out once
+        const n=a.length,o=new Float64Array(n);for(let i=0;i<n;i++){let v=0;for(let j=-w;j<=w;j++)v+=a[(i+j+n)%n]*G[j+w];o[i]=v/G.s}return o};
     function flyPlan(){const L=lastFrame?lastFrame.list:[],F=focus(),z=stage.zoom,n=L.length;let sxx=0,szz=0,sxz=0,ea=0,eb=0,top=0;
       L.forEach(I=>{const dx=I.c[0]-F[0],dz=I.c[2]-F[2];sxx+=dx*dx;szz+=dz*dz;sxz+=dx*dz});
       const th=.5*Math.atan2(2*sxz,sxx-szz),ux=Math.cos(th),uz=Math.sin(th);
@@ -2068,7 +2070,31 @@
       // each point of the loop lies on a ray out from the middle of the group: r is how far along it, 1 at the loop's widest
       const dX=new Float64Array(FN),dZ=new Float64Array(FN),Lr=new Float64Array(FN),rb=new Float64Array(FN),h0=new Float64Array(FN),lo=new Float64Array(FN).fill(.12),hi=new Float64Array(FN).fill(9);
       // time is spent where the loop is widest (the whole group in view, to catch) and less in the dives
-      for(let i=0;i<FN;i++){const v=i/FN,t=2*Math.PI*v-.45/3*Math.sin(6*Math.PI*v),c=Math.cos(t),sn=Math.sin(t),ex=ux*Ra*c-uz*Rb*sn,ez=uz*Ra*c+ux*Rb*sn,l=Math.hypot(ex,ez)||1;dX[i]=ex/l;dZ[i]=ez/l;Lr[i]=l;rb[i]=.6+.4*Math.cos(3*t);h0[i]=tall?Hb+(Htop-Hb)*(1-Math.cos(t))/2:Hb*(.55+.45*rb[i]+.08*Math.sin(2*t))}
+      const tAt=i=>2*Math.PI*i/FN-.45/3*Math.sin(6*Math.PI*i/FN);
+      for(let i=0;i<FN;i++){const t=tAt(i),c=Math.cos(t),sn=Math.sin(t),ex=ux*Ra*c-uz*Rb*sn,ez=uz*Ra*c+ux*Rb*sn,l=Math.hypot(ex,ez)||1;dX[i]=ex/l;dZ[i]=ez/l;Lr[i]=l;rb[i]=.6+.4*Math.cos(3*t);h0[i]=tall?Hb+(Htop-Hb)*(1-Math.cos(t))/2:Hb*(.55+.45*rb[i]+.08*Math.sin(2*t))}
+      // where it looks from (x,y,z), moving along (tx,ty,tz): into the group, leaning toward what's ahead (the nearer and bigger, the more): never only floor or sky, and a form right beside you lets go gently.
+      // q is how much it leans: none while it holds at a far point, where the whole group is the subject and sits square in the middle
+      const aim=(x,y,z,tx,ty,tz,q)=>{const tl=Math.hypot(tx,ty,tz)||1;let gx=0,gy=0,gz=0,gw=0;
+        for(const I of L){const dx=I.c[0]-x,dy=I.c[1]-y,dz=I.c[2]-z,d=Math.hypot(dx,dy,dz)||1,f=(dx*tx+dy*ty+dz*tz)/(d*tl);if(f<=0)continue;const g=f*f*I.rad/(d+2*I.rad+Hb);gx+=I.c[0]*g;gy+=I.c[1]*g;gz+=I.c[2]*g;gw+=g}
+        const m=.4*q,Fy=tall?F[1]+(y-F[1])*.6:F[1],Gx=gw?(1-m)*F[0]+m*gx/gw:F[0],Gy=gw?(1-m)*Fy+m*gy/gw:Fy,Gz=gw?(1-m)*F[2]+m*gz/gw:F[2],Tx=Gx-x,Ty=Gy-y,Tz=Gz-z,Tl=Math.hypot(Tx,Ty,Tz)||1,al=m*Math.max(0,(Tx*tx+Ty*ty+Tz*tz)/(Tl*tl));
+        return[Tx/Tl+al*tx/tl,Ty/Tl+al*ty/tl,Tz/Tl+al*tz/tl,Gy,Math.hypot(Gx-x,Gz-z)||1]};
+      // at each of the three widest points it holds a moment (hw is how much), pulled back if it has to be till every form is inside the frame you'd keep, and up, looking down on
+      // the group about a quarter turn so its plan reads (a tall scene only side to side and no higher: it's climbed a part at a time); then it cranes down the whole way
+      // into the next dive (hc), rising no higher than it can come down in that time at 30 in a second (with the dive's own rise and fall, never faster than 40) (a long way out, it looks down a little less).
+      // The distance is found for this lens at the normal zoom, so pinching in still brings it closer. up(i,D): the height at i, for a far point held D out
+      const rise=Math.tan(24*D2R),dH=30*2*(FN/6-6)*50/FN/Math.PI,up=(i,D)=>tall?h0[i]:h0[i]+hc[i]*clamp(F[1]+rise*D-h0[i],0,dH),hold=6,fall=30,hw=new Float64Array(FN),hc=new Float64Array(FN),
+        bump=(a,f,e)=>{for(let j=0;j<3;j++)for(let di=-hold-f;di<=hold+f;di++)a[(j*FN/3+di+FN)%FN]=Math.cos(Math.max(0,Math.abs(di)-hold)/f*Math.PI/2)**2};bump(hw,fall);bump(hc,FN/6-hold);
+      const pv0=st(),K0=camera(pv0),edge=e=>Math.tan(clamp(K0.curvi?2*Math.atan(e/(2*K0.D)):Math.atan(e/K0.D),-1.4,1.4)),xL=edge(-K0.W/2-pv0.cv.x),xR=edge(K0.W/2-pv0.cv.x),yB=edge(-K0.H/2-pv0.cv.y),yT=edge(K0.H/2-pv0.cv.y),
+        kL=Math.hypot(1,xL),kR=Math.hypot(1,xR),kB=Math.hypot(1,yB),kT=Math.hypot(1,yT),
+        seen=(x,y,z,yaw,pitch)=>{const K=camera({...pv0,eye:{x,y,z},yaw,pitch});
+          return L.every(I=>{const[cx,cy,cz]=toCam(K,I.c);return xR*cz-cx>=I.rad*kR&&cx-xL*cz>=I.rad*kL&&(tall||yT*cz-cy>=I.rad*kT&&cy-yB*cz>=I.rad*kB)})},
+        inFrame=(x,y,z)=>{const[a,b,c]=aim(x,y,z,1,0,0,0);return seen(x,y,z,Math.atan2(a,c)*R2D,clamp(Math.atan2(b,Math.hypot(a,c))*R2D,-45,45))},
+        ks=[0,0,0],floor=new Float64Array(FN),setFloor=()=>{for(let i=0;i<FN;i++)floor[i]=Math.max(.12,.12+(ks[Math.round(i*3/FN)%3]-.12)*hw[i])};
+      // (found by halving: the nearest distance it fits from, to within 2%, or 3 loop-widths at most)
+      if(n)for(let j=0;j<3;j++){let k=.3;
+        for(const di of[-hold,0,hold]){const i=(j*FN/3+di+FN)%FN,ok=k=>inFrame(F[0]+dX[i]*k*Lr[i]/z,Math.max(1,up(i,k*Lr[i]/z)),F[2]+dZ[i]*k*Lr[i]/z);
+          if(ok(k))continue;let a=k,b=3;if(ok(b))while(b/a>1.02){const m=Math.sqrt(a*b);if(ok(m))b=m;else a=m}k=b}
+        ks[j]=k}
       // round a tall form: on whichever side the loop is already on where it comes closest, held for the whole pass, so it never flips across
       const passes=[];
       L.forEach((I,k)=>{if(kind[k]!==2)return;const wx=I.c[0]-F[0],wz=I.c[2]-F[2],w2=wx*wx+wz*wz,Rk=R[k],hit=new Int8Array(FN),T1=new Float64Array(FN),T2=new Float64Array(FN),pj=new Float64Array(FN);
@@ -2076,24 +2102,28 @@
         let s0=hit.indexOf(0);if(s0<0){passes.push({run:[...Array(FN).keys()],out:true,T1,T2});return}
         for(let m=0;m<FN;){const i=(s0+m)%FN;if(!hit[i]){m++;continue}const run=[];while(m<FN&&hit[(s0+m)%FN]){run.push((s0+m)%FN);m++}
           let best=run[0];run.forEach(j=>{if(w2-pj[j]*pj[j]<w2-pj[best]*pj[best])best=j});passes.push({run,out:rb[best]*Lr[best]>pj[best]||T1[best]<.15,T1,T2})}});
-      // a pass inside a form that would squeeze against another form's pass outside goes outside too, for the whole of it, so the path never has to jump between them
-      for(let it=0;it<4;it++){lo.fill(.12);hi.fill(9);passes.forEach(P=>P.run.forEach(j=>{if(P.out)lo[j]=Math.max(lo[j],P.T2[j]);else hi[j]=Math.min(hi[j],P.T1[j])}));
-        let flip=false;passes.forEach(P=>{if(!P.out&&P.run.some(j=>lo[j]>hi[j]-.02)){P.out=true;flip=true}});if(!flip)break}
-      // as near the loop as the forms allow, then smoothed inside those limits
-      let r=new Float64Array(FN);const fitIn=()=>{for(let i=0;i<FN;i++)r[i]=lo[i]>hi[i]?lo[i]:clamp(r[i],lo[i],hi[i])};for(let i=0;i<FN;i++)r[i]=rb[i];fitIn();
-      for(let it=0;it<24;it++){r=blurC(r,w);fitIn()}
-      const X=new Float64Array(FN),Y=new Float64Array(FN),Z=new Float64Array(FN),need=new Float64Array(FN),cy=new Float64Array(FN),sy=new Float64Array(FN),P=new Float64Array(FN),GY=new Float64Array(FN),GD=new Float64Array(FN);
-      for(let i=0;i<FN;i++){X[i]=F[0]+dX[i]*r[i]*Lr[i];Z[i]=F[2]+dZ[i]*r[i]*Lr[i]}
-      // over a short form: high enough to clear it, the climb begun early and eased
-      L.forEach((I,k)=>{if(kind[k]!==1)return;for(let i=0;i<FN;i++){const dx=X[i]-I.c[0],dz=Z[i]-I.c[2],d2=dx*dx+dz*dz;if(d2<R[k]*R[k])need[i]=Math.max(need[i],I.c[1]+Math.sqrt(R[k]*R[k]-d2))}});
-      const lift=blurC(spreadC(need,w),w);for(let i=0;i<FN;i++)Y[i]=Math.max(1,h0[i],lift[i]);
-      for(let i=0;i<FN;i++){const j=(i+1)%FN,k=(i+FN-1)%FN,tx=X[j]-X[k],ty=Y[j]-Y[k],tz=Z[j]-Z[k],tl=Math.hypot(tx,ty,tz)||1;let gx=0,gy=0,gz=0,gw=0;
-        // into the group, leaning toward what's ahead (the nearer and bigger, the more): never only floor or sky, and a form right beside you lets go gently
-        for(const I of L){const dx=I.c[0]-X[i],dy=I.c[1]-Y[i],dz=I.c[2]-Z[i],d=Math.hypot(dx,dy,dz)||1,f=(dx*tx+dy*ty+dz*tz)/(d*tl);if(f<=0)continue;const g=f*f*I.rad/(d+2*I.rad+Hb);gx+=I.c[0]*g;gy+=I.c[1]*g;gz+=I.c[2]*g;gw+=g}
-        const Fy=tall?F[1]+(Y[i]-F[1])*.6:F[1],Gx=gw?.6*F[0]+.4*gx/gw:F[0],Gy=gw?.6*Fy+.4*gy/gw:Fy,Gz=gw?.6*F[2]+.4*gz/gw:F[2];GY[i]=Gy;GD[i]=Math.hypot(Gx-X[i],Gz-Z[i])||1;const Tx=Gx-X[i],Ty=Gy-Y[i],Tz=Gz-Z[i],Tl=Math.hypot(Tx,Ty,Tz)||1,al=.4*Math.max(0,(Tx*tx+Ty*ty+Tz*tz)/(Tl*tl)),
-          dx=Tx/Tl+al*tx/tl,dy=Ty/Tl+al*ty/tl,dz=Tz/Tl+al*tz/tl,yw=Math.atan2(dx,dz);cy[i]=Math.cos(yw);sy[i]=Math.sin(yw);P[i]=clamp(Math.atan2(dy,Math.hypot(dx,dz))*R2D,-45,45)}
-      const wl=Math.round(FN*.05),C=blurC(cy,wl),S=blurC(sy,wl),Pb=blurC(P,wl),yaw=new Float64Array(FN);for(let i=0;i<FN;i++)yaw[i]=Math.atan2(S[i],C[i])*R2D;
-      return{X,Y,Z,yaw,pit:Pb,need:lift,H:Hb,gy:blurC(GY,wl),gd:blurC(GD,wl)}}
+      for(let round=0;;round++){setFloor();
+        // a pass inside a form that would squeeze against another form's pass outside goes outside too, for the whole of it, so the path never has to jump between them
+        for(let it=0;it<4;it++){lo.set(floor);hi.fill(9);passes.forEach(P=>P.run.forEach(j=>{if(P.out)lo[j]=Math.max(lo[j],P.T2[j]);else hi[j]=Math.min(hi[j],P.T1[j])}));
+          let flip=false;passes.forEach(P=>{if(!P.out&&P.run.some(j=>lo[j]>hi[j]-.02)){P.out=true;flip=true}});if(!flip)break}
+        // as near the loop as the forms allow, then smoothed inside those limits
+        let r=new Float64Array(FN);const fitIn=()=>{for(let i=0;i<FN;i++)r[i]=lo[i]>hi[i]?lo[i]:clamp(r[i],lo[i],hi[i])};for(let i=0;i<FN;i++)r[i]=rb[i];fitIn();
+        for(let it=0;it<24;it++){r=blurC(r,w);fitIn()}
+        const X=new Float64Array(FN),Y=new Float64Array(FN),Z=new Float64Array(FN),need=new Float64Array(FN),cy=new Float64Array(FN),sy=new Float64Array(FN),P=new Float64Array(FN),GY=new Float64Array(FN),GD=new Float64Array(FN);
+        for(let i=0;i<FN;i++){X[i]=F[0]+dX[i]*r[i]*Lr[i];Z[i]=F[2]+dZ[i]*r[i]*Lr[i]}
+        // over a short form: high enough to clear it, the climb begun early and eased
+        L.forEach((I,k)=>{if(kind[k]!==1)return;for(let i=0;i<FN;i++){const dx=X[i]-I.c[0],dz=Z[i]-I.c[2],d2=dx*dx+dz*dz;if(d2<R[k]*R[k])need[i]=Math.max(need[i],I.c[1]+Math.sqrt(R[k]*R[k]-d2))}});
+        // and under a form above the flight (one it flies beneath): the crane never lifts it into one, held down the same way, early and eased
+        const roof=new Float64Array(FN);for(let i=0;i<FN;i++)roof[i]=h0[i]+dH;
+        L.forEach((I,k)=>{if(kind[k]!==0)return;for(let i=0;i<FN;i++){const dx=X[i]-I.c[0],dz=Z[i]-I.c[2],d2=dx*dx+dz*dz;if(d2<R[k]*R[k])roof[i]=Math.min(roof[i],I.c[1]-Math.sqrt(R[k]*R[k]-d2))}});
+        const lift=blurC(spreadC(need,w),w),under=blurC(lowC(roof,w),w),Dl=[0,1,2].map(j=>r[j*FN/3]*Lr[j*FN/3]);for(let i=0;i<FN;i++)Y[i]=Math.max(1,Math.min(up(i,Dl[Math.round(i*3/FN)%3]),under[i]),lift[i]);
+        for(let i=0;i<FN;i++){const j=(i+1)%FN,k=(i+FN-1)%FN,[dx,dy,dz,gy,gd]=aim(X[i],Y[i],Z[i],X[j]-X[k],Y[j]-Y[k],Z[j]-Z[k],1-hw[i]),yw=Math.atan2(dx,dz);
+          GY[i]=gy;GD[i]=gd;cy[i]=Math.cos(yw);sy[i]=Math.sin(yw);P[i]=clamp(Math.atan2(dy,Math.hypot(dx,dz))*R2D,-45,45)}
+        const wl=Math.round(FN*.05),C=blurC(cy,wl),S=blurC(sy,wl),Pb=blurC(P,wl),yaw=new Float64Array(FN);for(let i=0;i<FN;i++)yaw[i]=Math.atan2(S[i],C[i])*R2D;
+        // then the pictures it will really show while it holds at the far points (smoothing and all) are checked: one still cropping a form goes a little further out
+        // (not when you've pinched in closer than normal: then cropping is what you asked for)
+        let more=false;if(n&&round<6&&z>=.99)ks.forEach((k,j)=>{if(k>=3)return;for(let di=-hold;di<=hold;di++){const i=(j*FN/3+di+FN)%FN;if(!seen(X[i],Y[i],Z[i],yaw[i],Pb[i])){ks[j]=Math.min(3,Math.max(k,r[i])*1.05);more=true;return}}});
+        if(!more)return{X,Y,Z,yaw,pit:Pb,need:lift,H:Hb,gy:blurC(GY,wl),gd:blurC(GD,wl)}}}
     function initFly(){const s=stage,E=st().eye;s.fly=flyPlan();s.dy=0;s.dirty=false;let best=0,bd=1e18;for(let i=0;i<FN;i++){const d=(s.fly.X[i]-E.x)**2+(s.fly.Z[i]-E.z)**2;if(d<bd){bd=d;best=i}}s.u=best/FN}
     function applyFly(){const s=stage,f=s.fly;if(!f)return;const fi=(s.u%1+1)%1*FN,i=Math.floor(fi)%FN,j=(i+1)%FN,k=fi-Math.floor(fi),at=a=>a[i]+(a[j]-a[i])*k;
       const yb=Math.max(1,at(f.need),at(f.Y)),y=Math.max(1,at(f.need),at(f.Y)+(s.dy||0)),gy=at(f.gy),gd=at(f.gd),tilt=(Math.atan2(gy-y,gd)-Math.atan2(gy-yb,gd))*R2D;
@@ -2489,6 +2519,12 @@
     function frame(){const R=canvasRect();return{...R,W:st().canvas.w*25.4,H:st().canvas.h*25.4}}
     // What leaves Locus is built from the scene and the canvas, never from what the screen happens to show: while fn runs the view is a fixed fit of the canvas
     // (the fit of a plain 900 × 700 drawing), then the screen's own magnification and slide are put back
+    // ...and drawn off screen, on a bare copy of the drawing's frame (every layer empty) that the browser never lays out or paints: the screen is left exactly as it was,
+    // with nothing to put back. Only the picture is drawn there: the screen's handles, box toolbar, plan, readouts and save are left alone
+    let capturing=false;
+    function offscreen(fn){const L=['grid','perspective','ghost','guides','shapes','points','overlay','lineage'],keep={svg:els.svg},hit=guyHit,root=els.svg.cloneNode(false),mine={svg:root};
+      L.forEach(k=>keep[k]=els[k]);els.svg.childNodes.forEach(n=>{const k=L.find(k=>els[k]===n),c=n.cloneNode(!k);if(k)mine[k]=c;root.appendChild(c)});
+      Object.assign(els,mine);capturing=true;try{return fn(root)}finally{capturing=false;guyHit=hit;Object.assign(els,keep)}}
     function onCanvasView(fn){fit();const keep=[view.s,view.ox,view.oy],{w,h}=st().canvas;view.s=Math.min(630/w,518/h);view.ox=450;view.oy=350;canon=true;try{return fn()}finally{[view.s,view.ox,view.oy]=keep;canon=false}}
     // every line of the drawing as its own stroke, in inches from the canvas's top-left corner, in the order the layers stack
     function strokes(){const out=[],ord={grid:0,guides:1,shapes:2,points:3};return onCanvasView(()=>{sink=out;const keepHit=guyHit;try{render()}finally{sink=null;guyHit=keepHit}const R=canvasRect(),k=view.s;
@@ -2501,7 +2537,7 @@
     // the squaring grid's letters and numbers as they go on the paper, in inches from the top-left corner. On screen they sit just outside the canvas; the paper is the canvas, so they move just inside: letters along the top, numbers down the left
     function squareText(){const n=st().sq||0,{w,h}=st().canvas,out=[];if(!n)return out;const size=clamp(n*.09,.14,.36);
       for(let i=0;i*n<w-1e-9;i++)out.push({x:(i*n+Math.min((i+1)*n,w))/2,y:size*1.25,size,anchor:'middle',text:colName(i)});for(let j=0;j*n<h-1e-9;j++)out.push({x:size*.45,y:(j*n+Math.min((j+1)*n,h))/2+size*.36,size,anchor:'start',text:String(j+1)});return out}
-    return{castsToDo,castSome,get castsReady(){return runsPv===st()&&!!runsCache.full},get copies(){return lastFrame&&runsPv===st()?lastFrame.list.length:st().boxes.reduce((n,b)=>n+instances(st(),b).length,0)},tabBox,setSteady,get steady(){return steady},clearAll,SOLIDS,SACRED,SHAPES,perfectPatch,isPerfect,silhouettes,span,sliceAt,frontOf,sacredLines,setShape,makePerfect,shapeIcon,openTray,closeTray,get trayOn(){return trayOn()},get trayMode(){return trayMode},get viewLock(){return viewLock},get viewS(){return [view.s,view.ox,view.oy]},setLock,placeGuy,get guyHit(){return guyHit},get walking(){return walking},walkStart,walkStop,walkStep,setWalkSize,groundAt,rayBox,solids,get refLock(){return refLock},cycleShot,refAction,openTab,setSheet,syncTouch,addAtPoint,get frames(){return frames},get snapNote(){return snapNote},SHOTS,frameShot,thumbSvg,renderShots,focus,glideTo,setRef,compSnap,detentYaw,gizmo,flush,aim,initial,render,sync,key,down,move,up,wheel,dblclick,frame,onCanvasView,strokes,squareText,fit,clip:clipPoly,camera,img,dirImg,rayDir,circleOf,toCam,instances,sceneOf,segPolys,toSvg,fromSvg,onCanvas,vanishing,runsOf,hidden,aimAt,
+    return{castsToDo,castSome,get castsReady(){return runsPv===st()&&!!runsCache.full},get copies(){return lastFrame&&runsPv===st()?lastFrame.list.length:st().boxes.reduce((n,b)=>n+instances(st(),b).length,0)},tabBox,setSteady,get steady(){return steady},clearAll,SOLIDS,SACRED,SHAPES,perfectPatch,isPerfect,silhouettes,span,sliceAt,frontOf,sacredLines,setShape,makePerfect,shapeIcon,openTray,closeTray,get trayOn(){return trayOn()},get trayMode(){return trayMode},get viewLock(){return viewLock},get viewS(){return [view.s,view.ox,view.oy]},setLock,placeGuy,get guyHit(){return guyHit},get walking(){return walking},walkStart,walkStop,walkStep,setWalkSize,groundAt,rayBox,solids,get refLock(){return refLock},cycleShot,refAction,openTab,setSheet,syncTouch,addAtPoint,get frames(){return frames},get snapNote(){return snapNote},SHOTS,frameShot,thumbSvg,renderShots,focus,glideTo,setRef,compSnap,detentYaw,gizmo,flush,aim,initial,render,sync,key,down,move,up,wheel,dblclick,frame,onCanvasView,offscreen,strokes,squareText,fit,clip:clipPoly,camera,img,dirImg,rayDir,circleOf,toCam,instances,sceneOf,segPolys,toSvg,fromSvg,onCanvas,vanishing,runsOf,hidden,aimAt,
       settle,norm:normPv,stored,saveNow,hasWork,
       get sel(){return sel},set sel(v){sel=v},get pin(){return pin},set pin(v){pin=v},get settling(){return!!settling},setStage,get stage(){return stage&&{mode:stage.mode,variant:stage.variant,build:stage.build,playing:stage.playing,speed:stage.speed,zoom:stage.zoom,bt:stage.bt,end:buildPlan().end,u:stage.u,home:stage.home}},get easelHome(){return easel&&easel.home},carryFrames,keepFrames,adopt,stageSeek(u){if(!stage)return;stage.u=u;stage.fb=null;stage.dy=0;applyFly();render()},flyPath(n){if(!stage||!stage.fly)return null;const s=stage,keep=[s.u,s.fb,s.dy],out=[];s.fb=null;s.dy=0;for(let i=0;i<n;i++){s.u=i/n;applyFly();const v=st();out.push([v.eye.x,v.eye.y,v.eye.z,v.yaw,v.pitch])}[s.u,s.fb,s.dy]=keep;applyFly();return out},get spheres(){return(lastFrame?lastFrame.list:[]).map(I=>({c:I.c,rad:I.rad}))},get ringOpen(){return ringOpen},pickAt:(x,y)=>{const m=els.svg.getScreenCTM();if(!m)return null;const q=new DOMPoint(x,y).matrixTransform(m.inverse()),h=pick(q.x,q.y);return h&&{id:h.id,k:h.k}},get shownHandles(){return shownHandles},get dragInfo(){return drag&&{type:drag.type,id:drag.id,g0:drag.g0,start:drag.start,far:!!drag.far,mode:drag.mode||null}},get placing(){return placingLight},set placing(v){placingLight=!!v},view,EDGES,SCENES,fromScene,arcOf:e=>lastFrame&&arcOf(lastFrame.K,lastFrame.list,e)}})();
 
@@ -2782,13 +2818,13 @@
   $('#snapBtn').addEventListener('click',()=>snapToAxis());els.wrap.addEventListener('pointerleave',()=>{if(tracing&&!drag){tracing=null;drawLineage()}});
   els.wrap.addEventListener('pointerup',e=>{if(drag&&!drag.picker&&!drag.moved&&e.pointerType!=='mouse'){const p=eventToSvg(e),hit=pickAt(p.x,p.y);tracing=hit===tracing?null:hit;drawLineage()}endDrag()});els.wrap.addEventListener('pointercancel',endDrag);
   function animate(now){const dt=Math.min(40,now-lastFrame);lastFrame=now;const K=figure(),isSpatial=SPATIAL.includes(state.pattern)||!!(K.sym&&vis(K.sym[0],state.step-1));if(!drag&&state.mode!=='plan'&&state.app!=='perspective'){let changed=false;if(state.autoRotate&&isSpatial){state.rotation=((state.rotation+dt*.008+180)%360+360)%360-180;changed=true}else if(Math.abs(inertia)>.002){state.rotation=((state.rotation+inertia*dt+180)%360+360)%360-180;inertia*=Math.pow(.93,dt/16);changed=true}else inertia=0;if(changed){els.rotation.value=state.rotation;syncValues();render()}}requestAnimationFrame(animate)}requestAnimationFrame(animate);
-  function downloadableSvg(){const c=captureSvg();if(c.fix)PV.render();return finishSvg(c)}
-  // the same, for a heavy scene: the three heavy steps (the scene drawn on the canvas, the screen put back, the file written) each get their own turn, with the page free between them
-  async function downloadableSvgSliced(){const c=captureSvg();await pause();if(c.fix)PV.render();await pause();return finishSvg(c)}
+  function downloadableSvg(){return finishSvg(captureSvg())}
+  // the same, for a heavy scene: the two heavy steps (the scene drawn on the canvas, the file written) each get their own turn, with the page free between them
+  async function downloadableSvgSliced(){const c=captureSvg();await pause();return finishSvg(c)}
     // A standalone SVG has no page stylesheet and no custom properties: resolve every var(--token) to a literal colour
     // and inline the class rules the live page gets from CSS.
-    // in Perspective the file is the canvas, however far the screen is magnified or slid: the scene is drawn once on the fixed view of the canvas, copied, and the screen put back (while you walk, the file is what you see)
-  function captureSvg(){const pvFix=state.app==='perspective'&&!PV.walking,grab=()=>[els.svg.cloneNode(true),state.app==='perspective'?PV.frame():null],[clone,pvFrame]=pvFix?PV.onCanvasView(()=>{PV.render();return grab()}):grab();return{fix:pvFix,clone,pvFrame}}
+    // in Perspective the file is the canvas, however far the screen is magnified or slid: the scene is drawn once on the fixed view of the canvas, off screen, so the screen is never touched (while you walk, the file is what you see)
+  function captureSvg(){const pvFix=state.app==='perspective'&&!PV.walking,[clone,pvFrame]=pvFix?PV.onCanvasView(()=>PV.offscreen(root=>{PV.render();return[root,PV.frame()]})):[els.svg.cloneNode(true),state.app==='perspective'?PV.frame():null];return{clone,pvFrame}}
   function finishSvg({clone,pvFrame}){
     const root=getComputedStyle(document.documentElement),T=n=>root.getPropertyValue('--'+n).trim(),resolve=v=>v.replace(/var\(--([\w-]+)\)/g,(_,n)=>T(n));
     clone.querySelector('#lineageLayer')?.remove();clone.querySelectorAll('.guy,[data-kind="guy"]').forEach(n=>n.remove());if(pvFrame){clone.querySelector('#overlayLayer')?.remove();clone.setAttribute('viewBox',`${pvFrame.x} ${pvFrame.y} ${pvFrame.w} ${pvFrame.h}`)}clone.classList.remove('tracing');clone.removeAttribute('tabindex');clone.style.removeProperty('--u');clone.setAttribute('xmlns',NS);clone.setAttribute('width','1800');clone.setAttribute('height',pvFrame?String(Math.round(1800*pvFrame.h/pvFrame.w)):'1400');
@@ -3415,34 +3451,45 @@
   // --- the key drawing: the figure small, every point named, no two names on top of each other; crowded places are enlarged beside it ---
   function* soKeyG(key,CW,maxH){const {W,H,prims,pts}=key,LF=2.5,pad=4,f=Math.min((CW-2*pad)/W,(maxH-2*pad)/H),n2=v=>+v.toFixed(2);
     const groups=[];pts.forEach(p=>{const gp=groups.find(q=>q.id===(p.twin||p.name));if(gp)gp.text+='='+p.name;else groups.push({id:p.name,x:p.x,y:p.y,text:p.name})});
-    groups.forEach(a=>a.nn=Math.min(1e9,...groups.filter(b=>b!==a).map(b=>Math.hypot(a.x-b.x,a.y-b.y))));groups.sort((a,b)=>a.nn-b.nn);
-    const DIRS=[-45,45,-135,135,0,180,-90,90,-20,20,-160,160,-70,70,-110,110].map(a=>a*Math.PI/180),DIST=[1.3,2.4,3.8,5.5,7.5,10];
+    groups.forEach(a=>{let nn=1e9;for(const b of groups)if(b!==a){const d=Math.hypot(a.x-b.x,a.y-b.y);if(d<nn)nn=d}a.nn=nn});groups.sort((a,b)=>a.nn-b.nn);
+    const DIRS=[-45,45,-135,135,0,180,-90,90,-20,20,-160,160,-70,70,-110,110].map(a=>a*Math.PI/180),DIST=[1.3,2.4,3.8,5.5,7.5,10],DC=DIRS.map(Math.cos),DS=DIRS.map(Math.sin);
+    // where on the sheet each line lies, so a view (an enlarged detail) takes only the lines that reach into it: the rest would be clipped away unseen
+    const span=new Map(prims.map(p=>{let x0=Infinity,y0=Infinity,x1=-Infinity,y1=-Infinity;const at=q=>{if(q[0]<x0)x0=q[0];if(q[0]>x1)x1=q[0];if(q[1]<y0)y0=q[1];if(q[1]>y1)y1=q[1]};
+      if(p.k==='poly')p.pts.forEach(at);else if(p.k==='seg'){at(p.a);at(p.b)}else if(p.c){const r=p.k==='ellipse'?Math.max(p.a,p.b):p.r||0;at([p.c[0]-r,p.c[1]-r]);at([p.c[0]+r,p.c[1]+r])}else{x0=y0=-Infinity;x1=y1=Infinity}return[p,[x0,y0,x1,y1]]}));
     // one drawing of the region R of the sheet at scale fz, with names for the groups asked for. Each name is tried close in first, then further out on a leader
     const draw=function*(R,fz,want,maybe,tags,relax){const vw=R.w*fz,vh=R.h*fz,tx=x=>(x-R.x)*fz,ty=y=>(y-R.y)*fz,dots=groups.map(q=>({q,px:tx(q.x),py:ty(q.y)})).filter(d=>d.px>-1&&d.px<vw+1&&d.py>-1&&d.py<vh+1),boxes=[],bad=[];let lab='',lead='';
+      const m=2/fz,mine=prims.filter(p=>{const b=span.get(p);return!(b[2]<R.x-m||b[0]>R.x+R.w+m||b[3]<R.y-m||b[1]>R.y+R.h+m)});
+      // names already placed, and the dots, filed by 8 mm cell: a place for a name is checked only against those near it
+      const C=8,file=(G,x0,y0,x1,y1,v)=>{for(let cx=Math.floor(x0/C);cx<=Math.floor(x1/C);cx++)for(let cy=Math.floor(y0/C);cy<=Math.floor(y1/C);cy++){const k=(cx+4)*4096+cy+4;(G.get(k)||G.set(k,[]).get(k)).push(v)}},
+        hitBox=(x,y,w,h)=>{for(let cx=Math.floor(x/C);cx<=Math.floor((x+w)/C);cx++)for(let cy=Math.floor(y/C);cy<=Math.floor((y+h)/C);cy++){const L=boxG.get((cx+4)*4096+cy+4);if(L)for(const b of L)if(x<b.x+b.w+.3&&x+w+.3>b.x&&y<b.y+b.h+.3&&y+h+.3>b.y)return true}return false},
+        hitDot=(gp,x0,y0,x1,y1)=>{for(let cx=Math.floor(x0/C);cx<=Math.floor(x1/C);cx++)for(let cy=Math.floor(y0/C);cy<=Math.floor(y1/C);cy++){const L=dotG.get((cx+4)*4096+cy+4);if(L)for(const t of L)if(t.q!==gp&&t.px>x0&&t.px<x1&&t.py>y0&&t.py<y1)return true}return false},
+        boxG=new Map(),dotG=new Map();dots.forEach(t=>file(dotG,t.px,t.py,t.px,t.py,t));
       // a figure's labels keep clear of its lines: every line of this view is cut into short straight pieces and filed by 3 mm cell, and a place for a name is refused if a piece crosses it
       const grid=new Map(),CELL=3,addSeg=(ax,ay,bx,by)=>{const x0=Math.min(ax,bx),x1=Math.max(ax,bx),y0=Math.min(ay,by),y1=Math.max(ay,by);if(x1<-1||y1<-1||x0>vw+1||y0>vh+1)return;
         for(let cx=Math.max(0,Math.floor(x0/CELL));cx<=Math.floor(Math.min(x1,vw)/CELL);cx++)for(let cy=Math.max(0,Math.floor(y0/CELL));cy<=Math.floor(Math.min(y1,vh)/CELL);cy++){const k=cx*4096+cy;(grid.get(k)||grid.set(k,[]).get(k)).push([ax,ay,bx,by])}};
       const ring=(cx,cy,rx,ry,ang)=>{if(cx+rx<-1||cy+rx<-1||cx-rx>vw+1||cy-rx>vh+1)return;const n=Math.max(16,Math.min(1600,Math.ceil(6.3*Math.max(rx,ry)/.8))),ca=Math.cos(ang),sa=Math.sin(ang);let px=0,py=0;
         for(let i=0;i<=n;i++){const t=i/n*6.2832,ux=rx*Math.cos(t),uy=ry*Math.sin(t),x=cx+ux*ca-uy*sa,y=cy+ux*sa+uy*ca;if(i)addSeg(px,py,x,y);px=x;py=y}};
-      if(key.strict){prims.forEach(q=>{if(q.k==='dot')return;if(q.k==='circle')ring(tx(q.c[0]),ty(q.c[1]),q.r*fz,q.r*fz,0);else if(q.k==='ellipse')ring(tx(q.c[0]),ty(q.c[1]),q.a*fz,q.b*fz,q.ang*Math.PI/180);
+      if(key.strict){mine.forEach(q=>{if(q.k==='dot')return;if(q.k==='circle')ring(tx(q.c[0]),ty(q.c[1]),q.r*fz,q.r*fz,0);else if(q.k==='ellipse')ring(tx(q.c[0]),ty(q.c[1]),q.a*fz,q.b*fz,q.ang*Math.PI/180);
           else if(q.k==='seg')addSeg(tx(q.a[0]),ty(q.a[1]),tx(q.b[0]),ty(q.b[1]));else if(q.k==='poly')for(let i=1;i<q.pts.length;i++)addSeg(tx(q.pts[i-1][0]),ty(q.pts[i-1][1]),tx(q.pts[i][0]),ty(q.pts[i][1]))});
         tags.forEach(t=>{const x=tx(t.x),y=ty(t.y),w=t.w*fz,h=t.h*fz;addSeg(x,y,x+w,y);addSeg(x+w,y,x+w,y+h);addSeg(x+w,y+h,x,y+h);addSeg(x,y+h,x,y)})}
       const segBox=(ax,ay,bx,by,x,y,w,h)=>{if(Math.max(ax,bx)<x||Math.min(ax,bx)>x+w||Math.max(ay,by)<y||Math.min(ay,by)>y+h)return false;const dx=bx-ax,dy=by-ay,c=(px,py)=>dx*(py-ay)-dy*(px-ax),c1=c(x,y),c2=c(x+w,y),c3=c(x,y+h),c4=c(x+w,y+h);return!(c1>0&&c2>0&&c3>0&&c4>0)&&!(c1<0&&c2<0&&c3<0&&c4<0)};
       const crosses=(x,y,w,h)=>{for(let cx=Math.max(0,Math.floor(x/CELL));cx<=Math.floor((x+w)/CELL);cx++)for(let cy=Math.max(0,Math.floor(y/CELL));cy<=Math.floor((y+h)/CELL);cy++){const L=grid.get(cx*4096+cy);if(L)for(const [ax,ay,bx,by] of L)if(segBox(ax,ay,bx,by,x,y,w,h))return true}return false};
       const put=function*(gp,text,must,wide){yield;const px=tx(gp.x),py=ty(gp.y),w=text.length*LF*.62+.6,h=LF*1.15;
-        for(const pass of wide&&key.strict?[0,1]:[0])for(const d of DIST)for(const a of DIRS){const cx=Math.cos(a),cy=Math.sin(a),ax=px+d*cx,ay=py+d*cy,x=cx>.3?ax:cx<-.3?ax-w:ax-w/2,y=cy>.3?ay:cy<-.3?ay-h:ay-h/2;
-          if(x<.3||y<.3||x+w>vw-.3||y+h>vh-.3||boxes.some(b=>x<b.x+b.w+.3&&x+w+.3>b.x&&y<b.y+b.h+.3&&y+h+.3>b.y)||dots.some(t=>t.q!==gp&&t.px>x-.8&&t.px<x+w+.8&&t.py>y-.8&&t.py<y+h+.8))continue;
+        for(const pass of wide&&key.strict?[0,1]:[0])for(const d of DIST)for(let di=0;di<16;di++){const cx=DC[di],cy=DS[di],ax=px+d*cx,ay=py+d*cy,x=cx>.3?ax:cx<-.3?ax-w:ax-w/2,y=cy>.3?ay:cy<-.3?ay-h:ay-h/2;
+          if(x<.3||y<.3||x+w>vw-.3||y+h>vh-.3||hitBox(x,y,w,h)||hitDot(gp,x-.8,y-.8,x+w+.8,y+h+.8))continue;
           if(key.strict&&(!pass&&crosses(x-.3,y-.3,w+.6,h+.6)||d>2&&boxes.some(b=>segBox(px,py,Math.max(x,Math.min(x+w,px)),Math.max(y,Math.min(y+h,py)),b.x-.2,b.y-.2,b.w+.4,b.h+.4))))continue;
-          boxes.push({x,y,w,h});if(pass)lab+=`<rect x="${n2(x-.2)}" y="${n2(y-.1)}" width="${n2(w+.4)}" height="${n2(h+.2)}" fill="#fff" stroke="none"/>`;lab+=`<text x="${n2(x+.3)}" y="${n2(y+h*.8)}">${esc(text)}</text>`;if(d>2){const lx=Math.max(x,Math.min(x+w,px)),ly=Math.max(y,Math.min(y+h,py));lead+=`M${n2(px)} ${n2(py)}L${n2(lx)} ${n2(ly)}`;if(key.strict)addSeg(px,py,lx,ly)}return true}
+          const nb={x,y,w,h};boxes.push(nb);file(boxG,x-.3,y-.3,x+w+.3,y+h+.3,nb);if(pass)lab+=`<rect x="${n2(x-.2)}" y="${n2(y-.1)}" width="${n2(w+.4)}" height="${n2(h+.2)}" fill="#fff" stroke="none"/>`;lab+=`<text x="${n2(x+.3)}" y="${n2(y+h*.8)}">${esc(text)}</text>`;if(d>2){const lx=Math.max(x,Math.min(x+w,px)),ly=Math.max(y,Math.min(y+h,py));lead+=`M${n2(px)} ${n2(py)}L${n2(lx)} ${n2(ly)}`;if(key.strict)addSeg(px,py,lx,ly)}return true}
         if(must)bad.push(gp);return false};
       for(const gp of want)yield*put(gp,gp.text,true,relax);for(const gp of maybe)yield*put(gp,gp.text,false,relax);yield;
       let frames='';for(const [i,t] of tags.entries()){frames+=`<rect x="${n2(tx(t.x))}" y="${n2(ty(t.y))}" width="${n2(t.w*fz)}" height="${n2(t.h*fz)}"/>`;yield*put({x:t.x,y:t.y},'detail '+(i+1),false,1)}
+      // the drawing's text is written only if it's kept (an enlargement tried and refused never is)
       const P=q=>n2(tx(q[0]))+' '+n2(ty(q[1])),shape=p=>p.k==='circle'?`<circle cx="${n2(tx(p.c[0]))}" cy="${n2(ty(p.c[1]))}" r="${n2(p.r*fz)}"/>`:p.k==='ellipse'?`<ellipse cx="${n2(tx(p.c[0]))}" cy="${n2(ty(p.c[1]))}" rx="${n2(p.a*fz)}" ry="${n2(p.b*fz)}" transform="rotate(${n2(p.ang)} ${n2(tx(p.c[0]))} ${n2(ty(p.c[1]))})"/>`:p.k==='seg'?`<path d="M${P(p.a)}L${P(p.b)}"/>`:p.k==='poly'?`<path d="M${p.pts.map(P).join('L')}"/>`:'';
-      const id='c'+Math.random().toString(36).slice(2,8),ink=prims.filter(p=>!p.light&&p.k!=='dot').map(shape).join(''),light=prims.filter(p=>p.light).map(shape).join(''),solid=prims.filter(p=>p.k==='dot').map(p=>`<circle cx="${n2(tx(p.c[0]))}" cy="${n2(ty(p.c[1]))}" r="${n2(p.r*fz)}"/>`).join('');
+      const picture=()=>{const id='c'+Math.random().toString(36).slice(2,8),ink=mine.filter(p=>!p.light&&p.k!=='dot').map(shape).join(''),light=mine.filter(p=>p.light).map(shape).join(''),solid=mine.filter(p=>p.k==='dot').map(p=>`<circle cx="${n2(tx(p.c[0]))}" cy="${n2(ty(p.c[1]))}" r="${n2(p.r*fz)}"/>`).join('');
       const cross=key.centre?`<path d="M${n2(tx(key.centre[0])-2)} ${n2(ty(key.centre[1]))}h4M${n2(tx(key.centre[0]))} ${n2(ty(key.centre[1])-2)}v4" stroke-width=".2"/>`:'';
-      return{bad,w:vw,h:vh,svg:`<svg class="key" width="${n2(vw)}mm" height="${n2(vh)}mm" viewBox="0 0 ${n2(vw)} ${n2(vh)}"><defs><clipPath id="${id}"><rect width="${n2(vw)}" height="${n2(vh)}"/></clipPath></defs><g clip-path="url(#${id})" fill="none" stroke="#000" stroke-linecap="round" stroke-linejoin="round">`+
+      return `<svg class="key" width="${n2(vw)}mm" height="${n2(vh)}mm" viewBox="0 0 ${n2(vw)} ${n2(vh)}"><defs><clipPath id="${id}"><rect width="${n2(vw)}" height="${n2(vh)}"/></clipPath></defs><g clip-path="url(#${id})" fill="none" stroke="#000" stroke-linecap="round" stroke-linejoin="round">`+
         `<rect x="${n2(tx(0))}" y="${n2(ty(0))}" width="${n2(W*fz)}" height="${n2(H*fz)}" stroke-width=".2" stroke-dasharray="2 1.2"/><path d="M${n2(tx(0))} ${n2(ty(H)-5)}v5h5" stroke-width=".7"/><g stroke-width=".14" stroke-dasharray="1 .8">${light}</g><g stroke-width=".3">${ink}</g>${cross}<g stroke-width=".2" stroke-dasharray=".8 .8">${frames}</g><path d="${lead}" stroke-width=".12"/>`+
-        `<g fill="#000" stroke="none">${solid}${dots.map(d=>`<circle cx="${n2(d.px)}" cy="${n2(d.py)}" r=".55"/>`).join('')}</g><g class="lb" fill="#000" stroke="#fff" stroke-width=".7" paint-order="stroke" font-size="${LF}" font-weight="700">${lab}</g></g></svg>`}};
+        `<g fill="#000" stroke="none">${solid}${dots.map(d=>`<circle cx="${n2(d.px)}" cy="${n2(d.py)}" r=".55"/>`).join('')}</g><g class="lb" fill="#000" stroke="#fff" stroke-width=".7" paint-order="stroke" font-size="${LF}" font-weight="700">${lab}</g></g></svg>`};let svg=null;
+      return{bad,w:vw,h:vh,get svg(){return svg??(svg=picture())}}};
     // names that found no room on the whole drawing go on enlarged details: near neighbours share one, and a detail too big for the page is split
     const whole={x:-pad/f,y:-pad/f,w:W+2*pad/f,h:H+2*pad/f},first=yield*draw(whole,f,groups,[],[]),details=[],queue=[];let left=first.bad.slice(),lost=0;
     while(left.length){const c=[left.shift()];for(let grew=true;grew;){grew=false;left=left.filter(q=>{if(c.some(t=>Math.hypot(t.x-q.x,t.y-q.y)<14/f)){c.push(q);grew=true;return false}return true})}queue.push(c)}
