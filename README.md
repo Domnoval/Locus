@@ -277,7 +277,7 @@ tools/                  Playwright checks (see below)
 
 ```
 npm i -D playwright       # or set PLAYWRIGHT to an existing install
-node tools/verify.js              # 399 pass/fail checks: kernel provenance, 78 chords, Flower r = d, √3, the Sri Yantra, planner VPs and arcs, hidden lines, drag, export, and the planner on an emulated Galaxy S24 and Galaxy Tab S9 (upright and on its side) driven by real touch events …
+node tools/verify.js              # 401 pass/fail checks: kernel provenance, 78 chords, Flower r = d, √3, the Sri Yantra, planner VPs and arcs, hidden lines, drag, export, and the planner on an emulated Galaxy S24 and Galaxy Tab S9 (upright and on its side) driven by real touch events …
 node tools/output-check.js        # 56 pass/fail checks on what leaves the Studio, read from the real downloaded files: the same file at any magnification, slide, lock or window size; every line in a print, plotter or stencil file is a line on screen (every figure, four scenes); the grid's letters; thin things hiding what is behind them, against an independent ray cast; PNG shape, name and dpi; depth ink; millimetres (Inkscape reads the size too, if it is installed)
 node tools/sweep.js               # every figure × view × step × overlay, looking for script errors and for a step that does not show its own label; fails if it finds one
 node tools/studio-sweep.js        # print / plotter / stencil for every figure × view × primitive; fails on a script error or a number that is not finite
@@ -294,7 +294,7 @@ node tools/touch-check.js         # phone, tablet and desktop: each mode shows o
     - **Composition:** while it holds, it stops leaning toward what's ahead, so the group sits square in the middle instead of off to one side.
     - **Height:** it rises to look down about 24°, so a group seen from far off reads as a plan rather than a line along the horizon. It cranes down over the whole half-swoop, never climbing faster than before (40 in/s at most). On Street's farthest points that means 18–19°.
     - **Safety:** a ceiling under the forms it flies beneath keeps the crane from lifting it into one. In Totem it now passes no nearer than 8.5 in, where before it came to 6.1 in.
-    - **Zoom:** zooming in still brings everything closer; the fit holds at normal zoom and wider.
+    - **Zoom:** all of this is the picture at normal zoom and wider. Pinch in and it eases away; from half-way in, Fly is exactly what it was before, only smaller.
     - **Speed:** planning a loop is no slower. The smoothing's weights are now worked out once instead of 230,000 times.
   - **Export draws the file's picture off screen.** It used to draw the canvas view into the live screen, let the browser paint it (a flash), then draw and repaint the screen again. Now it draws into a detached copy that is never shown, so the screen is never touched. Heavy scene (1,152 copies) at phone speed: 8 long blocks (about 2.1 s) → 2 (about 0.45 s), the longest 450 → 241 ms. The files are byte-identical.
   - **The setting-out sheet is about 5× faster and a quarter of the size.** Every enlarged detail used to carry the whole scene, clipped away unseen, and every zoom tried for a detail wrote its full drawing even when refused. Now:
@@ -304,8 +304,13 @@ node tools/touch-check.js         # phone, tablet and desktop: each mode shows o
     - the 16 label directions are worked out once.
 
     Metatron of Metatrons at phone speed: 47.8 → 8.7 s, 27 → 6.7 MB, the longest block 493 → 227 ms. Every name sits in the same place, and every printed page is pixel-identical (56 pages, 7,347 names).
+  - **After an independent review**, four fixes:
+    - **Pinched in:** a far point among the forms no longer looks steeply down past the middle and swings round. On Street at the closest zoom it spun at 910°/s; it is back to the old 42°/s.
+    - **A group that can't fit within reach** (a long lens, or a centre of vision shifted far over) leaves that far point where it was. Before, it was pushed to the limit and still cropped.
+    - **Export pressed right after a change** no longer swallows the redraw that was waiting.
+    - **Zoomed out:** the crane and the ceiling start down early instead of dropping under a floating form at the last moment. Totem at 1.33×: 50 → 38 in/s.
   - **Branches:** the merged `vortex-light-ghosts`, `sticky-floor` and `stage` branches are gone locally. On GitHub they need the Delete branch button on PRs #13–#15, because this session's GitHub access can't delete branches.
-  - **4 new checks**, each run against the old code. The far points fit the whole group, seen from above, with the climb and tilt limits kept and no nearer a form than 5 in: this fails on the old Fly. Exporting leaves the screen's drawing untouched and gives the same file twice: this fails on the old export. An enlarged detail carries only its own lines: this fails on the old sheet. Zooming in brings the far points in with you: this guards a mistake caught while building. 399 checks in verify, 33 in sheet-check.
+  - **6 new checks**, each run against the old code. The far points fit the whole group, seen from above, with the climb and tilt limits kept and no nearer a form than 5 in: this fails on the old Fly. Exporting leaves the screen's drawing untouched and gives the same file twice: this fails on the old export. An enlarged detail carries only its own lines: this fails on the old sheet. Zooming in brings the far points in with you, a full pinch-in never turns faster than 45°/s, and a change made as Copy is pressed still reaches the screen: these guard the mistakes caught while building and in review. 401 checks in verify, 33 in sheet-check.
 
 - **v19, Stage**: after "the controls don't make sense, the menu covers the screen… we're trying to make cool reference images of shapes in motion, to understand them, paint them and build them mentally".
   - A new face on the same engine: the picture full screen and moving, a ring under the thumb, and nothing else on the glass.

@@ -300,6 +300,10 @@ const wrapA = a => ((a + 180) % 360 + 360) % 360 - 180;
   await page.waitForTimeout(400); await page.evaluate(() => { window.__mut = 0; window.__mo = new MutationObserver(l => window.__mut += l.length); window.__mo.observe(document.querySelector('#geometry'), { childList: true, subtree: true, attributes: true }); });
   const [dl3] = await Promise.all([page.waitForEvent('download'), page.click('#exportBtn')]); await page.waitForTimeout(150); const mut = await page.evaluate(() => { window.__mo.disconnect(); return window.__mut; }), psvg3 = require('fs').readFileSync(await dl3.path(), 'utf8');
   check('Export leaves the drawing on the screen as it is (not one element of it redrawn: the file’s picture is drawn off screen), and exporting again gives the same file to the byte', mut === 0 && psvg3 === psvg, { mut, same: psvg3 === psvg });
+  // a change and Copy in the same moment: the redraw the change was waiting for still happens
+  const caught = await page.evaluate(async () => { const d = document.querySelector('#pvDist'), was = d.value; d.value = String(+d.value + 30); d.dispatchEvent(new Event('input', { bubbles: true })); document.querySelector('#copyBtn').click(); await new Promise(r => setTimeout(r, 600));
+    const a = document.querySelector('#geometry').innerHTML; window.__pv.render(); const ok = a === document.querySelector('#geometry').innerHTML; d.value = was; d.dispatchEvent(new Event('input', { bubbles: true })); await new Promise(r => setTimeout(r, 300)); return ok; });
+  check('Change the view and press Copy (or Export) in the same moment: the screen still catches up with the change', caught === true, { caught });
   // 12 back to geometry and forward again
   await page.click('#appMode [data-app="geometry"]');const gt=await page.textContent('#patternTitle');const steps=await page.isVisible('.steps');
   await page.click('#undoBtn');const back=await page.evaluate(()=>window.__state.app);
@@ -1355,6 +1359,10 @@ for(const k of Object.keys(T))await T[k]();
     const fd1 = await farD(); for (let k = 0; k < 7; k++) { await sp.mouse.move(200, 400); await sp.mouse.wheel(0, -100); await sp.waitForTimeout(60); }
     const fz = await sp.evaluate(() => window.__pv.stage.zoom), fd2 = await farD();
     check('Zoom in about half during Fly and its far points come in about half with you, not pushed back out to fit', fz < .6 && fd2.every((d, i) => d / fd1[i] < .62), { zoom: +fz.toFixed(2), ratio: fd2.map((d, i) => +(d / fd1[i]).toFixed(2)) });
+    // pinched in as far as it goes, a far point among the forms never looks steeply down past the middle and swings the view round
+    const pin = []; for (const id of ['street', 'room']) { await scene(id, true); await sp.waitForTimeout(150); await ringTo('fly'); await sp.waitForTimeout(200); for (let k = 0; k < 22; k++) { await sp.mouse.move(200, 400); await sp.mouse.wheel(0, -100); await sp.waitForTimeout(25); }
+      pin.push(await sp.evaluate(() => { const P = window.__pv, n = 720, p = P.flyPath(n), dt = 50 / n; let yw = 0; for (let i = 0; i < n; i++) { const a = p[i], b = p[(i + 1) % n]; yw = Math.max(yw, Math.abs(((b[3] - a[3] + 540) % 360) - 180) / dt); } return { z: +P.stage.zoom.toFixed(2), turn: Math.round(yw) }; })); }
+    check('Pinched in as far as it goes, Fly never turns faster than 45°/s (Street, Room): a far point among the forms never swings the view round', pin.every(p => p.z <= .16 && p.turn <= 45), pin);
     // Build on the heaviest figure: no errors while it's part-way, and it finishes and stays built
     const e0 = errors.length; await scene('sprawl', true); await sp.waitForTimeout(150); await ringTo('build');
     await sp.waitForTimeout(4000); const bs = await sp.evaluate(() => ({ sacred: document.querySelectorAll('#geometry [data-kind="sacred"]').length, faces: document.querySelectorAll('#geometry .pv-face').length }));

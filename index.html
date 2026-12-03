@@ -2080,21 +2080,25 @@
         return[Tx/Tl+al*tx/tl,Ty/Tl+al*ty/tl,Tz/Tl+al*tz/tl,Gy,Math.hypot(Gx-x,Gz-z)||1]};
       // at each of the three widest points it holds a moment (hw is how much), pulled back if it has to be till every form is inside the frame you'd keep, and up, looking down on
       // the group about a quarter turn so its plan reads (a tall scene only side to side and no higher: it's climbed a part at a time); then it cranes down the whole way
-      // into the next dive (hc), rising no higher than it can come down in that time at 30 in a second (with the dive's own rise and fall, never faster than 40) (a long way out, it looks down a little less).
-      // The distance is found for this lens at the normal zoom, so pinching in still brings it closer. up(i,D): the height at i, for a far point held D out
-      const rise=Math.tan(24*D2R),dH=30*2*(FN/6-6)*50/FN/Math.PI,up=(i,D)=>tall?h0[i]:h0[i]+hc[i]*clamp(F[1]+rise*D-h0[i],0,dH),hold=6,fall=30,hw=new Float64Array(FN),hc=new Float64Array(FN),
-        bump=(a,f,e)=>{for(let j=0;j<3;j++)for(let di=-hold-f;di<=hold+f;di++)a[(j*FN/3+di+FN)%FN]=Math.cos(Math.max(0,Math.abs(di)-hold)/f*Math.PI/2)**2};bump(hw,fall);bump(hc,FN/6-hold);
+      // into the next dive (hc), rising no higher than it can come down in that time at 30 in a second, so with the dive's own rise and fall it never goes faster than 40
+      // (a long way out, it looks down a little less). The distance is found for this lens at the normal zoom, so pinching in still brings it closer; if no distance within
+      // reach fits the group (a long lens, a centre of vision shifted far over), that far point is left where it was. All of this is the picture at the normal zoom (g):
+      // pinch in and it eases away, and from half-way in Fly is just as it always was, only smaller, so a far point among the forms never looks steeply down past the middle and swings round.
+      // up(i,D): the height at i, for a far point held D out
+      const g=(s=>s*s*(3-2*s))(clamp((z-.5)/.5,0,1)),hold=6,fall=30,rise=Math.tan(24*D2R),dH=30*2*(FN/6-hold)*50/FN/Math.PI,
+        up=(i,D)=>tall?h0[i]:h0[i]+hc[i]*g*clamp(F[1]+rise*D-h0[i],0,dH),hw=new Float64Array(FN),hc=new Float64Array(FN),
+        bump=(a,f)=>{for(let j=0;j<3;j++)for(let di=-hold-f;di<=hold+f;di++)a[(j*FN/3+di+FN)%FN]=Math.cos(Math.max(0,Math.abs(di)-hold)/f*Math.PI/2)**2};bump(hw,fall);bump(hc,FN/6-hold);
       const pv0=st(),K0=camera(pv0),edge=e=>Math.tan(clamp(K0.curvi?2*Math.atan(e/(2*K0.D)):Math.atan(e/K0.D),-1.4,1.4)),xL=edge(-K0.W/2-pv0.cv.x),xR=edge(K0.W/2-pv0.cv.x),yB=edge(-K0.H/2-pv0.cv.y),yT=edge(K0.H/2-pv0.cv.y),
         kL=Math.hypot(1,xL),kR=Math.hypot(1,xR),kB=Math.hypot(1,yB),kT=Math.hypot(1,yT),
         seen=(x,y,z,yaw,pitch)=>{const K=camera({...pv0,eye:{x,y,z},yaw,pitch});
           return L.every(I=>{const[cx,cy,cz]=toCam(K,I.c);return xR*cz-cx>=I.rad*kR&&cx-xL*cz>=I.rad*kL&&(tall||yT*cz-cy>=I.rad*kT&&cy-yB*cz>=I.rad*kB)})},
         inFrame=(x,y,z)=>{const[a,b,c]=aim(x,y,z,1,0,0,0);return seen(x,y,z,Math.atan2(a,c)*R2D,clamp(Math.atan2(b,Math.hypot(a,c))*R2D,-45,45))},
-        ks=[0,0,0],floor=new Float64Array(FN),setFloor=()=>{for(let i=0;i<FN;i++)floor[i]=Math.max(.12,.12+(ks[Math.round(i*3/FN)%3]-.12)*hw[i])};
+        ks=[0,0,0],fits=[true,true,true],floor=new Float64Array(FN),setFloor=()=>{for(let i=0;i<FN;i++){const j=Math.round(i*3/FN)%3;floor[i]=Math.max(.12,.12+(ks[j]-.12)*hw[i]*g)}};
       // (found by halving: the nearest distance it fits from, to within 2%, or 3 loop-widths at most)
       if(n)for(let j=0;j<3;j++){let k=.3;
         for(const di of[-hold,0,hold]){const i=(j*FN/3+di+FN)%FN,ok=k=>inFrame(F[0]+dX[i]*k*Lr[i]/z,Math.max(1,up(i,k*Lr[i]/z)),F[2]+dZ[i]*k*Lr[i]/z);
-          if(ok(k))continue;let a=k,b=3;if(ok(b))while(b/a>1.02){const m=Math.sqrt(a*b);if(ok(m))b=m;else a=m}k=b}
-        ks[j]=k}
+          if(ok(k))continue;if(!ok(3)){fits[j]=false;break}let a=k,b=3;while(b/a>1.02){const m=Math.sqrt(a*b);if(ok(m))b=m;else a=m}k=b}
+        ks[j]=fits[j]?k:0}
       // round a tall form: on whichever side the loop is already on where it comes closest, held for the whole pass, so it never flips across
       const passes=[];
       L.forEach((I,k)=>{if(kind[k]!==2)return;const wx=I.c[0]-F[0],wz=I.c[2]-F[2],w2=wx*wx+wz*wz,Rk=R[k],hit=new Int8Array(FN),T1=new Float64Array(FN),T2=new Float64Array(FN),pj=new Float64Array(FN);
@@ -2116,13 +2120,16 @@
         // and under a form above the flight (one it flies beneath): the crane never lifts it into one, held down the same way, early and eased
         const roof=new Float64Array(FN);for(let i=0;i<FN;i++)roof[i]=h0[i]+dH;
         L.forEach((I,k)=>{if(kind[k]!==0)return;for(let i=0;i<FN;i++){const dx=X[i]-I.c[0],dz=Z[i]-I.c[2],d2=dx*dx+dz*dz;if(d2<R[k]*R[k])roof[i]=Math.min(roof[i],I.c[1]-Math.sqrt(R[k]*R[k]-d2))}});
-        const lift=blurC(spreadC(need,w),w),under=blurC(lowC(roof,w),w),Dl=[0,1,2].map(j=>r[j*FN/3]*Lr[j*FN/3]);for(let i=0;i<FN;i++)Y[i]=Math.max(1,Math.min(up(i,Dl[Math.round(i*3/FN)%3]),under[i]),lift[i]);
-        for(let i=0;i<FN;i++){const j=(i+1)%FN,k=(i+FN-1)%FN,[dx,dy,dz,gy,gd]=aim(X[i],Y[i],Z[i],X[j]-X[k],Y[j]-Y[k],Z[j]-Z[k],1-hw[i]),yw=Math.atan2(dx,dz);
+        // the crane and the ceiling together come down no faster than 38 in a second (it starts down early rather than dropping under a form at the last moment); a short form is still hopped as before
+        const lift=blurC(spreadC(need,w),w),under=blurC(lowC(roof,w),w),Dl=[0,1,2].map(j=>r[j*FN/3]*Lr[j*FN/3]),hy=new Float64Array(FN),c=38*50/FN;
+        for(let i=0;i<FN;i++)hy[i]=Math.min(up(i,Dl[Math.round(i*3/FN)%3]),under[i]);if(!tall)for(let pass=0;pass<2;pass++)for(let i=0;i<2*FN;i++){const a=i%FN,f=(i+1)%FN,bk=(FN-1-a),bp=(bk+FN-1)%FN;hy[f]=Math.min(hy[f],hy[a]+c);hy[bp]=Math.min(hy[bp],hy[bk]+c)}
+        for(let i=0;i<FN;i++)Y[i]=Math.max(1,hy[i],lift[i]);
+        for(let i=0;i<FN;i++){const j=(i+1)%FN,k=(i+FN-1)%FN,[dx,dy,dz,gy,gd]=aim(X[i],Y[i],Z[i],X[j]-X[k],Y[j]-Y[k],Z[j]-Z[k],1-hw[i]*g),yw=Math.atan2(dx,dz);
           GY[i]=gy;GD[i]=gd;cy[i]=Math.cos(yw);sy[i]=Math.sin(yw);P[i]=clamp(Math.atan2(dy,Math.hypot(dx,dz))*R2D,-45,45)}
         const wl=Math.round(FN*.05),C=blurC(cy,wl),S=blurC(sy,wl),Pb=blurC(P,wl),yaw=new Float64Array(FN);for(let i=0;i<FN;i++)yaw[i]=Math.atan2(S[i],C[i])*R2D;
         // then the pictures it will really show while it holds at the far points (smoothing and all) are checked: one still cropping a form goes a little further out
         // (not when you've pinched in closer than normal: then cropping is what you asked for)
-        let more=false;if(n&&round<6&&z>=.99)ks.forEach((k,j)=>{if(k>=3)return;for(let di=-hold;di<=hold;di++){const i=(j*FN/3+di+FN)%FN;if(!seen(X[i],Y[i],Z[i],yaw[i],Pb[i])){ks[j]=Math.min(3,Math.max(k,r[i])*1.05);more=true;return}}});
+        let more=false;if(n&&round<6&&z>=.99)ks.forEach((k,j)=>{if(k>=3||!fits[j])return;for(let di=-hold;di<=hold;di++){const i=(j*FN/3+di+FN)%FN;if(!seen(X[i],Y[i],Z[i],yaw[i],Pb[i])){ks[j]=Math.min(3,Math.max(k,r[i])*1.05);more=true;return}}});
         if(!more)return{X,Y,Z,yaw,pit:Pb,need:lift,H:Hb,gy:blurC(GY,wl),gd:blurC(GD,wl)}}}
     function initFly(){const s=stage,E=st().eye;s.fly=flyPlan();s.dy=0;s.dirty=false;let best=0,bd=1e18;for(let i=0;i<FN;i++){const d=(s.fly.X[i]-E.x)**2+(s.fly.Z[i]-E.z)**2;if(d<bd){bd=d;best=i}}s.u=best/FN}
     function applyFly(){const s=stage,f=s.fly;if(!f)return;const fi=(s.u%1+1)%1*FN,i=Math.floor(fi)%FN,j=(i+1)%FN,k=fi-Math.floor(fi),at=a=>a[i]+(a[j]-a[i])*k;
@@ -2524,7 +2531,7 @@
     let capturing=false;
     function offscreen(fn){const L=['grid','perspective','ghost','guides','shapes','points','overlay','lineage'],keep={svg:els.svg},hit=guyHit,root=els.svg.cloneNode(false),mine={svg:root};
       L.forEach(k=>keep[k]=els[k]);els.svg.childNodes.forEach(n=>{const k=L.find(k=>els[k]===n),c=n.cloneNode(!k);if(k)mine[k]=c;root.appendChild(c)});
-      Object.assign(els,mine);capturing=true;try{return fn(root)}finally{capturing=false;guyHit=hit;Object.assign(els,keep)}}
+      const waiting=!!raf;Object.assign(els,mine);capturing=true;try{return fn(root)}finally{capturing=false;guyHit=hit;Object.assign(els,keep);if(waiting)paint()}}   // (a redraw the screen was waiting for still happens)
     function onCanvasView(fn){fit();const keep=[view.s,view.ox,view.oy],{w,h}=st().canvas;view.s=Math.min(630/w,518/h);view.ox=450;view.oy=350;canon=true;try{return fn()}finally{[view.s,view.ox,view.oy]=keep;canon=false}}
     // every line of the drawing as its own stroke, in inches from the canvas's top-left corner, in the order the layers stack
     function strokes(){const out=[],ord={grid:0,guides:1,shapes:2,points:3};return onCanvasView(()=>{sink=out;const keepHit=guyHit;try{render()}finally{sink=null;guyHit=keepHit}const R=canvasRect(),k=view.s;
