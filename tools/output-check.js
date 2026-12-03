@@ -3,6 +3,8 @@
 // Every check reads the real downloaded file (SVG, zip or PNG) with its own small reader, and compares it with the lines in the screen drawing,
 // which are read sub-path by sub-path straight from the page, never through the Studio's own reader.
 const { chromium } = require(process.env.PLAYWRIGHT || 'playwright');
+const __editFace = () => { try { if (!localStorage.getItem('locus-face')) localStorage.setItem('locus-face', 'edit'); } catch { } };
+{ const __c = chromium, __l = __c.launch.bind(__c); __c.launch = async (...a) => { const b = await __l(...a), nc = b.newContext.bind(b), np = b.newPage.bind(b); b.newContext = async (...o) => { const c = await nc(...o); if (!(o[0] && (o[0].hasTouch || o[0].isMobile))) return c; const ai = c.addInitScript.bind(c); await ai(__editFace); c.addInitScript = async (...x) => { const r = await ai(...x); await ai(__editFace); return r; }; return c; }; b.newPage = async (...o) => { const pg = await np(...o); if (o[0] && (o[0].hasTouch || o[0].isMobile)) await pg.context().addInitScript(__editFace); return pg; }; return b; }; }   // every check opens the editor face, as before; Stage has its own checks
 const path = require('path'), fs = require('fs'), os = require('os'), zlib = require('zlib'), { spawnSync } = require('child_process');
 const file = path.resolve(process.argv[2] || path.join(__dirname, '..', 'index.html'));
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'locus-out-'));

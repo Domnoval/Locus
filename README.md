@@ -64,6 +64,38 @@ The solids are 3D, so they start from canonical coordinates (noted on every vert
 
 Two worlds, both designed on purpose. **Night instrument** is the default: blue-black ground, bone-white hairlines, slate construction circles, one cinnabar accent on whatever the current step just built, and gold for lineage traces. **Geometer's notebook** is the light mode: warm paper with a faint grain, graphite lines, blue-pencil construction circles and red-pencil accents. Every centre is a compass pinhole. The theme button cycles System → Night → Paper and remembers your choice. Type is Instrument Serif for the figure's name, IBM Plex Sans for the interface, and IBM Plex Mono for labels and readouts. Panels are hairline rules rather than cards.
 
+## Stage (the moving picture)
+
+On a phone, Perspective opens on **Stage**: your scene full screen and moving, so you can see a form from every side before you paint one of them. Your canvas shows as a frame in the accent colour, with the scene round it set back: what's inside the frame is what you keep.
+
+- **Orbit** turns round the forms like a turntable. Pick it again for the next kind:
+  - *Turn* keeps height and tilt, so your verticals stay as you set them.
+  - *Rise* swings up to look down on the forms and back, at the same distance. From a view that's already high, it swings down toward eye level instead.
+  - *Rock* swings 25° either side of one view.
+- **Fly** swoops through the group. Three times a loop it dives in among the forms and low, then climbs out wide to show the whole, lingering there so there's a whole view to catch. It hops the short forms and goes round the tall ones, always facing into the group. A tall scene (a tower, a vortex) is climbed: Fly spirals up past the top and back down. A wide flat one is crossed higher, looking down over it. The path is planned for the whole loop, so it never lurches.
+- **Build** lays the construction down as it moves: horizon and floor; then the forms one copy at a time, each new copy drawing its lines out to the vanishing points; then the light; then the vanishing points. It stays built.
+
+How to drive it:
+- **Tap** stops the picture to study it. **Keep this frame** at the bottom keeps it; **Easel** opens it to paint from. **Tap the picture** to carry on.
+- **Drag** swings round by hand; the motion picks up from where you let go.
+  - Up and down swings over the forms at the same distance, so they stay the same size.
+  - While stopped in Orbit, a drag turns the view in 15° steps, for comparing fixed views. In Fly it moves you along the path.
+- **Two fingers** come closer or step back.
+- **Hold anywhere** and a ring opens under your thumb: Orbit · Fly · Build · Frames · Scenes · Edit.
+  - Slide onto one and let go.
+  - Or let go in the middle and the ring waits for a tap.
+  - The ring's middle shows the speed; tap it for 1×, 2× or ½×.
+
+Frames and the editor:
+- **Frames** lists the frames you kept, along one strip at the bottom. Tap one to go back to it, or open it at the Easel to paint from.
+- Frames belong to their scene: another scene shows its own, and coming back brings yours back. A scene you've changed keeps its own frames, apart from the stock one. A frame you let go stays gone, unless you keep that view again. A file you open keeps the frames it holds.
+- Going back to a kept frame is never a step in your undo history, and undo never takes your kept frames.
+- Back (or Escape) closes the ring or a strip first. From the Easel it returns to Stage.
+- **Edit** opens the full editor below; the ▶ button in its top bar brings Stage back.
+- Stage never moves the view you composed in the editor. That view is what gets saved, and it's there when you come back.
+- Locus remembers which of the two you were last in.
+- With a mouse, Perspective opens on the editor. `?face=stage` or `?face=edit` picks one from the address.
+
 ## Perspective planner
 
 Open the **Perspective** tab at the top of the sidebar. It's built around the real situation: you, standing in front of a canvas, imagining a room full of forms, and wanting a picture you can paint from.
@@ -245,7 +277,7 @@ tools/                  Playwright checks (see below)
 
 ```
 npm i -D playwright       # or set PLAYWRIGHT to an existing install
-node tools/verify.js              # 339 pass/fail checks: kernel provenance, 78 chords, Flower r = d, √3, the Sri Yantra, planner VPs and arcs, hidden lines, drag, export, and the planner on an emulated Galaxy S24 and Galaxy Tab S9 (upright and on its side) driven by real touch events …
+node tools/verify.js              # 396 pass/fail checks: kernel provenance, 78 chords, Flower r = d, √3, the Sri Yantra, planner VPs and arcs, hidden lines, drag, export, and the planner on an emulated Galaxy S24 and Galaxy Tab S9 (upright and on its side) driven by real touch events …
 node tools/output-check.js        # 56 pass/fail checks on what leaves the Studio, read from the real downloaded files: the same file at any magnification, slide, lock or window size; every line in a print, plotter or stencil file is a line on screen (every figure, four scenes); the grid's letters; thin things hiding what is behind them, against an independent ray cast; PNG shape, name and dpi; depth ink; millimetres (Inkscape reads the size too, if it is installed)
 node tools/sweep.js               # every figure × view × step × overlay, looking for script errors and for a step that does not show its own label; fails if it finds one
 node tools/studio-sweep.js        # print / plotter / stencil for every figure × view × primitive; fails on a script error or a number that is not finite
@@ -256,6 +288,62 @@ node tools/touch-check.js         # phone, tablet and desktop: each mode shows o
 
 ## History
 
+- **v19, Stage**: after "the controls don't make sense, the menu covers the screen… we're trying to make cool reference images of shapes in motion, to understand them, paint them and build them mentally".
+  - A new face on the same engine: the picture full screen and moving, a ring under the thumb, and nothing else on the glass.
+  - Perspective opens on Stage on a touch screen. The editor is one door away.
+  - 12 checks, then 7 more after an independent review (359 in all):
+    - **Picking a scene:** a scene picked while moving kept the old camera, so the forms vanished. It now comes in with its own view.
+    - **Fly:** it lurched (climbing 97 in within half a second) and stared at bare floor. It is now planned for the whole loop:
+      - never inside a form;
+      - turns at 23°/s or less, where it used to whip at up to 1,265°/s;
+      - forms in every one of 16 frames in 11 scenes.
+    - **Build:** it threw errors part-way through Metatron of Metatrons. It now draws the whole figures as they arrive, and stays built.
+    - **Your composed view:** Stage overwrote it, and undo skipped past it. Your view is now set aside, is what gets saved, and comes back when you leave.
+    - **Stray touches:** a tap to put a strip away, or a touch the system takes back, no longer stops the picture or keeps a frame.
+    - **Pausing and keeping:** stopping and keeping are separate, with no message over the paused frame.
+    - **Back:** it now closes the ring or a strip first, and comes back to Stage from the Easel.
+    - **Smaller:** no snap back out after a pinch; coming out of Fly, Orbit returns to your view's distance and height; slow frames no longer slow the motion.
+  - Then 8 more after a second review (367 in all):
+    - **Undo:** Undo on "your scene was replaced" now brings back your view along with your scene.
+    - **Keep:** it is ready again after you drag a stopped picture to another view.
+    - **Kept frames:** they belong to their scene and come back with it.
+    - **Dragging up or down:** it swings over the forms instead of climbing away from them, and Fly tilts to keep looking at them.
+    - **Fly in tall and flat scenes:** it climbs tall scenes past their tops, and crosses flat fields higher, looking down over them.
+    - **Back from the Easel:** it returns to the motion you left, stopped on that frame.
+    - **Pinch:** it draws once a frame.
+    - **The ring:** a second finger cancels a choice.
+    - **The Perspective tab:** on a phone it opens Stage, as launching does.
+  - Then 4 more after a third review (371 in all):
+    - **The frame you keep is the frame you see:** the canvas is drawn in the accent, with the scene round it set back.
+    - **Undo:** going back to a kept frame no longer slips Stage's moving camera into your undo history. Ctrl+Z does nothing on Stage. Undo never takes your kept frames.
+    - **Kept frames:** they're put aside with the scene's forms as well as its name, so a changed scene keeps its own.
+    - **Rise:** from a view that's already high, it now swings down toward eye level.
+    - **Fly:** it lingers where it's widest, gives a lone form more room, and moves a pass that would clash with another fully outside, so it no longer jumps.
+  - Then 5 more after a fourth review (376 in all):
+    - **Shots:** they switch projection again (Fisheye, Straight up). A comment added in the third round had switched this off by accident; the new check fails on that code.
+    - **Undo of a shape change:** it keeps the frames you kept since.
+    - **The Easel:** what you do there (a grid) stays undoable, with your own view in it.
+    - **Leaving Stage mid-glide:** it leaves your view untouched.
+    - **Opening a file, clearing or starting fresh:** each puts the scene's frames aside first.
+  - Then 7 more after a fifth review (383 in all):
+    - **Strips:** a strip opened from a waiting ring no longer takes the rest of the tap that opened it, which used to delete a frame or open the Easel.
+    - **Kept frames:** every piece of work keeps its own frames through undo, even against a scene of the same name.
+    - **Stage on screen:** Stage opens with no message left over the picture, and on Stage the keyboard is Space and Escape only.
+    - **At the Easel:** Shots leave no undo steps, and a double tap adds no cube.
+    - **Gestures:** a tap mid-glide carries on smoothly, in your own projection. A ring pushed in from the edge needs a real slide.
+  - Then 3 more after a sixth review, which judged Stage ready for daily use (386 in all):
+    - **The Easel's history:** steps taken there no longer cost a frame on a later Undo or Redo.
+    - **Undo across two picks of the same scene:** it never loses the newer frame. Frames put aside for a scene add up, and letting one go removes it from the store too.
+    - **Stage during a Shot's glide:** it takes the view the Shot lands on.
+    - **The Easel's label:** a kept frame now reads "Kept frame".
+  - Then 4 more after a focused seventh review (390 in all):
+    - **Frames you let go:** whether you let one go or the 24-frame limit pushed it out, it stays gone. No put-aside store, changed copy of the scene or undo brings it back, unless you keep that very view again.
+    - **The Easel:** with a full undo history, a step there is still found by the step you were on, so it carries your own view.
+  - Then 6 more after three focused reviews (396 in all):
+    - **The "let go" memory is per scene.** The same view kept in two scenes is two frames.
+    - **A Keep file you open keeps all its frames,** even ones let go since you saved it, for as long as you work in it. Undoing the open leaves a let-go frame gone.
+    - **A damaged put-aside store is skipped.** Keeping and letting go still work.
+    - **Letting a frame go:** if you've opened the same file twice, it goes from both copies. After a reload, the scene you were working in keeps its frames as its own.
 - **v18, Sticky floor**: after "the controls just aren't intuitive", and six threads of research on why (`reports/Natural controls for Locus.md` in the Claude Master Folder).
   - The grabbed point stays exactly under your finger (Steady's speed cap, which made shapes lag behind the finger, is gone); a depth limit near the horizon replaces it.
   - Gestures are decided on first touch: tap chooses, hold picks up, drag on an unchosen shape slides the picture, two-finger twist turns the chosen shape past an 11.25° dead-zone.
