@@ -114,6 +114,30 @@ const closedPts = s => s.closed ? [...s.pts, s.pts[0]] : s.pts;
   const { ctx, page } = await open();
   // --- Geometry: every figure in plan, axonometric and perspective, at its last step ---
   await page.evaluate(() => { const S = window.__studio; S.ST.mode = 'print'; S.ST.sheet = 'off'; S.ST.page = '36x48'; S.ST.orient = 'portrait'; S.ST.margin = 50; Object.keys(S.ST.layers).forEach(k => S.ST.layers[k].on = true); });
+  // Fibonacci owns its physical scale in a flat Plan. Check real downloads
+  // at the default and double size, then put Studio back in page-fit mode
+  // to exercise exactly the same 36 × 48 contract as the other figures.
+  await page.selectOption('#pattern', 'fibonacci');
+  for (const w of [8,16]) {
+    await page.fill('#fibW', String(w)); await page.press('#fibW','Tab');
+    const mm = w / 8 * 25.4;
+    const template = (await grab(page,'#fibExport')).buf.toString();
+    const radii = [...template.matchAll(/ A([\d.]+) ([\d.]+) 0 0 ([01]) /g)];
+    const ok = radii.length === 5 && radii.every((q,i)=>q[1]===q[2] && q[3]==='0' && Math.abs(+q[1]-mm*[5,3,2,1,1][i])<1e-8);
+    check('Fibonacci template: five true quarter arcs and seven circles, '+w+' in',
+      ok && (template.match(/<circle /g)||[]).length===7 && template.includes('width="'+w*25.4+'mm"'), {w,radii:radii.map(q=>q[1])});
+    await studio(page,true);
+    const actual = parseSvg((await grab(page,'#stDownload')).buf.toString());
+    const ring = actual.strokes.filter(st=>st.layer==='construction' && st.closed);
+    const [x0,y0,x1,y1] = boxOf(ring[0].pts);
+    check('Fibonacci Studio: preserve paper size and Seed location, '+w+' in',
+      actual.width===w*25.4+'mm' && actual.height===w*5/8*25.4+'mm' && ring.length===7 &&
+      [x0,y0,x1,y1].every((v,i)=>Math.abs(v-mm*[1,2,3,4][i])<.011),
+      {w,root:[actual.width,actual.height],firstCircle:[x0,y0,x1,y1]});
+    await studio(page,false);
+  }
+  await page.click('#fibReset'); await studio(page,true);
+  await page.uncheck('#fibActual'); await studio(page,false);
   const figures = await page.$$eval('#pattern option', os => os.map(o => [o.value, o.textContent]));
   for (const [pat, title] of figures) { const det = {}; let ok = true;
     for (const view of ['plan', 'axon', 'perspective']) { await studio(page, false); await page.selectOption('#pattern', pat); await page.click(`#viewMode button[data-mode="${view}"]`); await page.$eval('#step', el => { el.value = el.max; el.dispatchEvent(new Event('input', { bubbles: true })); });
@@ -301,7 +325,7 @@ const closedPts = s => s.closed ? [...s.pts, s.pts[0]] : s.pts;
     const f1 = v => +v.toFixed(3);
     const waitChecked = async () => { await page.waitForFunction(() => !/checking/i.test(document.querySelector('#studioStats').textContent), null, { timeout: 180000 }); };
     const figure = async (pat, view = 'plan', step) => { await studio(page, false); await page.selectOption('#pattern', pat); await page.click(`#viewMode button[data-mode="${view}"]`); await page.$eval('#step', (el, step) => { el.value = step || el.max; el.dispatchEvent(new Event('input', { bubbles: true })); }, step); await page.evaluate(() => { if (window.__state.autoRotate) document.querySelector('#autoRotateBtn').click(); }); await page.waitForTimeout(50); };
-    const setPage = (patch, which) => page.evaluate(([patch, which]) => { const S = window.__studio; Object.assign(S.ST, { sheet: 'off', orient: 'portrait', margin: 50, ...patch }); Object.keys(S.ST.layers).forEach(k => S.ST.layers[k].on = which.includes(k)); }, [patch, which]);
+    const setPage = (patch, which) => page.evaluate(([patch, which]) => { if(window.__state.pattern==='fibonacci')window.__state.fibActual=false; const S = window.__studio; Object.assign(S.ST, { sheet: 'off', orient: 'portrait', margin: 50, ...patch }); Object.keys(S.ST.layers).forEach(k => S.ST.layers[k].on = which.includes(k)); }, [patch, which]);
     const lines = svg => svg.strokes.filter(s => !s.filled).map(closedPts);
     // an index of segments: the distance from any point to the nearest line (capped)
     const segIndex = L => { const cell = 5, grid = new Map(), segs = []; L.forEach(P => { for (let i = 1; i < P.length; i++) { const a = P[i - 1], b = P[i], k = segs.length; segs.push([a, b]); const n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / (cell / 2))), seen = new Set();
