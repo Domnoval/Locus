@@ -9,7 +9,9 @@ Either way, the Studio panel sends the result off the screen at real size: print
 
 Started September 2026. One HTML file, no dependencies, no build step.
 
-**Live:** https://claude.ai/artifact/Dd9YXEXD7ixMpePpwSpnHo  ·  **App:** https://domnoval.github.io/Locus/ (once GitHub Pages is on, see below)  ·  **Local:** open `index.html` in any browser.
+[Open Locus](https://domnoval.github.io/Locus/) · [Draw a Fibonacci spiral](https://domnoval.github.io/Locus/?figure=fibonacci) · [Original prototype](https://claude.ai/artifact/Dd9YXEXD7ixMpePpwSpnHo)
+
+For local use, open `index.html` in a browser.
 
 ## Install on Android
 
@@ -19,6 +21,7 @@ Locus installs as an app: an icon on your home screen that opens full screen, st
 2. Tap **Install** on the banner. If you dismissed the banner, use the **⤓ Install Locus** button in the Scene tab, or Chrome's ⋮ menu → **Install app**.
 3. Open it from the home screen. Long-press the icon for its shortcuts:
    - **At the easel** opens straight into Reference view.
+   - **Fibonacci** opens the five compass arcs in Plan.
    - **Perspective** and **Geometry** open in those modes.
 
 Once installed, Locus keeps the screen awake in Reference view, and snaps give a small vibration under your finger. It updates itself when you're online: the newest version loads when the network answers within 3 seconds, and otherwise the saved copy opens.
@@ -28,7 +31,7 @@ Once installed, Locus keeps the screen awake in Reference view, and snaps give a
 ## What's in it
 
 - **Perspective planner:** boxes of any size, repeated in rows, grids, towers, rings around you and arches over you. Linear perspective (1, 2 or 3 point, exact vanishing points) or curvilinear (every edge an exact circle you can swing with a pin and string). Measurements to mark on your canvas, and Studio output at the canvas's real size.
-- **11 figures:** Seed, Flower, Metatron's Cube (2D and 3D), the five Platonic solids, Vesica, and the Sri Yantra. Each one is a timeline you can scrub step by step.
+- **13 figures:** Continuum, Fibonacci, Seed, Flower, Metatron's Cube (2D and 3D), the five Platonic solids, Vesica, and the Sri Yantra. Each one is a timeline you can scrub step by step.
 - **Views:** plan, axonometric, and 1/2/3-point perspective. Undo and redo cover everything.
 - **Studio outputs**, built from whatever figure, step and view is on screen:
   - *Print SVG*: true millimetres, one layer per group, real pen widths.
@@ -43,6 +46,46 @@ Once installed, Locus keeps the screen awake in Reference view, and snaps give a
     - The Sri Yantra's sheet prints its nine levels as a table and places the triangles from them. The Continuum's prints the heights that lift its plane figure into the cubes.
     - **A scene** gets its canvas size, centre of vision and viewing distance, the horizon, the squaring grid, the vanishing point of every direction any shape's edges run in (with how far off the canvas each one is), and every visible corner of every shape, across and up, keyed to a numbered drawing. A curvilinear scene gets its corners and a plain note that straight-line vanishing points do not apply.
     - Crowded places on a key drawing are enlarged beside it, so no two names sit on top of each other.
+
+## Fibonacci at the easel
+
+In Geometry, tap **Construction** on a phone, then **Fibonacci**. The panel
+folds down to show the full drawing. Tap **Construction** again for settings.
+On a desktop,
+use the Fibonacci shortcut beside Construction or choose it in the menu.
+[Open the full drawing](https://domnoval.github.io/Locus/?figure=fibonacci) directly.
+The shortcut keeps your last canvas dimensions. **Reset 8 × 5** restores the
+starter drawing. Use **Start over** and the timeline to draw the squares, then one quarter circle at a time. The numbered
+buttons jump straight to an arc. Each move gives the radius, the pin location,
+the start and end points, and the direction to swing. All pairs in the Fibonacci
+panel and its actual-size setting-out sheet go **right and down from the upper
+left**. Other Geometry sheets keep their usual bottom-left origin.
+
+On the 8 × 5 inch starter canvas, the side lengths are 5, 3, 2, 1 and 1 inches.
+The four pivots are A (3, 5), B (3, 3), C (2, 3) and D (2, 4). Pin at C with
+a one-inch opening and place the next circle at D. This fits the whole Seed
+and the last two arcs trace the same half circle at D. The 2-inch arc shares
+the Seed's center but has twice its radius. The Flower extends past this frame.
+
+- Width and height track one another with **Lock 8:5**. Unlock for a custom
+  canvas. The largest matching set of squares is centered without stretching.
+  **Swap** changes orientation. **Flip H** and **Flip V** reverse the drawing.
+  Change between inches, cm and mm without resizing. The range is 0.25–480 in per side.
+- **Compare golden spiral** aligns both curves at the start and at the first
+  join. Each quarter turn divides the logarithmic radius by φ. The dots mark
+  the two current endpoints and the panel measures their straight-line
+  separation. After five quarter turns the gap is about 0.28514 in on the
+  starter canvas. It depends on scale and on how the curves were aligned.
+- **Actual-size SVG** makes a flat, layered template through the current
+  step with native circular arcs. Points controls the pivot marks. The optional
+  logarithmic curve is sampled. Print at 100% and check the smallest square.
+- In **Studio**, unrotated Plan starts at the exact canvas size. Construction
+  carries the lattice, Figure the squares and optional comparison, Accent the
+  Fibonacci arcs. The sheet edge trims overhangs. Changing the visible layers
+  leaves the scale fixed. Use the setting-out sheet for a pivot table and print
+  check rules, or tile larger work. Disable **Use Fibonacci canvas size at 100%**
+  for standard paper fitting. Rotated and projected views always use that fitting.
+  The ordinary toolbar Export makes a screen picture.
 
 ## How a figure is made
 
@@ -276,9 +319,11 @@ tools/                  Playwright checks (see below)
 ## Checks
 
 ```
+node tools/fibonacci-check.js     # 144 configurations, 864 SVG steps, no dependencies
 npm i -D playwright       # or set PLAYWRIGHT to an existing install
-node tools/verify.js              # 403 pass/fail checks: kernel provenance, 78 chords, Flower r = d, √3, the Sri Yantra, planner VPs and arcs, hidden lines, drag, export, and the planner on an emulated Galaxy S24 and Galaxy Tab S9 (upright and on its side) driven by real touch events …
-node tools/output-check.js        # 56 pass/fail checks on what leaves the Studio, read from the real downloaded files: the same file at any magnification, slide, lock or window size; every line in a print, plotter or stencil file is a line on screen (every figure, four scenes); the grid's letters; thin things hiding what is behind them, against an independent ray cast; PNG shape, name and dpi; depth ink; millimetres (Inkscape reads the size too, if it is installed)
+node tools/verify.js              # Geometry and behavior checks including kernel provenance, 78 chords, Flower r = d, √3, the Sri Yantra, planner VPs and arcs, hidden lines, drag, export, and the planner on an emulated Galaxy S24 and Galaxy Tab S9 (upright and on its side) driven by real touch events …
+node tools/keep-check.js          # Save, reopen, restore, undo, and recover from damaged settings
+node tools/output-check.js        # Checks on what leaves the Studio, read from the real downloaded files: the same file at any magnification, slide, lock or window size; every line in a print, plotter or stencil file is a line on screen (every figure, four scenes); the grid's letters; thin things hiding what is behind them, against an independent ray cast; PNG shape, name and dpi; depth ink; millimetres (Inkscape reads the size too, if it is installed)
 node tools/sweep.js               # every figure × view × step × overlay, looking for script errors and for a step that does not show its own label; fails if it finds one
 node tools/studio-sweep.js        # print / plotter / stencil for every figure × view × primitive; fails on a script error or a number that is not finite
 node tools/pwa-check.js           # serves the repo over http, asks Chrome whether Locus is installable, launches it offline, and tries the shortcuts and the install offer

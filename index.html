@@ -360,6 +360,9 @@
     body.pv-touch .pv-sheet-bar,body.pv-touch .sidebar>.brand,body.pv-touch #appMode{grid-column:1/-1}
     body.pv-touch .sidebar[data-sheet="half"]{transform:translateY(40dvh)}
     body.pv-touch .sidebar[data-sheet="full"]{transform:translateY(0)}
+    /* Only 48 of the panel's 88 viewport units are visible in the half position.
+       Leave enough scroll range for the last control to clear the screen edge. */
+    body.pv-touch:not(.pv-side) .sidebar[data-sheet="half"]::after{content:"";height:calc(40dvh - 8px)}
     body.pv-touch .pv-sheet-bar{display:block;position:sticky;top:0;z-index:2;background:var(--paper);padding:8px 0 6px;margin:0 -14px;padding-left:10px;padding-right:10px;touch-action:none;cursor:grab}
     .pv-grip{width:44px;height:5px;border-radius:3px;background:var(--strong);margin:0 auto 8px}
     .pv-tabs{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}
@@ -572,6 +575,47 @@
       body:not(.pv-app):not(.pv-touch) .steps{align-self:start}   /* the timeline's row keeps room for the chapter names, so the drawing is the same height for every figure */
       body:not(.pv-app):not(.pv-touch) .canvas-wrap,body:not(.pv-app):not(.pv-touch) .canvas-wrap #geometry{min-height:0;height:100%}
     }
+    .construction-head{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:8px;column-span:all}
+    .construction-head .label{margin:0}
+    #fibQuick{display:inline-flex;align-items:center;gap:7px;color:var(--ink);background:transparent;
+      border:1px solid var(--strong);padding:5px 9px;font:500 11px "IBM Plex Mono",monospace;cursor:pointer}
+    #fibQuick svg{color:var(--accent)}
+    #fibQuick:hover,#fibQuick:focus-visible{border-color:var(--accent)}
+    body.pv-touch #fibQuick{min-height:42px}
+    body.pv-touch:not(.pv-app) .pv-tabs [data-g][data-t="scene"]{flex-grow:1.5}
+    #fibPanel{margin-top:12px;font-size:12px}
+    #fibPanel[hidden],#fibPlan[hidden],#fibSizeRow[hidden],#fibDiff[hidden]{display:none}
+    #fibPanel button{cursor:pointer}
+    .fib-size,.fib-actions,.fib-title{display:flex;align-items:center;gap:5px}
+    .fib-title{justify-content:space-between;border-top:1px solid var(--strong);margin-top:12px}
+    .fib-title .label{margin:0}
+    .fib-title button{background:transparent;color:var(--accent);padding:9px 0 9px 6px;font-size:12px}
+    .fib-size label{color:var(--muted);min-width:0;flex:1}
+    .fib-size label:last-child{flex:0 0 62px}
+    .fib-size input,.fib-size select{box-sizing:border-box;border-radius:2px;width:100%;min-width:0;height:38px;margin-top:4px;padding:5px 7px;border:1px solid var(--strong);background-color:var(--canvas);color:var(--ink);font:14px monospace}
+    .fib-size input{appearance:textfield}
+    .fib-size input::-webkit-inner-spin-button{appearance:none}
+    .fib-actions{margin:8px 0}
+    #fibPanel .fib-actions button{min-width:0;flex:auto;padding:8px 3px;font-size:12px;white-space:nowrap}
+    #fibPanel .fib-actions button:first-child{flex-grow:1.35}
+    #fibPanel #fibSteps button{flex:1;padding:7px 0;font:12px monospace}
+    #fibPanel #fibSteps button.active{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+    #fibPanel #fibCompare,#fibExport,#fibPlan{width:100%;justify-content:center;margin-top:9px}
+    #fibPanel #fibCompare.active{background:var(--focus);color:var(--paper)}
+    #fibPanel .fib-instruction{margin:6px 0 0;padding:8px 10px;line-height:1.5;color:var(--ink);background:var(--canvas);border-left:2px solid var(--accent);font-variant-numeric:tabular-nums}
+    #fibDiff{color:var(--ink)}
+    #overlayLayer .fib-pivot{font-size:15px;fill:var(--ink)}
+    #fibGuide{display:none}
+    @media(max-width:600px){
+      #overlayLayer .fib-pivot{font-size:28px;stroke-width:6px}
+      body.pv-touch:not(.pv-app):not(.pv-side) #fibGuide{
+        display:block;margin:4px 0 0;padding:7px 10px;border-left:2px solid var(--accent);
+        font:13px/1.45 "IBM Plex Sans",sans-serif;font-variant-numeric:tabular-nums;background:var(--panel)
+      }
+    }
+    #fibSizeRow{margin:6px 0 10px}
+    body.pv-touch #fibPanel button,body.pv-touch .fib-size :is(input,select){min-height:42px}
+    body.pv-touch #fibPanel{column-span:all}
   </style>
 </head>
 <body>
@@ -583,9 +627,41 @@
     <div class="segmented two app-switch" id="appMode" role="group" aria-label="Mode"><button data-app="geometry" type="button">Geometry</button><button data-app="perspective" type="button">Perspective</button></div>
     <div class="side-group" id="geoSide">
     <section class="panel">
-      <label class="label" for="pattern">Construction</label>
+      <div class="construction-head">
+        <label class="label" for="pattern">Construction</label>
+        <button id="fibQuick" type="button" aria-controls="fibPanel">
+          <svg width="23" height="16" viewBox="-1 -1 18 12" aria-hidden="true" fill="none" stroke="currentColor">
+            <path d="M0 0H16V10H0Z M6 0V10 M0 6H6 M4 6V10 M4 8H6" stroke-width=".6" opacity=".6"/>
+            <path d="M16 10A10 10 0 0 0 6 0A6 6 0 0 0 0 6A4 4 0 0 0 4 10A2 2 0 0 0 6 8A2 2 0 0 0 4 6"/>
+          </svg>Fibonacci
+        </button>
+      </div>
       <select id="pattern"></select><!-- options come from REGISTRY -->
       <p class="pattern-note" id="patternNote">Seven equal circles unfold from a single radius.</p>
+      <div id="fibPanel" hidden>
+        <div class="fib-title"><span class="label">Canvas</span><button type="button" id="fibReset">Reset 8 × 5</button></div>
+        <div class="fib-size">
+          <label>Width<input id="fibW" inputmode="decimal" type="number" step="any"></label>
+          <label>Height<input id="fibH" inputmode="decimal" type="number" step="any"></label>
+          <label>Units<select id="fibUnits"><option>in</option><option>cm</option><option>mm</option></select></label>
+        </div>
+        <div class="fib-actions">
+          <button class="chip" type="button" id="fibLock">Lock 8:5</button><button class="chip" type="button" id="fibSwap">Swap</button>
+          <button class="chip" type="button" id="fibX">Flip H</button><button class="chip" type="button" id="fibY">Flip V</button>
+        </div>
+        <div class="segmented" role="group" aria-label="Compass lattice" id="fibRing">
+          <button type="button" data-ring="0">Off</button><button type="button" data-ring="1">Seed</button><button type="button" data-ring="2">Flower</button>
+        </div>
+        <p id="fibAbout" class="pattern-note"></p>
+        <button class="chip" type="button" id="fibCompare">Compare golden spiral</button>
+        <p id="fibDiff" class="pattern-note" aria-live="polite" hidden></p>
+        <div class="fib-title"><span class="label">Compass</span><button type="button" id="fibStart">Start over</button></div>
+        <div id="fibSteps" class="fib-actions" role="group" aria-label="Show through arc"></div>
+        <p class="fib-instruction" id="fibMove" aria-live="polite"></p>
+        <button class="action primary" type="button" id="fibExport">Actual-size SVG</button>
+        <p class="picker-note">Flat template through this step. Print at 100%. For tiled pages, use Studio.</p>
+        <button class="chip" type="button" id="fibPlan" hidden>Return to the flat drawing</button>
+      </div>
       <div class="toggle-row" id="geoFileRow" style="margin-top:12px"><button class="chip" id="geoSaveFile" type="button" title="Save this figure, its step, view and settings as a small file, to keep or to open on another device">Save figure file</button><button class="chip" id="geoOpenFile" type="button" title="Open a figure or scene file saved from Locus. It replaces what is here; Undo brings it back">Open figure file</button></div>
     </section>
     <section class="panel">
@@ -730,6 +806,7 @@
     </header>
 
     <div class="pv-shots" id="pvShots" role="toolbar" aria-label="Shots: classic viewpoints, framed on your canvas"></div>
+    <p id="fibGuide" hidden></p>
     <div class="canvas-wrap" id="canvasWrap">
       <svg id="geometry" viewBox="0 0 900 700" role="img" tabindex="0" aria-labelledby="svgTitle svgDesc">
         <title id="svgTitle">Sacred geometry construction</title><desc id="svgDesc">An interactive geometric construction drawing.</desc>
@@ -787,6 +864,7 @@
     <p class="st-note" data-for="plotter">One path per stroke, one numbered layer per pen, overlapping chords merged so no line is drawn twice, and strokes ordered to keep pen-up travel short. Layer numbers work with AxiDraw’s layer mode.</p>
     <p class="st-note" data-for="stencil">Each layer becomes its own sheet. Lines become slots of the width you set, and every stretch of slot between two crossings keeps at least one bridge. The shapes are then checked for pieces that would still drop out; where one would, a bridge is added if there is room, and if there is not you are told how much falls out. Black is cut. The corner crosses are cut too, so you can register each sheet on the wall.</p>
     <section><span class="label">Size</span>
+      <label class="st-check" id="fibSizeRow" hidden><input type="checkbox" id="fibActual">Use Fibonacci canvas size at 100%</label>
       <p class="st-note" id="stCanvasNote" hidden></p>
       <label class="st-field">Sheet<select id="stPage"></select></label>
       <div class="st-row" id="stCustom"><label class="st-field">Width mm<input type="number" id="stW" min="50" step="1"></label><label class="st-field">Height mm<input type="number" id="stH" min="50" step="1"></label></div>
@@ -826,8 +904,100 @@
   const NS='http://www.w3.org/2000/svg';
   const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
   const els={svg:$('#geometry'),grid:$('#gridLayer'),perspective:$('#perspectiveLayer'),guides:$('#guideLayer'),shapes:$('#shapeLayer'),points:$('#pointLayer'),overlay:$('#overlayLayer'),lineage:$('#lineageLayer'),ghost:$('#ghostLayer'),pattern:$('#pattern'),title:$('#patternTitle'),note:$('#patternNote'),phase:$('#phaseLabel'),step:$('#step'),caption:$('#stepCaption'),breakpoints:$('#stepBreakpoints'),readout:$('#stepReadout'),status:$('#statusLine'),rotation:$('#rotation'),tilt:$('#tilt'),depth:$('#depth'),weight:$('#weight'),horizon:$('#horizon'),perspectiveControls:$('#perspectiveControls'),badge:$('#canvasBadge'),play:$('#playBtn'),speed:$('#speed'),wrap:$('#canvasWrap'),toast:$('#toast'),undo:$('#undoBtn'),redo:$('#redoBtn'),autoRotate:$('#autoRotateBtn')};
-  const state={app:'geometry',pv:null,pattern:'continuum',mode:'axon',primitive:'flat',perspectivePoints:1,step:1,rotation:0,tilt:0,depth:45,weight:1.1,guides:true,points:true,mirror:false,darkline:false,perspectiveLines:true,phi:false,dimensions:false,multiView:false,fruit:false,workings:false,depthInk:true,horizon:350,vp1X:450,vpLeft:145,vpRight:755,vp3X:450,vp3Y:615,playing:false,autoRotate:!matchMedia('(prefers-reduced-motion: reduce)').matches};
-  const historyKeys=['app','pv','pattern','mode','primitive','perspectivePoints','step','rotation','tilt','depth','weight','guides','points','mirror','darkline','perspectiveLines','phi','dimensions','multiView','fruit','workings','depthInk','horizon','vp1X','vpLeft','vpRight','vp3X','vp3Y','autoRotate'];
+  /* Fibonacci drafting. C and D are the two givens. Transforms are isometries
+     after one uniform scale, including on a sheet with a different aspect. */
+  const fibDefaults={fibW:8,fibH:5,fibUnits:'in',fibLock:true,fibY:false,fibRings:1,fibGold:false,fibActual:true};
+  const fibUnits={in:1,cm:2.54,mm:25.4};
+  function buildFibonacci(opts={}){
+    const {fibW:w,fibH:h,fibY:flip,fibRings:rings}={...fibDefaults,...opts};
+    const portrait=h>w,u=Math.min(w/(portrait?5:8),h/(portrait?8:5)),scale=Math.min(720/w,560/h),d=scale*u;
+    const K=Construction(d,'u');
+    const at=(x,y)=>{
+      if(portrait)[x,y]=[5-y,x];
+      return {x:(x-(portrait?2.5:4))*d,y:(y-(portrait?4:2.5))*d*(flip?-1:1)};
+    };
+    K.step('Set out the squares');
+    const given=(x,y,name,note)=>{const p=at(x,y);return K.given(p.x,p.y,name,note)};
+    const C=given(2,3,'C','centre of the Seed'),D=given(2,4,'D','one unit from C');
+    const near=(a,b,x,y,name)=>K.meet(a,b,{near:at(x,y),name});
+    const helper=(p,t)=>K.circle(p,t,'aux');
+    const cd=K.line(C,D),cc=helper(C,D),dd=helper(D,C);
+    const U=K.meet(cc,cd,{not:D,name:'U'}),bottom=K.meet(dd,cd,{not:C,name:'J3'});
+    // Bisect UD to rule the horizontal through C. E is the opposite corner of the unit square.
+    const v=helper(U,D),z=helper(D,U),t=K.meet(v,z),axis=K.line(t,K.meet(v,z,{not:t}));
+    const B=near(axis,cc,3,3,'B'),left=near(axis,helper(C,bottom),0,3,'J2');
+    const E=K.meet(dd,helper(B,C),{not:C,name:'J4'}),be=K.line(B,E);
+    const A=K.meet(be,helper(E,B),{not:B,name:'A'}),top=near(be,helper(B,left),3,0,'J1');
+    const start=near(K.line(bottom,A),helper(A,top),8,5,'J0');
+    // Complete each rectangle with a pair of transferred lengths.
+    const corner=(a,b,m,x,y,n)=>near(K.transfer(a,m,b,'aux'),K.transfer(b,m,a,'aux'),x,y,n);
+    const tl=corner(left,top,B,0,0,'TL'),tr=corner(top,start,A,8,0,'TR'),bl=corner(left,bottom,C,0,5,'BL');
+    const edges=[[tl,tr],[tr,start],[start,bl],[bl,tl],[top,A],[left,B],[C,bottom],[D,E]];
+    for(const [p,q] of edges)K.seg(p,q,'fib-grid');
+    // Walk the same crossings as the Seed and Flower figures, starting on CD.
+    const centres=[],circle=(p,q)=>{centres.push(p);return K.circle(p,q,'fib-ring')};
+    if(rings){
+      const P=[D],rim=[];circle(C,D);
+      for(let i=0;i<6;i++){
+        const c=circle(P[i],C);rim.push(c);
+        if(i<5)P.push(i?K.meet(cc,c,{not:P[i-1]}):near(cc,c,2-SQ3/2,3.5,'S1'));
+      }
+      if(rings===2)P.forEach((p,i)=>{
+        circle(K.meet(rim[i],K.line(C,p),{not:C}),p);
+        circle(K.meet(rim[i],rim[(i+1)%6],{not:C}),p);
+      });
+    }
+    const joins=[start,top,left,bottom,E,C],pivots=[A,B,C,D,D];
+    const arcs=pivots.map((c,i)=>{
+      const a=joins[i],b=joins[i+1],radius=d2(c,a);
+      K.step('Arc '+(i+1)+' · pivot '+c.name+' · '+Math.round(radius/d)+'u');
+      if(i!==4)K.node(c);
+      K.arc(helper(c,a),a,b,{x:a.x+b.x-c.x,y:a.y+b.y-c.y},'fib-arc');
+      return {a,b,c,radius};
+    });
+    // Register the logarithmic spiral to both ends of the first quadrant.
+    // In screen coordinates the complex quarter turn is -i/phi (reverse on reflection).
+    const k=(flip?1:-1)/PHI,dx=top.x-start.x,dy=top.y-start.y;
+    const pole={x:start.x+(dx-k*dy)/(1+k*k),y:start.y+(dy+k*dx)/(1+k*k)};
+    function golden(t){
+      const a=(flip?1:-1)*t*Math.PI/2,q=PHI**(-t),x=start.x-pole.x,y=start.y-pole.y;
+      return {x:pole.x+q*(x*Math.cos(a)-y*Math.sin(a)),y:pole.y+q*(x*Math.sin(a)+y*Math.cos(a))};
+    }
+    const overhang=centres.some(p=>Math.abs(p.x)+d>w*scale/2+1e-7||Math.abs(p.y)+d>h*scale/2+1e-7);
+    K.fib={w,h,u,scale,d,flip,edges,centres,arcs,joins,pole,golden,overhang};
+    return K;
+  }
+  function fibCoords(f,p,mirror){
+    return [f.w/2+(mirror?-p.x:p.x)/f.scale,f.h/2+p.y/f.scale];
+  }
+  const fibNum=v=>+v.toFixed(8);
+  function fibTemplate(f,step,mirror,compare,marks){
+    const mm=x=>fibNum(x*25.4),pair=p=>fibCoords(f,p,mirror).map(mm).join(' '),n=step-1;
+    const W=mm(f.w),H=mm(f.h),sweep=mirror!==f.flip?1:0;
+    const group=(id,col,width,items,dash='')=>items.length?'<g id="'+id+'" inkscape:groupmode="layer" inkscape:label="'+id+'" stroke="'+col+'" stroke-width="'+width+'"'+dash+'>'+items.join('')+'</g>':'';
+    const path=d=>'<path d="'+d+'"/>';
+    const grid=group('Squares','#454751',.16,f.edges.map(([a,b])=>path('M'+pair(a)+' L'+pair(b))));
+    const rings=group('Lattice','#267e73',.22,f.centres.map(p=>{
+      const [x,y]=fibCoords(f,p,mirror).map(mm);
+      return '<circle cx="'+x+'" cy="'+y+'" r="'+mm(f.u)+'"/>';
+    }));
+    const arcs=group('Fibonacci','#b91950',.42,f.arcs.slice(0,n).map(({a,b,radius})=>{
+      const r=mm(radius/f.scale);
+      return path('M'+pair(a)+' A'+r+' '+r+' 0 0 '+sweep+' '+pair(b));
+    }));
+    let gold='';
+    if(compare&&n){
+      const count=n*Math.max(100,Math.ceil(Math.sqrt(f.u*25.4/.005)));
+      gold=group('Golden','#866009',.22,[path('M'+Array.from({length:count+1},(_,i)=>pair(f.golden(i*n/count))).join(' L'))],' stroke-dasharray="1.5 0.9"');
+    }
+    const pivots=marks?group('Pivots','#1c1d24',.16,f.arcs.slice(0,Math.min(4,n)).map(({c})=>
+      '<path transform="translate('+pair(c)+')" d="M-1 0H1M0 -1V1"/>')):'';
+    return '<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" width="'+W+'mm" height="'+H+'mm" viewBox="0 0 '+W+' '+H+'" overflow="hidden" fill="none" stroke-linecap="round">'+
+      '<title>Locus · Fibonacci · '+n+' of 5 arcs</title><desc>Print at 100%. Unit '+mm(f.u)+' mm. The page edge trims any overhanging lines.</desc>'+grid+rings+arcs+gold+pivots+'</svg>';
+  }
+
+  const state={app:'geometry',pv:null,...fibDefaults,pattern:'continuum',mode:'axon',primitive:'flat',perspectivePoints:1,step:1,rotation:0,tilt:0,depth:45,weight:1.1,guides:true,points:true,mirror:false,darkline:false,perspectiveLines:true,phi:false,dimensions:false,multiView:false,fruit:false,workings:false,depthInk:true,horizon:350,vp1X:450,vpLeft:145,vpRight:755,vp3X:450,vp3Y:615,playing:false,autoRotate:!matchMedia('(prefers-reduced-motion: reduce)').matches};
+  const historyKeys=[...Object.keys(fibDefaults),'app','pv','pattern','mode','primitive','perspectivePoints','step','rotation','tilt','depth','weight','guides','points','mirror','darkline','perspectiveLines','phi','dimensions','multiView','fruit','workings','depthInk','horizon','vp1X','vpLeft','vpRight','vp3X','vp3Y','autoRotate'];
   const undoStack=[],redoStack=[];let pendingSnapshot=null;
   const snapshot=()=>Object.fromEntries(historyKeys.map(k=>[k,state[k]]));
   const sameSnapshot=(a,b)=>historyKeys.every(k=>a[k]===b[k]);
@@ -836,13 +1006,17 @@
   function commitChange(){if(pendingSnapshot&&!sameSnapshot(pendingSnapshot,snapshot())){undoStack.push(pendingSnapshot);if(undoStack.length>100)undoStack.shift();redoStack.length=0}pendingSnapshot=null;updateHistoryButtons()}
   function stopPlayback(){state.playing=false;clearInterval(timer);els.play.textContent='▶';els.play.setAttribute('aria-label','Play construction')}
   function syncAllControls(){
+    syncFib();
     els.pattern.value=state.pattern;els.step.value=state.step;els.rotation.value=state.rotation;els.tilt.value=state.tilt;els.depth.value=state.depth;els.weight.value=Math.round(state.weight*10);els.horizon.value=state.horizon;
     $$('#viewMode button').forEach(x=>x.classList.toggle('active',x.dataset.mode===state.mode));$$('#primitiveMode button').forEach(x=>x.classList.toggle('active',x.dataset.primitive===state.primitive));$$('#perspectiveMode button').forEach(x=>x.classList.toggle('active',+x.dataset.points===state.perspectivePoints));
     $$('.chip[data-toggle]').forEach(x=>x.classList.toggle('active',state[x.dataset.toggle]));$('#perspectiveLinesBtn').classList.toggle('active',state.perspectiveLines);els.autoRotate.classList.toggle('active',state.autoRotate);
     $('#fruitChip').hidden=!FIG[state.pattern].fruit;const phiOk=PENTAGONAL.includes(state.pattern);$('#phiChip').disabled=!phiOk;$('#phiChip').title=phiOk?'Whirling golden squares':'φ governs the pentagonal figures (dodecahedron, icosahedron). Hexagonal figures run on √3.';syncPressed();els.perspectiveControls.hidden=state.mode!=='perspective';els.title.textContent=titles[state.pattern];els.note.textContent=FIG[state.pattern].note;$('#primitiveNote').textContent=state.primitive==='solid'?'Wireframe spheres with cube centre marks.':'Planar circles with a compass pinhole at every centre.';syncValues();syncApp();
   }
   function syncApp(){const pv=state.app==='perspective';document.body.classList.toggle('pv-app',pv);$('#geoSide').hidden=pv;$('#pvSide').hidden=!pv;$$('#appMode button').forEach(b=>{b.classList.toggle('active',b.dataset.app===state.app);b.setAttribute('aria-pressed',b.dataset.app===state.app)});$('#svgTitle').textContent=pv?'Perspective plan':'Sacred geometry construction';if(pv)PV.sync();else PV.syncTouch()}
-  function syncPressed(){$$('.chip,.segmented button').forEach(b=>b.setAttribute('aria-pressed',b.classList.contains('active')))}
+  function syncPressed(){
+    const toggles='.chip:not(#fibSwap,#fibPlan,#geoSaveFile,#geoOpenFile,#pvSaveFile,#pvOpenFile,#installBtn),.segmented button';
+    $$(toggles).forEach(b=>b.setAttribute('aria-pressed',b.classList.contains('active')));
+  }
   // the frames you kept in Stage are not steps in your history: undo and redo carry them along (or, across a change of scene, put them aside with their scene)
   function restoreSnapshot(s){stopPlayback();inertia=0;if(s.pv&&state.pv&&s.pv!==state.pv)s={...s,pv:PV.carryFrames(s.pv)};Object.assign(state,s);syncAllControls();render();updateHistoryButtons()}
   // a camera glide still in flight, or a shape still settling onto the inch, is finished and recorded first (PV.settle), so undo takes the whole move back and redo
@@ -871,6 +1045,11 @@
   function normGeo(raw,D){const R=reader(),{num,pick,bool,soft,own,fix}=R;if(!R.isO(raw))return null;const v=raw,g={},VIEW='the view',VP='the vanishing points',wrap=a=>a>=-180&&a<=180?a:((a+180)%360+360)%360-180;
     g.pattern=pick(v,'pattern',D.pattern,Object.keys(FIG),'the figure');g.fruit=bool(v,'fruit',D.fruit,'a drawing toggle');
     g.mode=pick(v,'mode',D.mode,['plan','axon','perspective'],VIEW);g.primitive=pick(v,'primitive',D.primitive,['flat','solid'],'the primitive set');g.perspectivePoints=pick(v,'perspectivePoints',D.perspectivePoints,[1,2,3],VIEW);
+    for(const key of ['fibW','fibH'])g[key]=num(v,key,D[key],.25,480,'the Fibonacci canvas');
+    g.fibUnits=pick(v,'fibUnits',D.fibUnits,Object.keys(fibUnits),'the Fibonacci units');
+    g.fibRings=pick(v,'fibRings',D.fibRings,[0,1,2],'the Fibonacci lattice');
+    g.fibLock=bool(v,'fibLock',D.fibLock,'the Fibonacci ratio');
+    if(g.fibLock&&Math.abs(Math.max(g.fibW,g.fibH)/Math.min(g.fibW,g.fibH)-1.6)>1e-8){g.fibLock=false;fix('the Fibonacci ratio')}
     const key=g.pattern+(FIG[g.pattern].fruit&&g.fruit?'|fruit':'');if(!builds.has(key))builds.set(key,FIG[g.pattern].build({fruit:g.fruit}));
     const steps=builds.get(key).steps,start=FIG[g.pattern].start,first=g.pattern===D.pattern?D.step:start?steps.findIndex(s=>s.label===start)+1:1;
     g.step=Math.round(num(v,'step',first,1,steps.length,'the step'));
@@ -952,7 +1131,18 @@
     const z=c.z||0;addPath(els.points,Array.from({length:14},(_,k)=>({x:c.x+Math.cos(k/14*2*Math.PI)*3.6,y:c.y+Math.sin(k/14*2*Math.PI)*3.6,z})),'node',true);
     const p=project(c),dot=svgEl('circle',{cx:p.x,cy:p.y,r:1.35,fill:'var(--accent)'});dot.dataset.index=i;els.points.appendChild(dot);
   }
-  function drawGrid(){clear(els.grid);if(!state.guides)return;if(state.mode==='perspective')nearOverride=camera().T[2]*.6;   // the floor grid would run past the eye; keep only the stretch well in front of it
+  function drawGrid(){clear(els.grid);if(!state.guides)return;
+    if(state.pattern==='fibonacci'&&state.mode==='plan'){
+      const f=figure().fib,w=f.w*f.scale/2,h=f.h*f.scale/2;
+      // The edge of the sheet is a screen reference only.
+      if(!harvesting){
+        const points=[[-w,-h],[w,-h],[w,h],[-w,h]].map(([x,y])=>({x,y}));
+        const el=addPath(els.grid,points,'grid',true);
+        el.removeAttribute('data-kind');el.setAttribute('stroke','currentColor');el.setAttribute('fill','none');el.setAttribute('stroke-dasharray','4 4');el.setAttribute('opacity','.45');
+      }
+      return;
+    }
+    if(state.mode==='perspective')nearOverride=camera().T[2]*.6;   // the floor grid would run past the eye; keep only the stretch well in front of it
     try{for(let x=-360;x<=360;x+=45)addPath(els.grid,[{x,y:-300,z:-25},{x,y:300,z:-25}],'grid');for(let y=-270;y<=270;y+=45)addPath(els.grid,[{x:-405,y,z:-25},{x:405,y,z:-25}],'grid');addPath(els.grid,[{x:-400,y:0},{x:400,y:0}],'axis-x');addPath(els.grid,[{x:0,y:-310},{x:0,y:310}],'axis-y');if(state.mode!=='plan')addPath(els.grid,[{x:0,y:0,z:-255},{x:0,y:0,z:255}],'axis-z')}finally{nearOverride=0}}
   function activeVanishingPoints(){return camera().vps.map(v=>({x:v.x,y:v.y,axis:v.axis}))}
   function screenLine(x1,y1,x2,y2,kind='perspective-line',extra={}){const line=svgEl('line',{x1,y1,x2,y2,'vector-effect':'non-scaling-stroke',...extra});line.dataset.kind=kind;els.perspective.appendChild(line);return line}
@@ -2253,12 +2443,12 @@
     /* ----- the selected box's bar: copy, stack, turn, edit, delete, right next to it ----- */
     // a tap is a finger down and up on the same control: act on the up. Right after a flick Chrome swallows the next click
     // (it reads the tap as stopping the fling), so the click only stands in for the keyboard
-    function onTap(root,selector,fn){let down=null,ate=0;
+    function onTap(root,selector,fn){let down=null,ate=-Infinity;
       root.addEventListener('pointerdown',e=>{down=e.target.closest(selector)},true);
       // acting on the lift can take the control away (leaving Walk, closing the tray): the click that follows must not fall through to whatever is now under the finger
       const eat=()=>{const stop=ev=>{if(!root.contains(ev.target)){ev.stopPropagation();ev.preventDefault()}};addEventListener('click',stop,{capture:true,once:true});setTimeout(()=>removeEventListener('click',stop,true),400)};
       root.addEventListener('pointerup',e=>{const t=e.target.closest(selector);if(t&&t===down&&!t.disabled){ate=performance.now();eat();fn(t)}down=null},true);
-      root.addEventListener('click',e=>{const t=e.target.closest(selector);if(!t)return;if(performance.now()-ate<800){ate=0;return}fn(t)})}
+      root.addEventListener('click',e=>{const t=e.target.closest(selector);if(!t)return;if(performance.now()-ate<800){ate=-Infinity;return}fn(t)})}
     const boxBar=$('#pvBoxBar');
     function placeBoxBar(K,list){const I=sel&&selInstance(list);if(!I||interacting||refMode()||drag||trayOn()){boxBar.hidden=true;return}let x0=1e9,x1=-1e9,y1=-1e9,y0=1e9;
       I.P.forEach(p=>{const q=img(K,toCam(K,p));if(!q)return;const [x,y]=toSvg(q);x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)});if(x0>x1){boxBar.hidden=true;return}
@@ -2295,7 +2485,7 @@
     addEventListener('popstate',()=>{if(skipPop){skipPop=false;return}if(!backArmed)return;backArmed=false;if(trayOn()){sel=null;closeTray();if(walking)walking.dirty=true;else{render();sync()}}else if(walking)walkStop(false);else if(stage&&(ringOpen||!tray.hidden)){closeRing();trayClose()}else if(refMode())refExit();else setSheet('peek');armBack()});
     // type into a size and the sheet lifts, with the field clear of the keyboard
     side.addEventListener('focusin',e=>{const t=e.target;if(!document.body.classList.contains('pv-touch')||!t.matches('input[type=number],input[type=text]'))return;if(sheetMode()&&side.dataset.sheet!=='full')setSheet('full');setTimeout(()=>t.scrollIntoView({block:'start'}),340)});
-    function openTab(t){tabOf[state.app]=t;side.dataset.tab=t;if(side.dataset.sheet==='peek')setSheet('half');syncTouch()}
+    function openTab(t){tabOf[state.app]=t;side.dataset.tab=t;side.scrollTop=0;if(side.dataset.sheet==='peek')setSheet('half');syncTouch()}
     side.addEventListener('transitionend',()=>queuePuck());addEventListener('resize',()=>queuePuck());
     function setSheet(v){side.dataset.sheet=v;side.style.transform='';side.scrollTop=0;if(v==='peek')disarmBack();else armBack()}
     onTap($('#pvSheetBar'),'[data-t]',t=>{{if(side.dataset.tab===t.dataset.t&&side.dataset.sheet!=='peek')setSheet('peek');else openTab(t.dataset.t);syncTouch()}});
@@ -2610,6 +2800,8 @@
         K.chapter('Solids');K.step('Star tetrahedron');const dg=[];outerV.forEach((a,i)=>outerV.forEach((b,j)=>{if(j>i&&Math.abs(d3(a,b)-oe.m*Math.SQRT2)<1e-6){dg.push([a,b]);K.seg(a,b,'lens','face diagonal')}}));
         K.step('Octahedron');const oct=[];dg.forEach(([a,b])=>{const m={x:(a.x+b.x)/2,y:(a.y+b.y)/2,z:(a.z+b.z)/2};if(!oct.some(q=>d3(q,m)<1e-6))oct.push(K.node(K.derive3(m.x,m.y,m.z,[a,b],'midpoint of a face diagonal (a face centre)','F'+(oct.length+1))))});
         nearestEdges(oct).E.forEach(([a,b])=>K.seg(a,b,'web','nearest-neighbour edge'));K.sym=outerV;return K}},
+    {id:'fibonacci',title:'Fibonacci',family:'rect',view:{mode:'plan',tilt:0},
+      note:'Five compass arcs. Four pivots. Choose a step or play the construction.',build:buildFibonacci},
     {id:'seed',title:'Seed of Life',family:'hex',note:'Seven equal circles, each centred where the last one crosses the first.',
       build(){const K=Construction(112,'d');seed(K,112,['Origin','First orbit','Second orbit','Third orbit','Fourth orbit','Fifth orbit','Seed complete'],'main');return K}},
     {id:'flower',title:'Flower of Life',family:'hex',note:'Nineteen circles on one radius. Every circle passes through its neighbours’ centres.',
@@ -2663,7 +2855,14 @@
   const FIG=Object.fromEntries(REGISTRY.map(f=>[f.id,f])),titles=Object.fromEntries(REGISTRY.map(f=>[f.id,f.title]));
   const SPATIAL=REGISTRY.filter(f=>f.spatial).map(f=>f.id),PENTAGONAL=REGISTRY.filter(f=>f.family==='penta').map(f=>f.id);
   const builds=new Map();
-  function figure(id=state.pattern){const key=id+(FIG[id].fruit&&state.fruit?'|fruit':'');if(!builds.has(key))builds.set(key,FIG[id].build({fruit:state.fruit}));return builds.get(key)}
+  function figure(id=state.pattern){
+    if(id==='fibonacci'){
+      const key=[state.fibW,state.fibH,state.fibY,state.fibRings].join('|');
+      let k=builds.get(id);
+      if(k?.settings!==key){k=buildFibonacci(state);k.settings=key;builds.set(id,k)}
+      return k;
+    }
+    const key=id+(FIG[id].fruit&&state.fruit?'|fruit':'');if(!builds.has(key))builds.set(key,FIG[id].build({fruit:state.fruit}));return builds.get(key)}
   const stepCount=()=>figure().steps.length;
 
   /* ---------- drawing a construction ---------- */
@@ -2704,9 +2903,116 @@
     pts.forEach(p=>{const q=project(V(p));g.appendChild(svgEl('circle',{cx:q.x,cy:q.y,r:p===tracing?6:3.2,class:p===tracing?'lit-self':p.op==='given'?'lit-given':'lit-dot'}))});
     const q=project(V(tracing)),givens=[...pts].filter(p=>p.op==='given').length;
     tip.innerHTML=`<b>${describe(tracing)}</b><span>${generation(tracing)} generation${generation(tracing)===1?'':'s'} from the givens · ${pts.size-1} ancestor point${pts.size===2?'':'s'} · ${cvs.size} curve${cvs.size===1?'':'s'} · ${givens} given${givens===1?'':'s'}</span>`;
-    tip.hidden=false;const r=els.svg.getBoundingClientRect(),w=els.wrap.getBoundingClientRect(),sx=r.left-w.left+q.x*r.width/900,sy=r.top-w.top+q.y*r.height/700;
+    const matrix=els.svg.getScreenCTM();
+    if(!matrix){tip.hidden=true;return}
+    const client=new DOMPoint(q.x,q.y).matrixTransform(matrix),w=els.wrap.getBoundingClientRect(),sx=client.x-w.left,sy=client.y-w.top;
+    tip.hidden=false;
     const half=tip.offsetWidth/2+8;tip.style.left=`${Math.min(w.width-half,Math.max(half,sx))}px`;tip.style.top=`${sy}px`;tip.classList.toggle('below',sy<120)}
   function pickAt(x,y){let best=null,bd=14;pickable.forEach(p=>{const q=project(V(p)),d=Math.hypot(q.x-x,q.y-y);if(d<bd){bd=d;best=p}});return best}
+  /* Canvas settings live in the figure history, including when the artist
+     switches figures. Studio's paper presets for other drawings stay intact. */
+  const fibFlat=()=>state.app==='geometry'&&state.pattern==='fibonacci'&&state.mode==='plan'&&state.rotation===0;
+  const fibSize=()=>fibFlat()&&state.fibActual;
+  const fibText=x=>String(+Number(x*fibUnits[state.fibUnits]).toFixed(5));
+  const fibLen=x=>fibText(x)+' '+state.fibUnits;
+  const fibPair=(f,p)=>'('+fibCoords(f,p,state.mirror).map(fibText).join(', ')+')';
+  function syncFib(){
+    const panel=$('#fibPanel');
+    panel.hidden=state.pattern!=='fibonacci';
+    $('#fibQuick').hidden=!panel.hidden;
+    $('#fibGuide').hidden=panel.hidden;
+    if(panel.hidden)return;
+    for(const id of ['fibW','fibH']){
+      const el=$('#'+id);el.value=fibText(state[id]);el.min=.25*fibUnits[state.fibUnits];el.max=480*fibUnits[state.fibUnits];
+    }
+    $('#fibUnits').value=state.fibUnits;
+    for(const [id,on] of [['fibLock',state.fibLock],['fibX',state.mirror],['fibY',state.fibY],['fibCompare',state.fibGold]]){
+      $('#'+id).classList.toggle('active',on);
+    }
+    $$('#fibRing button').forEach(el=>el.classList.toggle('active',+el.dataset.ring===state.fibRings));
+    $('#fibActual').checked=state.fibActual;
+    const f=figure().fib,fit=Math.abs(8*f.u-Math.max(f.w,f.h))>1e-8||Math.abs(5*f.u-Math.min(f.w,f.h))>1e-8;
+    const sizes=[5,3,2,1,1].map(n=>fibText(n*f.u)).join(' · ');
+    $('#fibAbout').textContent=(fit?'Centered 8:5 fit. ':'')+'Squares '+sizes+' '+state.fibUnits+'.'+(state.fibRings?
+      ' Radius '+fibLen(f.u)+' at C '+fibPair(f,f.centres[0])+'. Arcs 4 and 5 share circle D.'+(f.overhang?' Outer circles cross the paper edge.':''):
+      '')+' Measure right and down from the upper left.';
+  }
+  function fibRender(f){
+    const n=state.step-1,arc=f.arcs[n-1],end=f.joins[n];
+    if(state.fibGold&&n){
+      const count=Math.ceil(96*RES)*n;
+      addPath(els.shapes,Array.from({length:count+1},(_,i)=>f.golden(i*n/count)),'fib-gold');
+    }
+    if(harvesting)return;
+    $('#fibPlan').hidden=fibFlat();
+    $('#fibX').classList.toggle('active',state.mirror);
+    $('#fibX').setAttribute('aria-pressed',state.mirror);
+    const moves=$$('#fibSteps button');
+    moves.forEach((b,i)=>{b.classList.toggle('active',n===i+1);b.setAttribute('aria-pressed',n===i+1)});
+    const instruction=arc?'Arc '+n+' · Radius '+fibLen(arc.radius/f.scale)+' at '+arc.c.name+' '+fibPair(f,arc.c)+'. Turn 90° '+
+      (state.mirror!==f.flip?'clockwise':'counterclockwise')+' from '+fibPair(f,arc.a)+' to '+fibPair(f,end)+'.':
+      'Mark the five squares. Start at '+fibPair(f,end)+'. Tap 1 or press Play to draw the first arc.';
+    // Keep the move beside the drawing when the phone's controls are folded away.
+    if($('#fibMove').textContent!==instruction){
+      $('#fibMove').textContent=instruction;
+      $('#fibGuide').textContent=instruction;
+    }
+    const diff=$('#fibDiff');diff.hidden=!state.fibGold;
+    const gold=f.golden(n),gap=d2(end,gold)/f.scale;
+    if(state.fibGold)diff.textContent='The dashed curve keeps 1/φ of its radius each quarter turn. Both curves share the start and first join. '+
+      (n<2?'Step forward to compare endpoints.':'After '+n+' turns of 90°, the endpoints are '+fibLen(gap)+' apart.');
+    if(state.mode!=='plan')return;
+    if(arc&&state.points){
+      const c=project(arc.c),b=project(end);
+      addScreenLine(els.overlay,c.x,c.y,b.x,b.y,'extension');
+      for(const {c:p} of f.arcs.slice(0,Math.min(n,4))){
+        const v=project(p);addScreenText(els.overlay,v.x+12,v.y-10,p.name,'start','draft-label fib-pivot');
+      }
+    }
+    if(state.fibGold&&n>1){
+      const a=project(end),b=project(gold);
+      addScreenLine(els.overlay,a.x,a.y,b.x,b.y,'dimension');
+      for(const [p,col] of [[a,'accent'],[b,'focus']])els.overlay.appendChild(svgEl('circle',{cx:p.x,cy:p.y,r:4,fill:'var(--'+col+')',stroke:'var(--canvas)'}));
+    }
+  }
+  function fibChange(values){
+    beginChange();stopPlayback();inertia=0;Object.assign(state,values);syncAllControls();render();commitChange();
+    if(dlg.open)updatePreview();
+  }
+  function fibResize(key,value,lock=state.fibLock){
+    const other=key==='fibW'?'fibH':'fibW',long=(state.fibW>=state.fibH)===(key==='fibW');
+    const paired=lock?value*(long?5/8:8/5):state[other];
+    if(![value,paired].every(x=>Number.isFinite(x)&&x>=.25&&x<=480)){
+      syncFib();showToast('Both sides must be between '+fibLen(.25)+' and '+fibLen(480)+'.');return;
+    }
+    fibChange({[key]:value,[other]:paired,fibLock:lock});
+  }
+  for(const key of ['fibW','fibH']){
+    const field=$('#'+key);
+    field.addEventListener('change',()=>fibResize(key,field.valueAsNumber/fibUnits[state.fibUnits]));
+    field.addEventListener('keydown',e=>{if(e.key==='Enter')field.blur()});
+  }
+  $('#fibLock').onclick=()=>state.fibLock?fibChange({fibLock:false}):fibResize('fibW',state.fibW,true);
+  $('#fibUnits').onchange=e=>fibChange({fibUnits:e.target.value});
+  $('#fibSwap').onclick=()=>fibChange({fibW:state.fibH,fibH:state.fibW});
+  $('#fibX').onclick=()=>fibChange({mirror:!state.mirror});
+  $('#fibY').onclick=()=>fibChange({fibY:!state.fibY});
+  $('#fibCompare').onclick=()=>fibChange({fibGold:!state.fibGold});
+  $('#fibActual').onchange=e=>fibChange({fibActual:e.target.checked});
+  $('#fibStart').onclick=()=>fibChange({step:1});
+  $('#fibPlan').onclick=()=>fibChange({mode:'plan',rotation:0,primitive:'flat'});
+  $('#fibReset').onclick=()=>fibChange({...fibDefaults,step:6,mode:'plan',rotation:0,mirror:false,primitive:'flat'});
+  $$('#fibRing button').forEach(b=>b.onclick=()=>fibChange({fibRings:+b.dataset.ring}));
+  for(let i=1;i<=5;i++){
+    const b=document.createElement('button');b.type='button';b.className='chip';b.textContent=i;
+    b.setAttribute('aria-label','Through arc '+i);b.onclick=()=>fibChange({step:i+1});$('#fibSteps').appendChild(b);
+  }
+  $('#fibExport').onclick=()=>{
+    stopPlayback();
+    const f=figure().fib,svg=fibTemplate(f,state.step,state.mirror,state.fibGold,state.points);
+    download('locus-fibonacci-'+fibNum(f.w)+'x'+fibNum(f.h)+'in-step'+state.step+'-template.svg',new Blob([svg],{type:'image/svg+xml'}));
+  };
+
   function drawActivePattern(){pickable=[...drawConstruction()]}
   els.pattern.innerHTML=REGISTRY.map(f=>`<option value="${f.id}">${f.spatial&&f.family!=='hex'?'Platonic · ':''}${f.title}</option>`).join('');
   function addScreenLine(layer,x1,y1,x2,y2,kind){const line=svgEl('line',{x1,y1,x2,y2,'vector-effect':'non-scaling-stroke'});line.dataset.kind=kind;layer.appendChild(line);return line}
@@ -2747,7 +3053,8 @@
     box.querySelectorAll('button').forEach(b=>{if(b.dataset.chapter===list[state.step-1])b.setAttribute('aria-current','step');else b.removeAttribute('aria-current')});
   }
   // one table drives the page stylesheet and the exported file: colour token, opacity, width (fixed, or [× line weight, minimum]), dash
-  const KIND={grid:['grid',.65,.6],'axis-x':['accent',.45,.8],'axis-y':['focus',.45,.8],'axis-z':['z-axis',.78,1.15],horizon:['perspective',.72,1],'perspective-line':['perspective',.3,.8,'5 6'],'perspective-box':['perspective',.4,.75],
+  const KIND={'fib-grid':['ink',.67,[.78,.75]],'fib-ring':['focus',.76,[.95,.8]],
+    'fib-arc':['accent',1,[2.4,1.8]],'fib-gold':['z-axis',1,[1.7,1.3],'6 4'],grid:['grid',.65,.6],'axis-x':['accent',.45,.8],'axis-y':['focus',.45,.8],'axis-z':['z-axis',.78,1.15],horizon:['perspective',.72,1],'perspective-line':['perspective',.3,.8,'5 6'],'perspective-box':['perspective',.4,.75],
     construction:['ghost',.72,[.75,.7]],boundary:['accent',.55,.9],web:['ink',.62,[.72,.65]],main:['ink',1,[1,0]],lens:['accent',1,[1.35,0]],'sphere-ring':['ink',.34,[.72,.65]],
     node:['accent',.9,.9],guy:['accent',1,[1,1]],sacred:['lineage',.92,[.85,.75]],'cone-ring':['focus',.45,.7,'4 6'],cube:['accent',.88,.85],phi:['z-axis',.34,.8,'3 5'],'phi-spiral':['z-axis',.78,1.2],dimension:['accent',.8,.8],extension:['accent',.35,.65,'3 4'],
     aux:['perspective',.6,.75,'2 4'],sq:['focus',.5,.75],hidden:['ghost',.8,.8,'4 4'],floor:['ghost',.4,.6],'vp-mark':['perspective',0,.8],shadow:['focus',.45,[.5,.5]],lit:['lineage',1,[1.15,1.6]],ghost:['focus',.75,.8]};
@@ -2786,14 +3093,24 @@
     const tick=now=>{if(!tween)return;const x=Math.min(1,(now-t0)/1600);tween.e=x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2;if(tilt1!=null){state.tilt=tilt0+(tilt1-tilt0)*tween.e;els.tilt.value=state.tilt;syncValues()}if(x>=1)tween=null;render();if(tween)requestAnimationFrame(tick)};requestAnimationFrame(tick)}
   function render(){if(state.app==='perspective'){PV.render();if(onRendered)onRendered();return}
     {const K=figure();if(!tween&&lastSeen.pattern===state.pattern&&state.step===lastSeen.step+1&&K.steps[state.step-1]?.lift)startTween(state.step-1);lastSeen={pattern:state.pattern,step:state.step}}
-    ink.on=state.depthInk&&state.mode!=='plan';ink.R=radiusOf(figure());clear(els.shapes);clear(els.guides);clear(els.points);clear(els.perspective);clear(els.overlay);drawGrid();drawPerspective();drawActivePattern();drawPhiOverlay();drawDimensions();drawDraftingOverlays();drawSymmetry();els.svg.style.setProperty('--w',state.weight);els.svg.classList.toggle('darkline',state.darkline);
+    ink.on=state.depthInk&&state.mode!=='plan';ink.R=radiusOf(figure());clear(els.shapes);clear(els.guides);clear(els.points);clear(els.perspective);clear(els.overlay);drawGrid();drawPerspective();drawActivePattern();drawPhiOverlay();drawDimensions();drawDraftingOverlays();if(state.pattern==='fibonacci')fibRender(figure().fib);drawSymmetry();els.svg.style.setProperty('--w',state.weight);els.svg.classList.toggle('darkline',state.darkline);
     if(tracing&&(!figure().pts.includes(tracing)||tracing.step>state.step-1))tracing=null;drawLineage();
     const K=figure(),max=K.steps.length;if(state.step>max)state.step=max;const phase=K.steps[state.step-1].label;els.step.max=max;els.step.value=state.step;els.readout.textContent=`${String(state.step).padStart(2,'0')} / ${String(max).padStart(2,'0')}`;els.caption.textContent=phase;els.phase.textContent=`${phase} · Step ${state.step}`;$('#prevBtn').disabled=state.step<=1;$('#nextBtn').disabled=state.step>=max;drawStepBreakpoints();const viewLabel=state.mode==='plan'?'2D · ORTHOGRAPHIC':state.mode==='axon'?'3D · AXONOMETRIC':`3D · ${state.perspectivePoints}-POINT PERSPECTIVE`;els.badge.textContent=`${viewLabel} · ${state.primitive==='solid'?'SOLIDS':'PLANAR'}${state.multiView&&state.mode!=='plan'?' · STUDY SHEET':''}`;
     const projection=state.mode==='perspective'?`${state.perspectivePoints}-pt`:state.mode;const status=`<span>${titles[state.pattern]}</span><span>${projection}</span><span>${state.primitive==='solid'?'wireframe solids':'planar forms'}</span><span>${state.weight.toFixed(1)} pt</span><span>${state.darkline?'accent ink':'neutral ink'}</span>`;if(status!==lastStatus){els.status.innerHTML=status;lastStatus=status}
     if(onRendered)onRendered();
   }
-  function setPattern(v){state.pattern=v;state.step=1;tracing=null;tween=null;const view=FIG[v].view;if(view){state.mode=view.mode;state.tilt=view.tilt;state.rotation=0}state.primitive=SPATIAL.includes(v)?'solid':'flat';syncAllControls();render()}
-  els.pattern.addEventListener('change',e=>{beginChange();setPattern(e.target.value);commitChange()});
+  function setPattern(v){stopPlayback();inertia=0;state.pattern=v;state.step=v==='fibonacci'?stepCount():1;tracing=null;tween=null;const view=FIG[v].view;if(view){state.mode=view.mode;state.tilt=view.tilt;state.rotation=0}state.primitive=SPATIAL.includes(v)?'solid':'flat';syncAllControls();render()}
+  function choosePattern(id){
+    beginChange();setPattern(id);commitChange();
+  }
+  els.pattern.addEventListener('change',e=>choosePattern(e.target.value));
+  $('#fibQuick').onclick=()=>{
+    choosePattern('fibonacci');
+    // Return the whole canvas and the timeline to a phone after one tap.
+    const fold=document.body.classList.contains('pv-touch')&&!document.body.classList.contains('pv-side');
+    if(fold)PV.setSheet('peek');
+    (fold?els.svg:els.pattern).focus({preventScroll:true});
+  };
   $$('#viewMode button').forEach(b=>b.addEventListener('click',()=>{if(state.mode===b.dataset.mode)return;beginChange();state.mode=b.dataset.mode;syncAllControls();render();commitChange()}));
   $$('#primitiveMode button').forEach(b=>b.addEventListener('click',()=>{if(state.primitive===b.dataset.primitive)return;beginChange();state.primitive=b.dataset.primitive;syncAllControls();render();commitChange()}));
   $$('#perspectiveMode button').forEach(b=>b.addEventListener('click',()=>{const value=+b.dataset.points;if(state.perspectivePoints===value)return;beginChange();state.perspectivePoints=value;if(value===3&&camera().f<220){Object.assign(state,{horizon:150,vpLeft:90,vpRight:810,vp3X:450,vp3Y:801});els.horizon.value=150}syncAllControls();render();commitChange()}));
@@ -2806,7 +3123,7 @@
   els.autoRotate.addEventListener('click',()=>{beginChange();state.autoRotate=!state.autoRotate;els.autoRotate.classList.toggle('active',state.autoRotate);syncPressed();render();commitChange()});
   function syncValues(){$('#rotationValue').textContent=`${Math.round(state.rotation)}°`;$('#tiltValue').textContent=`${Math.round(state.tilt)}°`;$('#depthValue').textContent=Math.round(state.depth);$('#weightValue').textContent=state.weight.toFixed(1);$('#horizonValue').textContent=`${Math.round((1-state.horizon/700)*100)}%`}
   [['rotation',1],['tilt',1],['depth',1],['weight',.1]].forEach(([id,scale])=>{rangeHistory(els[id]);els[id].addEventListener('input',e=>{state[id]=+e.target.value*scale;if(id==='weight')state.weight=+e.target.value/10;syncValues();render()})});
-  $$('.chip[data-toggle]').forEach(b=>b.addEventListener('click',()=>{beginChange();const k=b.dataset.toggle;state[k]=!state[k];b.classList.toggle('active',state[k]);syncPressed();render();commitChange()}));
+  $$('.chip[data-toggle]').forEach(b=>b.addEventListener('click',()=>{beginChange();const k=b.dataset.toggle;state[k]=!state[k];if(k==='mirror')syncFib();b.classList.toggle('active',state[k]);syncPressed();render();commitChange()}));
   rangeHistory(els.step);els.step.addEventListener('input',e=>{stopPlayback();state.step=+e.target.value;render()});
   $('#prevBtn').addEventListener('click',()=>{if(state.step<=1)return;beginChange();stopPlayback();state.step--;render();commitChange()});
   $('#nextBtn').addEventListener('click',()=>{if(state.step>=stepCount())return;beginChange();stopPlayback();state.step++;render();commitChange()});
@@ -2818,12 +3135,35 @@
   document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();e.shiftKey?redo():undo();return}if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='y'){e.preventDefault();redo();return}if(e.target.matches('input,select,textarea')||e.target.isContentEditable)return;
     // a shortcut is one bare key (Shift alters some of them). Held with Ctrl, ⌘ or Alt the key belongs to the browser or the system, never to Locus
     if(e.ctrlKey||e.metaKey||e.altKey)return;if(state.app==='perspective'){PV.key(e);return}if(e.key.toLowerCase()==='s'){snapToAxis();return}if(e.key==='ArrowRight'&&state.step<stepCount()){beginChange();state.step++;render();commitChange()}if(e.key==='ArrowLeft'&&state.step>1){beginChange();state.step--;render();commitChange()}});
-  function eventToSvg(e){const r=els.svg.getBoundingClientRect();return {x:(e.clientX-r.left)*900/r.width,y:(e.clientY-r.top)*700/r.height}}
+  // Use the actual viewport transform, including the space around a fitted SVG.
+  function eventToSvg(e){
+    const matrix=els.svg.getScreenCTM();
+    return matrix?new DOMPoint(e.clientX,e.clientY).matrixTransform(matrix.inverse()):{x:NaN,y:NaN};
+  }
   let drag=null,inertia=0,lastFrame=performance.now();
   // put the horizon or a vanishing-point handle at p (drawing units): the pointer drags it there, the arrow keys step it there
   function movePicker(picker,p){if(picker==='horizon'){state.horizon=Math.max(70,Math.min(630,p.y))}else{const i=+picker.split('-')[1];if(state.perspectivePoints===1){state.vp1X=Math.max(35,Math.min(865,p.x));state.horizon=Math.max(70,Math.min(630,p.y))}else if(i===0){state.vpLeft=Math.max(35,Math.min(state.vpRight-80,p.x));state.horizon=Math.max(70,Math.min(630,p.y))}else if(i===1){state.vpRight=Math.min(865,Math.max(state.vpLeft+80,p.x));state.horizon=Math.max(70,Math.min(630,p.y))}else{const u=Math.max(-670,Math.min(670,p.y-state.horizon));state.vp3X=Math.max(35,Math.min(865,p.x));state.vp3Y=state.horizon+Math.sign(u||1)*vp3Out(Math.abs(u));const v=vp3Effective();state.vp3X=v.x;state.vp3Y=v.y}}els.horizon.value=state.horizon;syncValues();render()}
   els.wrap.addEventListener('pointerdown',e=>{if(state.app==='perspective'||e.target.closest('.axis-hud'))return;beginChange();inertia=0;const picker=e.target.closest('[data-picker]');if(picker&&state.mode==='perspective'){drag={picker:picker.dataset.picker};els.wrap.setPointerCapture(e.pointerId);return}if(state.autoRotate){state.autoRotate=false;els.autoRotate.classList.remove('active')}drag={x:e.clientX,y:e.clientY,r:state.rotation,t:state.tilt,lastX:e.clientX,lastTime:performance.now(),velocity:0};els.wrap.setPointerCapture(e.pointerId);els.wrap.classList.add('dragging')});
-  els.wrap.addEventListener('pointermove',e=>{if(!drag){if(e.pointerType==='mouse'){const p=eventToSvg(e),hit=pickAt(p.x,p.y);if(hit!==tracing){tracing=hit;drawLineage()}}return}if(!drag.picker&&Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>4)drag.moved=true;if(drag.picker){movePicker(drag.picker,eventToSvg(e));return}const now=performance.now(),dt=Math.max(8,now-drag.lastTime),dx=e.clientX-drag.lastX;drag.velocity=dx/dt*.55;drag.lastX=e.clientX;drag.lastTime=now;state.rotation=((drag.r+(e.clientX-drag.x)*.55+180)%360+360)%360-180;if(state.mode!=='plan')state.tilt=Math.max(0,Math.min(72,drag.t-(e.clientY-drag.y)*.35));els.rotation.value=state.rotation;els.tilt.value=state.tilt;syncValues();render()});
+  els.wrap.addEventListener('pointermove',e=>{
+    if(!drag){
+      if(state.app==='geometry'&&e.pointerType==='mouse'){
+        const p=eventToSvg(e),hit=pickAt(p.x,p.y);
+        if(hit!==tracing){tracing=hit;drawLineage()}
+      }
+      return;
+    }
+    if(drag.picker){movePicker(drag.picker,eventToSvg(e));return}
+    if(!drag.moved){
+      // A finger can drift a few pixels on a tap. Keep Plan at exactly 0° for 1:1 output.
+      if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<=4)return;
+      drag.moved=true;
+    }
+    const now=performance.now(),dt=Math.max(8,now-drag.lastTime),dx=e.clientX-drag.lastX;
+    drag.velocity=dx/dt*.55;drag.lastX=e.clientX;drag.lastTime=now;
+    state.rotation=((drag.r+(e.clientX-drag.x)*.55+180)%360+360)%360-180;
+    if(state.mode!=='plan')state.tilt=Math.max(0,Math.min(72,drag.t-(e.clientY-drag.y)*.35));
+    els.rotation.value=state.rotation;els.tilt.value=state.tilt;syncValues();render();
+  });
   const endDrag=()=>{const rotating=drag&&!drag.picker;if(rotating)inertia=drag.velocity||0;drag=null;els.wrap.classList.remove('dragging');commitChange();if(rotating&&Math.abs(inertia)<.05){const ax=nearestAxis();if(ax&&ax.deg<5&&ax.deg>=0.01)snapToAxis(ax)}};
   $('#snapBtn').addEventListener('click',()=>snapToAxis());els.wrap.addEventListener('pointerleave',()=>{if(tracing&&!drag){tracing=null;drawLineage()}});
   els.wrap.addEventListener('pointerup',e=>{if(drag&&!drag.picker&&!drag.moved&&e.pointerType!=='mouse'){const p=eventToSvg(e),hit=pickAt(p.x,p.y);tracing=hit===tracing?null:hit;drawLineage()}endDrag()});els.wrap.addEventListener('pointercancel',endDrag);
@@ -2852,7 +3192,7 @@
     return new XMLSerializer().serializeToString(clone)}
   const saver=window.claude?.use?window.claude.use('downloads').catch(()=>null):Promise.resolve(null);
   // what a file is and how big, in a few plain words, for the message that confirms it
-  function fileNote(name){const mm=()=>{const {W,H}=pageSize();return `${Math.round(W)} × ${Math.round(H)} mm`};
+  function fileNote(name){if(/-template\.svg$/.test(name))return 'flat template at 100%, '+fibLen(state.fibW)+' × '+fibLen(state.fibH);const mm=()=>{const {W,H}=pageSize(),fmt=fibSize()?fibNum:Math.round;return `${fmt(W)} × ${fmt(H)} mm`};
     if(/-print\.svg$/.test(name))return `print at real size, ${mm()}`;if(/-print\.zip$/.test(name))return `print at real size, ${mm()}, with its tiles`;
     if(/-plotter\.svg$/.test(name))return `plotter file at real size, ${mm()}`;if(/-stencil\.zip$/.test(name))return `stencil sheets at real size, ${mm()}`;
     if(/@\d+dpi\.png$/.test(name))return `print picture, ${mm()} at ${name.match(/@(\d+)dpi/)[1]} dpi`;if(/@4x\.png$/.test(name))return 'screen picture at four times its size, not real size';
@@ -2902,12 +3242,15 @@
   const saveST=()=>{try{localStorage.setItem('sg-studio',JSON.stringify(ST))}catch{}};
   const f2=n=>+n.toFixed(2),fmtLen=mm=>mm>=1000?`${(mm/1000).toFixed(2)} m`:`${Math.round(mm)} mm`;
 
-  function pageSize(){if(state.app==='perspective'){const f=PV.frame();return{W:f.W,H:f.H}}let w,h;if(ST.page==='custom'){w=+ST.cw||1000;h=+ST.ch||1000}else{const p=PAGES.find(p=>p.id===ST.page)||PAGES[8];w=p.w;h=p.h}
+  function pageSize(){if(fibSize())return {W:25.4*state.fibW,H:25.4*state.fibH};if(state.app==='perspective'){const f=PV.frame();return{W:f.W,H:f.H}}let w,h;if(ST.page==='custom'){w=+ST.cw||1000;h=+ST.ch||1000}else{const p=PAGES.find(p=>p.id===ST.page)||PAGES[8];w=p.w;h=p.h}
     if((ST.orient==='landscape')!==(w>h))[w,h]=[h,w];return {W:w,H:h}}
 
   // --- read the drawing back out of the SVG ---
   let harvesting=false;
   function layerOf(kind,src){
+    if(kind==='fib-grid'||kind==='fib-gold')return 'figure';
+    if(kind==='fib-ring')return 'construction';
+    if(kind==='fib-arc')return 'accent';
     // ghosts: with them on, the guides you can see (the floor, the lines to vanishing points, the cone of vision) go to the paper on Construction, faintly
     if(state.app==='perspective'&&state.pv&&state.pv.show&&state.pv.show.ghosts&&(kind==='floor'||kind==='perspective-line'||kind==='cone-ring'))return 'construction';
     // a squaring grid you turned on should reach the paper
@@ -2937,11 +3280,30 @@
     RES=saved;harvesting=false;render();return out}
 
   // --- fit to the page, at a resolution that keeps chords within tolerance ---
+  // For a flat, unrotated Fibonacci drawing the canvas is the datum. An
+  // extra layer, a different step or a clipped Flower must never change scale.
+  function fibGeometry(W,H,on,tol){
+    const f=figure().fib,s=25.4/f.scale,ox=W/2-450*s,oy=H/2-350*s;
+    const res=Math.max(1,Math.min(24,Math.ceil(Math.PI/Math.acos(1-Math.min(1,tol/(127*f.u)))/96)));
+    const strokes=[],R={x0:0,y0:0,x1:W,y1:H};
+    for(const st of harvest(res)){
+      if(!on.includes(st.layer))continue;
+      const pts=st.pts.map(([x,y])=>[x*s+ox,y*s+oy]);
+      if(pts.every(([x,y])=>x>=-1e-8&&x<=W+1e-8&&y>=-1e-8&&y<=H+1e-8)){
+        strokes.push({...st,pts});continue;
+      }
+      if(st.closed)pts.push(pts[0]);
+      for(const p of PV.clip(pts,R))if(p.some(q=>Math.hypot(q[0]-p[0][0],q[1]-p[0][1])>1e-7))
+        strokes.push({...st,pts:p,closed:false,fill:false});
+    }
+    return strokes.length?{W,H,s,ox,oy,res,strokes,span:[W,H],fib:true}:null;
+  }
   let geoCache={key:'',geo:null};
   function geometry(tol){
     const {W,H}=pageSize(),on=LAYERS.filter(l=>ST.layers[l.id].on).map(l=>l.id);
     // the key holds everything the output is made from. The screen's magnification and slide are not in it because they are not in the output; the chosen box is, since its guides and vanishing points are
     const key=JSON.stringify([snapshot(),state.app==='perspective'?PV.sel:0,W,H,ST.margin,on,tol]);if(geoCache.key===key)return geoCache.geo;
+    if(fibSize()){const geo=fibGeometry(W,H,on,tol);geoCache={key,geo};return geo}
     if(state.app==='perspective'){
       // the canvas is the page at its real size, an inch to 25.4 mm; anything off the canvas is trimmed
       const k=25.4,raw=harvest(2).filter(s=>on.includes(s.layer)),strokes=[],R={x0:0,y0:0,x1:W,y1:H};
@@ -3240,8 +3602,17 @@
   sEl('stSheet').innerHTML=SHEETS.map(p=>`<option value="${p.id}">${p.label}</option>`).join('');
   sEl('stLayers').innerHTML=LAYERS.map(L=>`<div class="st-layer"><label class="st-check"><input type="checkbox" id="stOn-${L.id}"><span><b>${L.label}</b><small>${L.hint}</small></span></label>`+
     `<label class="st-num" title="Pen / line width"><input type="number" id="stPen-${L.id}" min="0.05" max="50" step="0.05"><i>mm</i></label><input type="color" id="stCol-${L.id}" aria-label="${L.label} colour"></div>`).join('');
-  function syncStudio(){const pvApp=state.app==='perspective';sEl('stPage').closest('.st-field').hidden=pvApp;sEl('stOrient').parentElement.hidden=pvApp;sEl('stCanvasNote').hidden=!pvApp;if(pvApp)sEl('stCanvasNote').textContent=`Your canvas, ${state.pv.canvas.w} × ${state.pv.canvas.h} in, at full size. Change it in the Canvas panel.`;sEl('stPage').value=ST.page;sEl('stOrient').querySelectorAll('button').forEach(b=>b.classList.toggle('active',b.dataset.v===ST.orient));
-    sEl('stCustom').hidden=pvApp||ST.page!=='custom';sEl('stW').value=ST.cw;sEl('stH').value=ST.ch;sEl('stMargin').value=ST.margin;
+  function syncStudio(){
+    const fib=state.app==='geometry'&&state.pattern==='fibonacci',pvApp=state.app==='perspective',fixed=pvApp||fibSize();
+    sEl('fibSizeRow').hidden=!fibFlat();sEl('fibActual').checked=state.fibActual;
+    sEl('stPage').closest('.st-field').hidden=fixed;sEl('stOrient').parentElement.hidden=fixed;sEl('stCanvasNote').hidden=!pvApp;if(pvApp)sEl('stCanvasNote').textContent=`Your canvas, ${state.pv.canvas.w} × ${state.pv.canvas.h} in, at full size. Change it in the Canvas panel.`;sEl('stPage').value=ST.page;sEl('stOrient').querySelectorAll('button').forEach(b=>b.classList.toggle('active',b.dataset.v===ST.orient));
+    if(fib){
+      sEl('stCanvasNote').hidden=false;
+      sEl('stCanvasNote').textContent=fibSize()?
+        'Fixed canvas · '+fibLen(state.fibW)+' × '+fibLen(state.fibH)+'. Unit '+fibLen(figure().fib.u)+'. Lines stop at the paper edge.':
+        'Fitted to the sheet. '+(fibFlat()?'Enable canvas size above for 1:1.':'For 1:1, return to Plan with zero rotation.');
+    }
+    sEl('stCustom').hidden=fixed||ST.page!=='custom';sEl('stW').value=ST.cw;sEl('stH').value=ST.ch;sEl('stMargin').value=ST.margin;
     LAYERS.forEach(L=>{const c=ST.layers[L.id];sEl('stOn-'+L.id).checked=c.on;sEl('stPen-'+L.id).value=c.pen;sEl('stCol-'+L.id).value=c.color});
     sEl('stSlot').value=ST.slot;sEl('stBridge').value=ST.bridge;sEl('stSpan').value=ST.span;sEl('stSheet').value=ST.sheet;sEl('stOverlap').value=ST.overlap;sEl('stDpi').value=ST.dpi;
     sEl('stModes').querySelectorAll('button').forEach(b=>{b.classList.toggle('active',b.dataset.v===ST.mode);b.setAttribute('aria-pressed',b.dataset.v===ST.mode)});
@@ -3274,8 +3645,8 @@
     const tol=tolNow(),g=geometry(tol);
     if(!g){preview.innerHTML='';statsEl.textContent=state.app==='perspective'&&Object.values(ST.layers).some(l=>l.on)?'Nothing to output: no line falls on the canvas at this view.':'Nothing to output: turn on a layer that has lines at this step.';return}
     const {W,H}=g,showHuman=Math.max(W,H)>=800,gap=Math.max(W,H)*.06,vbH=Math.max(H,showHuman?1800:0),pad=Math.max(W,H)*.03;
-    let inner='',stats='',sheetsW=W;const unit=`1 unit = ${(g.s).toFixed(2)} mm · figure ${fmtLen(g.span[0])} × ${fmtLen(g.span[1])}`;
-    if(ST.mode==='print'){inner=printInner(g);stats=`${fmtLen(W)} × ${fmtLen(H)} · ${unit} · ${g.strokes.length} strokes`}
+    let inner='',stats='',sheetsW=W;const unit=g.fib?`fixed · 1 unit = ${fibLen(figure().fib.u)}`:`1 unit = ${(g.s).toFixed(2)} mm · figure ${fmtLen(g.span[0])} × ${fmtLen(g.span[1])}`;
+    if(ST.mode==='print'){inner=printInner(g);const length=g.fib?x=>fibNum(x)+' mm':fmtLen;stats=`${length(W)} × ${length(H)} · ${unit} · ${g.strokes.length} strokes`}
     if(ST.mode==='plotter'){const plan=plotterPlan(g);plan.scale=Math.max(W,H)/600;lastPlan=plan;inner=plotterInner(plan,true);
       const mins=(plan.draw/25+plan.travel/60)/60;stats=`${plan.layers.length} pen${plan.layers.length===1?'':'s'} · ${plan.n} strokes · pen down ${fmtLen(plan.draw)} · travel ${fmtLen(plan.travel)} (dashed) · about ${mins<90?Math.round(mins)+' min':(mins/60).toFixed(1)+' h'} at 25 mm/s`}
     if(ST.mode==='stencil'){const sig=stencilSig(g,stencilSheets(g)),done=chkCache&&chkCache.sig===sig,sheets=done?chkCache.sheets:stencilSheets(g);lastSheets=sheets;
@@ -3290,7 +3661,7 @@
     preview.innerHTML=page+inner+tileOverlay+(showHuman?human(hx,H,1750):'');statsEl.textContent=stats}
   let previewTimer=null;const schedulePreview=()=>{clearTimeout(previewTimer);previewTimer=setTimeout(updatePreview,220)};
   onRendered=()=>{if(!harvesting&&dlg.open)schedulePreview()};
-  function openStudio(){if(state.autoRotate){state.autoRotate=false;els.autoRotate.classList.remove('active');syncPressed()}dlg.show();document.body.classList.add('studio-open');syncStudio();updatePreview()}
+  function openStudio(){stopPlayback();inertia=0;if(state.autoRotate){state.autoRotate=false;els.autoRotate.classList.remove('active');syncPressed()}dlg.show();document.body.classList.add('studio-open');syncStudio();updatePreview()}
   function closeStudio(){dlg.close();document.body.classList.remove('studio-open')}
   sEl('studioBtn').addEventListener('click',()=>dlg.open?closeStudio():openStudio());sEl('stClose').addEventListener('click',closeStudio);
   dlg.addEventListener('keydown',e=>{if(e.key==='Escape')closeStudio()});
@@ -3348,9 +3719,38 @@
   const soDate=()=>new Date().toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'});
   const SO_UNITS='Every length is given twice: inches to the nearest 1/16 and millimetres to the nearest 0.5. Work in one unit throughout; millimetres are the finer of the two.';
   // --- a Geometry figure: the kernel's steps, turned into sentences ---
+  function fibSheet(g){
+    const K=figure(),f=K.fib,n=state.step-1,arcs=f.arcs.slice(0,n),{W,H}=g;
+    const pos=p=>fibCoords(f,p,state.mirror).map(x=>x*25.4);
+    const fmt=x=>+x.toFixed(5),len=mm=>fmt(mm/25.4)+' in ('+fmt(mm)+' mm)';
+    const xy=p=>'('+pos(p).map(x=>fmt(x/25.4)).join(', ')+')';
+    const turn=state.mirror!==f.flip?'clockwise':'counterclockwise';
+    const pts=f.arcs.slice(0,4).map(({c})=>({name:c.name,x:pos(c)[0],y:pos(c)[1]}));
+    const prims=f.edges.map(([a,b])=>({k:'seg',a:pos(a),b:pos(b)}));
+    f.centres.forEach(p=>prims.push({k:'circle',c:pos(p),r:f.u*25.4,light:true}));
+    K.curves.filter(q=>q.type==='arc'&&q.step<=n).forEach(q=>prims.push({k:'poly',pts:curvePoints(q).pts.map(pos)}));
+    const notes=[];
+    if(f.overhang)notes.push('The Flower extends beyond the sheet. Allow extra working paper and trim to the frame.');
+    if(state.fibGold&&n)notes.push('The dashed comparison on screen is logarithmic. Its endpoint is '+len(d2(f.golden(n),f.joins[n])/f.scale*25.4)+' from the compass endpoint. Only compass work is shown here.');
+    const off=['figure',...(n?['accent']:[]),...(f.centres.length?['construction']:[])].filter(k=>!ST.layers[k].on);
+    if(off.length)notes.push('These Studio layers are off in the print file but included here for reference: '+off.join(', ')+'.');
+    const blocks=[{h2:'Compass pivots'},{table:{id:'pivots',cols:[['Point',17],['Right in',28],['Down in',28],['Right mm',34],['Down mm',34],['Radius in',30]],
+      rows:pts.map(({name,x,y},i)=>[name,fmt(x/25.4),fmt(y/25.4),fmt(x),fmt(y),fmt(f.arcs[i].radius/f.scale)])}}];
+    const setup=['Mark a rectangle '+len(f.u*8*25.4)+' along the long side and '+len(f.u*5*25.4)+' along the short side, centered on the canvas. Divide it into squares of 5, 3, 2, 1 and 1 units as shown.'];
+    if(f.centres.length)setup.push('Set the compass to '+len(f.u*25.4)+'. Draw at C, then D. Step around C at that opening to finish the six outer circles.'+
+      (f.centres.length===19?' For the second ring, draw at six points one more radius out along the spokes, then at the six outer crossings of adjacent circles.':''));
+    blocks.push({step:{n:1,label:'Squares and guides',lines:setup}});
+    arcs.forEach(({a,b,c,radius},i)=>blocks.push({step:{n:i+2,label:'Arc '+(i+1)+' · pivot '+c.name,lines:[
+      'Open to '+len(radius/f.scale*25.4)+'. Swing 90° '+turn+' from '+xy(a)+' to '+xy(b)+'.']}}));
+    return {kind:'figure',title:'Fibonacci',name:'Fibonacci · step '+state.step,notes,
+      head:['Canvas '+len(W)+' wide by '+len(H)+' high. One unit is '+len(f.u*25.4)+'.',
+        'Read pairs in inches from the upper left, right first and down second. The key is reduced or enlarged to fit.'],
+      key:{strict:true,W,H,prims,pts,topLeft:true,caption:'The corner mark is the upper left. A, B, C and D are compass pivots. The last two arcs share D.'},blocks};
+  }
   function soFigure(){
     if(state.mode==='perspective')return{error:'A setting-out sheet is made from the 2D or 3D view: switch the view from Perspective first'};
     const g=geometry(.1);if(!g)return{error:'Turn on a layer with lines first'};
+    if(g.fib)return fibSheet(g);
     // where the Studio put the drawing on its sheet: millimetres from the top-left corner, read off its own first stroke
     const on=LAYERS.filter(l=>ST.layers[l.id].on).map(l=>l.id),raw=harvest(1).filter(q=>on.includes(q.layer)),{W,H,s}=g,ox=g.strokes[0].pts[0][0]-raw[0].pts[0][0]*s,oy=g.strokes[0].pts[0][1]-raw[0].pts[0][1]*s;
     const o=project({x:0,y:0,z:0}),E=['x','y','z'].map(k=>{const q=project({x:0,y:0,z:0,[k]:1});return[(q.x-o.x)*s,(q.y-o.y)*s]}),C0=[o.x*s+ox,o.y*s+oy];
@@ -3416,6 +3816,7 @@
     const lines=st=>{const out=[];let run=null;st.ops.forEach(op=>{if(!op.seg){run=null;out.push(op.t);return}if(run&&run.light===op.light)run.list.push(op.seg);else out.push(run={light:op.light,list:[op.seg]})});
       return out.map(x=>typeof x==='string'?x:`${x.light?'Lightly rule':'Rule'} ${x.list.length>1?`these ${x.list.length} lines: `:'a line from '}${x.list.map(([a,b,d])=>`${a} to ${b}, ${soLen(d)}`).join('; ')}.`)};
     const notes=[],title=titles[state.pattern],rot=Math.abs(state.rotation)>1e-9?`, turned ${f2(state.rotation)}°`:'',view=(state.mode==='plan'?'2D, seen square-on':flat?'3D view, seen square-on (no tilt)':`3D view, tilted ${f2(state.tilt)}°`)+rot+(state.mirror?', mirrored':'');
+    if(K.fib&&state.fibGold)notes.push('The logarithmic comparison is a reference curve. The compass steps describe the circular arcs only.');
     if(!flat)notes.push('This view is tilted, so a compass alone cannot build it on a flat surface. Every point is plotted from its position in the table, and a circle seen at an angle is drawn as an ellipse. For a compass construction, make the sheet from the 2D view.');
     if(arcsLeft)notes.push(`${arcsLeft} arc${arcsLeft>1?'s are':' is'} drawn on the key but not set out in this tilted view. Make the sheet from the 2D view to get ${arcsLeft>1?'them':'it'}.`);
     if(off.size)notes.push(`Switched off in the Studio, so missing from its print although this sheet sets them out: the ${[...off].map(id=>LAYERS.find(l=>l.id===id).label).join(' and ')} layer${off.size>1?'s':''}.`);
@@ -3497,7 +3898,7 @@
       const picture=()=>{const id='c'+Math.random().toString(36).slice(2,8),ink=mine.filter(p=>!p.light&&p.k!=='dot').map(shape).join(''),light=mine.filter(p=>p.light).map(shape).join(''),solid=mine.filter(p=>p.k==='dot').map(p=>`<circle cx="${n2(tx(p.c[0]))}" cy="${n2(ty(p.c[1]))}" r="${n2(p.r*fz)}"/>`).join('');
       const cross=key.centre?`<path d="M${n2(tx(key.centre[0])-2)} ${n2(ty(key.centre[1]))}h4M${n2(tx(key.centre[0]))} ${n2(ty(key.centre[1])-2)}v4" stroke-width=".2"/>`:'';
       return `<svg class="key" width="${n2(vw)}mm" height="${n2(vh)}mm" viewBox="0 0 ${n2(vw)} ${n2(vh)}"><defs><clipPath id="${id}"><rect width="${n2(vw)}" height="${n2(vh)}"/></clipPath></defs><g clip-path="url(#${id})" fill="none" stroke="#000" stroke-linecap="round" stroke-linejoin="round">`+
-        `<rect x="${n2(tx(0))}" y="${n2(ty(0))}" width="${n2(W*fz)}" height="${n2(H*fz)}" stroke-width=".2" stroke-dasharray="2 1.2"/><path d="M${n2(tx(0))} ${n2(ty(H)-5)}v5h5" stroke-width=".7"/><g stroke-width=".14" stroke-dasharray="1 .8">${light}</g><g stroke-width=".3">${ink}</g>${cross}<g stroke-width=".2" stroke-dasharray=".8 .8">${frames}</g><path d="${lead}" stroke-width=".12"/>`+
+        `<rect x="${n2(tx(0))}" y="${n2(ty(0))}" width="${n2(W*fz)}" height="${n2(H*fz)}" stroke-width=".2" stroke-dasharray="2 1.2"/><path d="M${n2(tx(0))} ${n2(key.topLeft?ty(0)+5:ty(H)-5)}v${key.topLeft?-5:5}h5" stroke-width=".7"/><g stroke-width=".14" stroke-dasharray="1 .8">${light}</g><g stroke-width=".3">${ink}</g>${cross}<g stroke-width=".2" stroke-dasharray=".8 .8">${frames}</g><path d="${lead}" stroke-width=".12"/>`+
         `<g fill="#000" stroke="none">${solid}${dots.map(d=>`<circle cx="${n2(d.px)}" cy="${n2(d.py)}" r=".55"/>`).join('')}</g><g class="lb" fill="#000" stroke="#fff" stroke-width=".7" paint-order="stroke" font-size="${LF}" font-weight="700">${lab}</g></g></svg>`};let svg=null;
       return{bad,w:vw,h:vh,get svg(){return svg??(svg=picture())}}};
     // names that found no room on the whole drawing go on enlarged details: near neighbours share one, and a detail too big for the page is split
@@ -3586,7 +3987,11 @@
   const geoMark=()=>{const spin=spinning();return JSON.stringify(geoKeys().map(k=>k==='rotation'&&spin?0:state[k]))+els.speed.value};
   let geoSaved=geoMark(),geoTimer=null,appSaved=state.app;
   const geoWrite=()=>{clearTimeout(geoTimer);geoTimer=null;geoSaved=geoMark();try{localStorage.setItem('locus-geo',JSON.stringify(geoStored()))}catch{}};
-  function keepGeo(){if(state.app!==appSaved){appSaved=state.app;try{localStorage.setItem('locus-app',state.app)}catch{}}if(geoMark()!==geoSaved){clearTimeout(geoTimer);geoTimer=setTimeout(geoWrite,400)}}
+  function keepGeo(){
+    if(state.app!==appSaved){appSaved=state.app;try{localStorage.setItem('locus-app',state.app)}catch{}}
+    clearTimeout(geoTimer);
+    geoTimer=geoMark()!==geoSaved?setTimeout(geoWrite,400):null;
+  }
   {const then=onRendered;onRendered=()=>{keepGeo();if(then)then()}}
   els.speed.addEventListener('change',keepGeo);
   // an edit made just before a reload, or before the tab is hidden or closed, is written at once instead of waiting out the moment (only if a change is waiting: an idle tab never writes over a newer one)
@@ -3620,7 +4025,7 @@
   function keepTell(){if(!keepNotes.length)return;const areas=keepNotes.map(n=>n.area);try{if(areas.includes('scene'))localStorage.setItem('locus-pv',JSON.stringify(PV.stored()));if(areas.includes('figure'))geoWrite();if(areas.includes('Studio settings'))saveST()}catch{}
     keepSay(keepSentence(keepNotes));keepNotes.length=0}
   window.__keep={openFile,keepFile,normGeo,normStudio,keepSentence,geoDefaults};
-  $$('#appMode button').forEach(b=>b.addEventListener('click',()=>{if(state.app===b.dataset.app)return;beginChange();state.app=b.dataset.app;try{localStorage.setItem('locus-app',state.app)}catch{}syncAllControls();render();commitChange();
+  $$('#appMode button').forEach(b=>b.addEventListener('click',()=>{if(state.app===b.dataset.app)return;stopPlayback();inertia=0;tween=null;beginChange();state.app=b.dataset.app;try{localStorage.setItem('locus-app',state.app)}catch{}syncAllControls();render();commitChange();
     // on a phone upright, the mode switch lives in the sheet's first tab: coming back to Geometry puts the sheet down, so the drawing and its timeline are in view as on a fresh load
     if(state.app==='geometry'&&document.body.classList.contains('pv-touch')&&!document.body.classList.contains('pv-side'))PV.setSheet('peek');
     // and Perspective, on a touch screen, opens on Stage just as it does at launch (unless you last worked in the editor)
@@ -3652,7 +4057,10 @@
     new MutationObserver(()=>{if(!kbPicker)return;const g=P.querySelector(`[data-picker="${kbPicker}"]`);if(!g)kbPicker=null;else if(document.activeElement!==g)g.focus({preventScroll:true})}).observe(P,{childList:true});
     W.addEventListener('keydown',e=>{const g=e.target.closest('#perspectiveLayer [data-picker]'),d={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];if(!g||!d||e.ctrlKey||e.metaKey||e.altKey)return;e.preventDefault();e.stopPropagation();
       const c=g.querySelector('circle'),s=e.shiftKey?1:10;beginChange();movePicker(g.dataset.picker,{x:+c.getAttribute('cx')+d[0]*s,y:+c.getAttribute('cy')+d[1]*s});commitChange()})}
-  syncAllControls();updateHistoryButtons();render();
+  if(launch.get('figure')==='fibonacci'){
+    beginChange();state.app='geometry';setPattern('fibonacci');commitChange();
+    launch.delete('figure');const rest=launch.toString();try{history.replaceState(history.state,'',location.pathname+(rest?'?'+rest:'')+location.hash)}catch{}
+  }else{syncAllControls();updateHistoryButtons();render()}
   if(launchRef&&state.app==='perspective')PV.setRef(true);
   // on a touch screen Perspective opens on Stage, the moving picture, unless you last worked in the editor (or the address says ?face=edit); a mouse opens the editor, Stage one button away
   else if(state.app==='perspective')stageFirst(launchFace);

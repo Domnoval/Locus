@@ -87,6 +87,39 @@ async function switchMode(page, app, touch) {
     check(`Touch layout, ${dev} ${DEV[dev].viewport.width}×${DEV[dev].viewport.height}: each mode shows its drawing (≥ a third), only its own controls, targets ≥ 40 px, nothing covered or overlapping, before and after switching`, !bad.length && !errors.length, bad.concat(errors));
     await ctx.close();
   }
+  // Half-open drawers still need to scroll all the way to the file controls.
+  for (const dev of ['phoneP', 'tabP']) {
+    const { ctx, page, errors } = await open(browser, dev);
+    await page.tap('#pvSheetBar [data-g][data-t="scene"]');
+    await page.waitForTimeout(400);
+    await page.tap('#fibQuick');
+    await page.waitForTimeout(400);
+    check(dev + ' shows the drawing after the shortcut', await page.getAttribute('.sidebar','data-sheet') === 'peek');
+    await page.tap('#pvSheetBar [data-g][data-t="scene"]');
+    await page.waitForTimeout(400);
+    await page.evaluate(() => { const el = document.querySelector('.sidebar'); el.scrollTop = el.scrollHeight; });
+    const info = await page.evaluate(() => {
+      const el = document.querySelector('#geoOpenFile'), r = el.getBoundingClientRect();
+      return { half: el.closest('.sidebar').dataset.sheet === 'half', inView: r.bottom <= innerHeight &&
+        el.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)), figure: document.querySelector('#pattern').value };
+    });
+    check(dev + ' reaches the Fibonacci file controls in the half-open panel',
+      info.half && info.inView && info.figure === 'fibonacci' && !errors.length, { info, errors });
+    await page.tap('#pvSheetBar [data-g][data-t="scene"]');
+    await page.waitForTimeout(400);
+    // A new drawing has the C pivot at (2, 3) in, or (270, 395) in the SVG viewBox.
+    const pt = await page.evaluate(() => {
+      const { x, y } = new DOMPoint(270, 395).matrixTransform(document.querySelector('#geometry').getScreenCTM());
+      return { x, y };
+    });
+    await page.touchscreen.tap(pt.x, pt.y);
+    check(dev + ' locates C inside a letterboxed drawing', await page.locator('#lineageTip').isVisible() &&
+      (await page.textContent('#lineageTip')).startsWith('C '));
+    await page.tap('#playBtn');
+    await switchMode(page, 'perspective', true);
+    check(dev + ' pauses the drawing when leaving Geometry', await page.evaluate(() => !window.__state.playing));
+    await ctx.close();
+  }
   // a phone on its side with the edit tray open: the box and the tray's own close button are both on screen
   for (const dev of ['phoneL', 'androidL']) {
     const { ctx, page } = await open(browser, dev, { query: '?app=perspective' });

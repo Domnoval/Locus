@@ -2,13 +2,13 @@
 // Only a page that really is Locus is ever saved, or shown in place of the saved copy: it must answer OK and carry the marker line below.
 // A Wi-Fi sign-in page, an error page from the host, a redirect or anything else falls back to the saved copy and is never stored.
 // Icons and fonts come from the cache first; they don't change.
-// The cache name changes when this worker's behaviour does (v2: the marker check), so installed copies start clean; the fonts are carried over.
-const CACHE = 'locus-v2';
+// Refresh installed copies with the Fibonacci shortcut. Saved fonts are carried over.
+const CACHE = 'locus-v3';
 const MARK = '<meta name="locus-app" content="locus"';   // the same line is in index.html's head; neither may change without the other
 const CORE = ['./manifest.webmanifest', './app/icon.svg', './app/icon-192.png', './app/icon-512.png', './app/icon-maskable-192.png', './app/icon-maskable-512.png'];
 const FONTS = /^https:\/\/fonts\.(googleapis|gstatic)\.com\//;
 
-const isLocus = async res => { try { return !!res && res.ok && (await res.clone().text()).includes(MARK); } catch { return false; } };
+const isLocus = async res => { try { return !!res && res.ok && !res.redirected && (await res.clone().text()).includes(MARK); } catch { return false; } };
 
 // the app is saved at install only if what the host sends is Locus; otherwise the install fails and the worker already there carries on
 self.addEventListener('install', e => {
@@ -60,5 +60,10 @@ self.addEventListener('fetch', e => {
   const u = new URL(r.url);
   if (r.mode === 'navigate' && u.origin === location.origin && /\/(index\.html)?$/.test(u.pathname)) { e.respondWith(page(e)); return; }
   if (u.hostname === 'fonts.googleapis.com' || u.hostname === 'fonts.gstatic.com') { e.respondWith(stored(r)); return; }
+  // Browsers look for manifest updates online. Keep shortcuts available offline too.
+  if (u.href === new URL('./manifest.webmanifest', self.registration.scope).href) {
+    e.respondWith(fetch(r).catch(() => caches.open(CACHE).then(cache => cache.match(r))));
+    return;
+  }
   if (u.origin === location.origin && u.pathname.includes('/app/')) e.respondWith(stored(r));
 });
