@@ -224,6 +224,10 @@ const server = http.createServer((req, res) => {
     !location.search && !document.body.classList.contains('pv-app') &&
     document.querySelector('#pattern').value === 'fibonacci' &&
     document.querySelectorAll('#shapeLayer [data-kind="fib-arc"]').length === 5));
+  const draw = M.shortcuts.find(item => item.url.includes('draw=1'));
+  if (draw) await page.goto(new URL(draw.url, base).href, { waitUntil: 'load' });
+  check('Free draw opens offline with a usable canvas', !!draw &&
+    await page.locator('#bench[open] #bBoard').waitFor({state:'visible',timeout:5000}).then(()=>true,()=>false));
   // offline at the easel
   await page.goto(base + '?app=perspective', { waitUntil: 'load' }); await page.waitForTimeout(400);
   const off = await page.evaluate(() => ({ app: document.body.classList.contains('pv-app'), boxes: document.querySelectorAll('#geometry .pv-face').length }));

@@ -2,8 +2,8 @@
 // Only a page that really is Locus is ever saved, or shown in place of the saved copy: it must answer OK and carry the marker line below.
 // A Wi-Fi sign-in page, an error page from the host, a redirect or anything else falls back to the saved copy and is never stored.
 // Icons and fonts come from the cache first; they don't change.
-// Refresh installed copies with the Fibonacci shortcut. Saved fonts are carried over.
-const CACHE = 'locus-v3';
+// Refresh installed copies with the Free draw shortcut. Saved fonts are carried over.
+const CACHE = 'locus-v4';
 const MARK = '<meta name="locus-app" content="locus"';   // the same line is in index.html's head; neither may change without the other
 const CORE = ['./manifest.webmanifest', './app/icon.svg', './app/icon-192.png', './app/icon-512.png', './app/icon-maskable-192.png', './app/icon-maskable-512.png'];
 const FONTS = /^https:\/\/fonts\.(googleapis|gstatic)\.com\//;

@@ -616,6 +616,124 @@
     #fibSizeRow{margin:6px 0 10px}
     body.pv-touch #fibPanel button,body.pv-touch .fib-size :is(input,select){min-height:42px}
     body.pv-touch #fibPanel{column-span:all}
+    /* Free draw uses the same paper and ink as the construction viewer. */
+    #bOpen{width:100%;justify-content:space-between;min-height:42px;margin:0 0 12px;column-span:all}
+    #bOpen span{font:11px "IBM Plex Mono",monospace}
+    body:has(#bench[open]){overflow:hidden}
+    #bench{inset:0;margin:0;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+      background:var(--paper);color:var(--ink);max-width:none;max-height:none;width:100%;height:100dvh;border:none;overflow:hidden;
+      --hair:1px solid var(--strong);--mono:"IBM Plex Mono",monospace;--red:var(--accent-text,var(--accent))}
+    #bench[open]{display:grid;grid-template-columns:minmax(0,1fr) 356px;grid-template-rows:auto auto minmax(0,1fr);grid-template-areas:"top top" "work tabs" "work panel"}
+    #bench button,#bench input:not([type=range],[type=checkbox]),#bench select,#bench textarea,#bench summary{
+      font:500 13px/1.25 "IBM Plex Sans",system-ui,sans-serif;min-width:0;min-height:42px;border:var(--hair);border-radius:2px;color:var(--ink);background:var(--paper);padding:8px 10px}
+    #bench button,#bench summary{cursor:pointer;touch-action:manipulation}
+    #bench button:hover:not(:disabled),#bench button:focus-visible,#bench summary:hover{border-color:var(--focus)}
+    #bench button:disabled{opacity:.38;cursor:default}
+    #bench button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
+    #bench button.bHot{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:600}
+    #bench :focus-visible{outline:2px solid var(--focus);outline-offset:-2px}
+    #bench .btop{grid-area:top;display:flex;gap:6px;align-items:center;padding:10px 16px;border-bottom:var(--hair)}
+    #bench h2,#bench h3{font:400 34px/1 "Instrument Serif",Georgia,serif;letter-spacing:-.015em;margin:0}
+    #bench h2{font-size:28px;margin:0 6px}
+    #bench #bSaved{margin-right:auto;font:11px var(--mono);color:var(--muted)}
+    #bench :is(#bUndo,#bRedo,#bIn,#bOut){font-size:20px;min-width:42px;padding:5px}
+    #bench #bExit{color:var(--red);border-color:transparent;font:500 12px var(--mono)}
+    #bench .bfield{grid-area:work;min-height:0;min-width:0;display:grid;grid-template-rows:auto minmax(0,1fr) auto}
+    #bench #bTools{display:flex;border-bottom:var(--hair);gap:4px;padding:8px 12px;overflow:auto;scrollbar-width:none}
+    #bench #bTools button{flex:1;display:flex;align-items:center;justify-content:center;gap:7px}
+    #bench #bTools svg{width:20px;height:20px;stroke:currentColor;stroke-width:1.5;fill:none;stroke-linejoin:round;stroke-linecap:round}
+    #bench #bPad{position:relative;overflow:hidden;touch-action:none;user-select:none;cursor:crosshair;
+      background:radial-gradient(circle,var(--strong) .65px,transparent .9px) center/16px 16px,var(--panel)}
+    #bench #bPad.moving{cursor:grab}
+    #bench #bSheet{position:absolute;background:var(--canvas);outline:1px solid var(--strong);box-shadow:0 10px 28px #0002;overflow:hidden}
+    #bench #bPhoto,#bench #bBoard{position:absolute;display:block;inset:0;width:100%;height:100%;max-width:none;pointer-events:none}
+    #bench #bBoard{pointer-events:auto}
+    #bench #bZoom,#bench .bZoom,#bench #bCancel{position:absolute;bottom:10px}
+    #bench .bZoom{right:10px;display:flex;gap:2px}
+    #bench #bFit{font:11px var(--mono);min-width:62px}
+    #bench #bCancel{left:10px}
+    #bench .bstatus{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 15px;min-height:48px;border-top:var(--hair)}
+    #bench #bPos{font:11px var(--mono);color:var(--muted);white-space:nowrap}
+    #bench #bTabs{grid-area:tabs;display:grid;grid-template-columns:repeat(6,1fr);border-left:var(--hair);border-bottom:var(--hair)}
+    #bench #bTabs button{font-size:12px;padding:5px 1px;min-height:58px;border:0;border-bottom:2px solid transparent;color:var(--muted)}
+    #bench #bTabs button[aria-pressed=true]{background:var(--panel);border-bottom-color:var(--accent);color:var(--ink)}
+    #bench #bPanel{grid-area:panel;border-left:var(--hair);padding:22px 20px 32px;overflow:auto;overscroll-behavior:contain;min-width:0;scrollbar-width:thin}
+    #bench section[data-page],#bench #bArtSettings,#bench #bGuideSettings{display:grid;grid-template-columns:100%;gap:12px}
+    #bench h4{font:500 11px var(--mono);text-transform:uppercase;letter-spacing:.13em;border-top:var(--hair);margin:6px 0 0;padding-top:16px}
+    #bench p{color:var(--muted);line-height:1.5;margin:0}
+    #bench #bBrief,#bench #bReading p{color:var(--ink)}
+    #bench a{color:var(--focus);display:block;margin:6px 0}
+    #bench .brow{display:flex;gap:6px;align-items:end}
+    #bench .brow>*{flex:1;min-width:0}
+    #bench #bPanel :is(select,input,textarea){width:100%;margin-top:4px;accent-color:var(--accent)}
+    #bench #bPanel label{font:12px var(--mono);line-height:1.5}
+    #bench #bPanel output{float:right;color:var(--red)}
+    #bench #bPanel input[type=range]{height:26px}
+    #bench #bPanel .bcheck{display:flex;align-items:center;gap:10px;min-height:36px;cursor:pointer}
+    #bench #bPanel input[type=checkbox]{width:20px;height:20px;margin:0}
+    #bench #bInks button{padding:5px}
+    #bInks i{display:block;margin:auto;width:21px;height:21px;border-radius:50%;box-shadow:0 0 0 1px #9998}
+    #bench #bReading h4{margin:12px 0 6px}
+    #bench #bFindings{display:grid;gap:6px}
+    #bench #bFindings button{text-align:left;line-height:1.5}
+    #bench #bMessage{position:fixed;top:68px;left:50%;transform:translateX(-50%);z-index:6;background:var(--ink);color:var(--paper);padding:12px 18px;max-width:90%;width:max-content;pointer-events:none}
+    #bench #bProjectBar{position:fixed;right:12px;bottom:12px;display:flex;gap:4px;opacity:.9}
+    #bench #bProjectBar.idle{opacity:0;pointer-events:none}
+    #bench #bProjectBar:focus-within{opacity:1;pointer-events:auto}
+    @media(max-width:860px) and (orientation:portrait),(max-width:539px){
+      #bench[open]{grid-template-columns:100%;grid-template-rows:auto minmax(0,1fr) auto auto;grid-template-areas:"top" "work" "panel" "tabs"}
+      #bench .btop{gap:3px;padding:4px}
+      #bench .btop h2{font-size:21px;margin-right:auto;overflow:hidden;white-space:nowrap}
+      #bench .btop button,#bench #bExit{padding:5px 7px}
+      #bench #bSaved{display:none}
+      #bench #bPanel{border:0;border-top:var(--hair);padding:12px 14px 26px;max-height:min(37dvh,370px)}
+      #bench #bPanel.collapsed{display:none}
+      #bench #bTabs{border-left:0;border-top:var(--hair)}
+      #bench #bTabs button{min-height:47px;font-size:clamp(11px,3.3vw,14px)}
+      #bench #bPanel h3{font-size:24px}
+      #bench .bstatus{padding:5px 10px;min-height:46px;font-size:12px}
+      #bench #bPos{white-space:normal;max-width:38%}
+      #bench #bTools{gap:2px;padding:3px}
+      #bench #bTools button{flex-direction:column;font-size:11px;padding:3px 0;gap:2px;min-height:46px}
+      #bench #bTools svg{height:18px}
+    }
+    @media(max-width:380px){#bench .btop h2{display:none}#bench #bExit{margin-right:auto}}
+    @media(orientation:landscape) and (min-width:540px) and (max-width:1030px){
+      #bench[open]{grid-template-columns:minmax(0,1fr) 305px}
+      #bench .btop,#bench #bTools{padding:3px}
+      #bench #bTools button{font-size:11px;flex-direction:column;gap:2px;padding:2px}
+      #bench #bTabs button{font-size:11px;min-height:46px}
+      #bench #bPanel{padding:14px}
+    }
+    #bench.projecting[open]{display:block;padding:0}
+    #bench.projecting :is(.btop,#bTools,.bstatus,#bPanel,#bTabs,.bZoom,#bCancel,#bPhoto,#bGrid,#bMarks,#bHover){display:none}
+    #bench.projecting .bfield{display:block;width:100%;height:100%}
+    #bench.projecting #bPad{width:100%;height:100%;cursor:none;background:#000}
+    #bench.projecting #bSheet{background:#000;outline:0;box-shadow:none}
+    #bench.projecting #bSheet.framed{outline:1px solid white}
+    #bench.projecting.inverse #bPad{filter:invert(1)}
+    #bench.projecting :is(#bLines,#bPattern) *{stroke:white!important;opacity:1!important}
+    #bench.projecting #bPattern{opacity:1}
+    #bench.projecting #bLines circle[data-dot]{fill:white}
+    #bench.projecting.only-ink #bPattern{display:none}
+    .bLaunch{display:flex;column-span:all;gap:7px;margin-bottom:12px}
+    .bLaunch #bOpen{flex:1;min-width:0;margin:0}
+    #bPV{width:100%;margin:0 0 12px}
+    #bench #bHint{font-size:13px}
+    #bench.projecting #bPattern{opacity:1!important}
+    #bench .bstatus{line-height:1.3}
+
+    @media(orientation:landscape) and (max-width:710px) and (min-width:540px){
+      #bench[open]{grid-template-columns:minmax(0,1fr) 276px}
+      #bench #bTools{gap:1px}
+      #bench #bTools button,#bench #bTabs button{font-size:10px;padding:1px}
+      #bench #bPanel{padding:10px}
+      #bench #bPanel button{padding:6px 4px;font-size:12px}
+      #bench .bstatus{padding:4px 8px}
+      #bench #bPos{white-space:normal}
+      #bench #bSaved{display:none}
+      #bench .btop h2{margin-right:auto}
+    }
   </style>
 </head>
 <body>
@@ -627,6 +745,10 @@
     <div class="segmented two app-switch" id="appMode" role="group" aria-label="Mode"><button data-app="geometry" type="button">Geometry</button><button data-app="perspective" type="button">Perspective</button></div>
     <div class="side-group" id="geoSide">
     <section class="panel">
+      <div class="bLaunch">
+        <button type="button" id="bOpen" class="action" aria-haspopup="dialog">Free draw <span>+ Art</span></button>
+        <button type="button" id="bCodex" class="chip" aria-haspopup="dialog">MONAS</button>
+      </div>
       <div class="construction-head">
         <label class="label" for="pattern">Construction</label>
         <button id="fibQuick" type="button" aria-controls="fibPanel">
@@ -714,6 +836,7 @@
     </div>
     <div class="side-group" id="pvSide" hidden>
     <section class="panel">
+      <button type="button" id="bPV" class="action" aria-haspopup="dialog">Free draw + Artwork</button>
       <label class="label" for="pvScene">Scene</label>
       <select id="pvScene"></select>
       <p class="pattern-note" id="pvSceneNote"></p>
@@ -853,6 +976,121 @@
   </section>
 </main>
 <div class="install-banner" id="installBanner" role="dialog" aria-label="Install Locus" hidden><span>Put Locus on your home screen: full screen, offline</span><button type="button" class="go">Install</button><button type="button" class="no" aria-label="Not now">✕</button></div>
+<dialog id="bench" aria-label="Free construction and artwork">
+  <header class="btop">
+    <button id="bExit" title="Return to Locus" aria-label="Return to Locus">← Locus</button>
+    <h2>Free draw</h2>
+    <span id="bSaved" role="status"></span>
+    <button id="bUndo" aria-label="Undo" title="Undo">↶</button><button id="bRedo" aria-label="Redo" title="Redo">↷</button>
+    <button id="bProject">Project</button><button class="bHot" id="bFile">Export</button>
+  </header>
+  <section class="bfield">
+    <div id="bTools" aria-label="Drawing tools" role="group"></div>
+    <div id="bPad">
+      <div id="bSheet">
+        <img id="bPhoto" alt="" hidden draggable="false">
+        <svg id="bBoard" xmlns="http://www.w3.org/2000/svg" tabindex="0" role="application" aria-label="Drawing surface. Use arrows to position the pointer and Enter to place. Escape cancels.">
+          <g id="bGrid"></g><g id="bPattern"></g><g id="bLines"></g><g id="bMarks"></g><g id="bHover"></g>
+        </svg>
+      </div>
+      <div class="bZoom"><button id="bOut" aria-label="Zoom out">−</button><button id="bFit" title="Fit sheet">100%</button><button id="bIn" aria-label="Zoom in">+</button></div>
+      <button id="bCancel" hidden>Cancel</button>
+    </div>
+    <div class="bstatus"><span id="bHint" role="status"></span><span id="bPos"></span></div>
+  </section>
+  <nav id="bTabs" aria-label="Free draw panels">
+    <button data-panel="draw">Draw</button><button data-panel="art">Art</button><button data-panel="guide">Guides</button><button data-panel="find">Inspect</button><button data-panel="book">MONAS</button><button data-panel="file">Files</button>
+  </nav>
+  <aside id="bPanel" aria-label="Tool settings">
+    <section data-page="draw">
+      <h3>Compass &amp; ruler</h3>
+      <p id="bBrief"></p>
+      <div class="brow"><button id="bSnap">Snap</button><button id="bDots">Grid</button><button id="bPins">Nodes</button></div>
+      <div class="brow"><label>Grid spacing<input id="bGridSize" type="number" min="0" step="any"></label><label>Fixed radius<input id="bRadius" type="number" step="any" min="0" placeholder="Free"></label></div>
+      <div id="bInks" class="brow" role="group" aria-label="Drawing ink"></div>
+      <div class="brow"><button id="bAddArt">+ Artwork</button><button id="bBlank">Hide guide</button></div>
+      <h4>Canvas</h4>
+      <select aria-label="Canvas presets" id="bPreset"><option value="">Choose a size…</option><option>8 × 5 in</option><option>5 × 8 in</option><option>12 × 12 in</option><option>18 × 24 in</option><option>30 × 40 in</option><option>36 × 48 in</option><option>48 × 36 in</option></select>
+      <div class="brow"><label>Width<input id="bWidth" type="number" min="0" step="any"></label><label>Height<input id="bHeight" type="number" min="0" step="any"></label><label>Unit<select id="bUnits"><option>in</option><option>cm</option><option>mm</option></select></label></div>
+      <div class="brow"><button id="bResize">Resize canvas</button><button id="bFlipSheet">Swap sides</button></div>
+      <p>Resizing scales ink and artwork together. Native guides refit to the page. Measure right and down from the upper left.</p>
+      <details><summary>Place by coordinates</summary>
+        <div class="brow"><label>Right<input id="bX" type="number" step="any" value="0"></label><label>Down<input id="bY" type="number" step="any" value="0"></label><button id="bPlace">Place</button></div>
+      </details>
+    </section>
+    <section data-page="art" hidden>
+      <h3>Artwork</h3>
+      <button class="bHot" id="bChoose">Choose artwork</button>
+      <input id="bUpload" type="file" accept="image/jpeg,image/png,image/webp,image/svg+xml" hidden>
+      <p>Drop a JPG, PNG, WebP or MONAS SVG onto the sheet. The image stays in this browser. A working copy up to 2,560 px is saved with the study.</p>
+      <div id="bArtSettings" hidden>
+        <div class="brow"><button id="bMoveArt">Move artwork</button><button id="bVisible">Hide artwork</button></div>
+        <label>Opacity <output id="bFadeValue"></output><input type="range" id="bFade" min="0" max="100"></label>
+        <label>Size <output id="bScaleValue"></output><input type="range" id="bScale" min="10" max="400"></label>
+        <label>Rotation <output id="bTurnValue"></output><input type="range" id="bTurn" min="-180" max="180"></label>
+        <div class="brow"><button id="bRefit">Fit image</button><button id="bRemove">Remove</button></div>
+        <button id="bScanJump">Find lines in this artwork</button>
+      </div>
+    </section>
+    <section data-page="guide" hidden>
+      <h3>Nested geometry</h3>
+      <select id="bKind" aria-label="Geometry guide"><option value="none">No guide</option><option value="seed">Seed of Life</option><option value="flower">Flower of Life</option><option value="metatron">Metatron’s Cube</option><option value="fibonacci">Fibonacci</option><option value="vesica">Vesica Piscis</option><option value="trace" disabled>Current Locus view</option></select>
+      <div class="brow"><button id="bTrace">Use Locus view</button><button id="bMoveGuide">Move guide</button></div>
+      <p id="bGuideInfo"></p>
+      <div id="bGuideSettings">
+        <div class="brow" id="bFibOptions" hidden>
+          <select id="bRings" aria-label="Fibonacci lattice"><option value="0">No circles</option><option value="1">Seed · 7</option><option value="2">Flower · 19</option></select>
+          <button id="bFlipY">Flip vertically</button>
+        </div>
+        <div class="brow"><button id="bNested">Nest × 4</button><button id="bAnimate">Animate</button><button id="bResetGuide">Reset</button></div>
+        <label>Levels <output id="bLevelsValue"></output><input type="range" id="bLevels" min="1" max="6"></label>
+        <label><span id="bScaleLabel">Next size</span> <output id="bRatioValue"></output><input type="range" id="bRatio" min="20" max="95" step="0.01"></label>
+        <div class="brow"><button id="bPhi">1 / φ</button><button id="bHalf">½</button><button id="bGrow">Outward</button><button id="bMirror">Mirror</button></div>
+        <label>Twist per level <output id="bTwistValue"></output><input type="range" id="bTwist" min="-180" max="180"></label>
+        <label>Size <output id="bSizeValue"></output><input type="range" id="bSize" min="10" max="300"></label>
+        <label>Rotation <output id="bAngleValue"></output><input type="range" id="bAngle" min="-180" max="180"></label>
+        <label>Opacity <output id="bOpacityValue"></output><input type="range" id="bOpacity" min="5" max="100"></label>
+        <p>Move or resize the guide independently. Your ink stays where you drew it. Pause animation to snap or export.</p>
+      </div>
+    </section>
+    <section data-page="find" hidden>
+      <h3>Geometry finder</h3>
+      <p id="bFindInfo"></p>
+      <div class="brow"><button id="bDiscover">Inspect ink</button><button id="bScan">Scan artwork</button></div>
+      <div id="bFindings"></div>
+    </section>
+    <section data-page="book" hidden>
+      <h3>MONAS Codex</h3>
+      <select id="bEntry" aria-label="Codex construction"></select>
+      <div id="bReading"></div>
+      <div class="brow"><button id="bGoFigure">Build in Locus</button><button id="bUseGuide">Use guide</button></div>
+      <h4>Studio reading</h4>
+      <p id="bLens"></p>
+      <a id="bMonas" target="_blank" rel="noopener noreferrer" hidden>Open related entry ↗</a>
+      <textarea id="bNote" maxlength="12000" rows="4" placeholder="Notes for this figure…" aria-label="My reading for this figure"></textarea>
+      <button id="bAddChapter">Import MONAS chapter</button><input id="bChapter" type="file" accept=".txt,.md,text/plain,text/markdown" hidden>
+      <p>Attach a chapter exported from your Codex. Notes stay in this study. Use Art to layer a MONAS symbol SVG.</p>
+      <details id="bConnectOptions"><summary>Connect Symbol Lab</summary><p id="bConfirmLink" hidden>Check the suggested address below, then tap Set on this device to link your Codex.</p><label>Private ChatGPT Site address<input type="url" id="bBookURL" placeholder="https://…chatgpt.site"></label><button id="bConnect">Set on this device</button><p>Leave empty to disconnect. Only your browser remembers this address.</p></details>
+    </section>
+    <section data-page="file" hidden>
+      <h3>Study files</h3>
+      <p id="bSummary"></p>
+      <div class="brow"><button id="bSave" class="bHot">Save study</button><button id="bLoad">Open study</button></div>
+      <input id="bImport" type="file" accept=".json,application/json" hidden>
+      <p>The editable JSON contains your artwork and private notes. Keep this file for transfer between devices.</p>
+      <h4>Export</h4>
+      <label class="bcheck"><input type="checkbox" id="bWithGuide" checked> Include guide</label>
+      <button class="bHot" id="bSVG">Actual-size SVG</button>
+      <p>Transparent vector lines only. Print at 100% and check the page dimensions.</p>
+      <label class="bcheck"><input type="checkbox" id="bWithArt"> Include artwork in PNG</label>
+      <button id="bPNG">PNG preview</button>
+      <p>PNG is a screen proof up to 3,000 pixels on the long side. The SVG keeps the physical size.</p>
+      <div class="brow"><button id="bClear">Clear ink</button><button id="bNew">New study</button></div>
+    </section>
+  </aside>
+  <div id="bMessage" hidden role="status"></div>
+  <div id="bProjectBar" hidden><button id="bInvert">Invert</button><button id="bAlign">Frame</button><button id="bOnly">Ink only</button><button id="bLeave">Exit</button></div>
+</dialog>
 <dialog class="studio" id="studio" aria-labelledby="stTitle">
   <div class="st-head"><div><span class="label">Real size · real tools</span><h2 id="stTitle">Studio</h2></div><button class="action" id="stClose" aria-label="Close studio">✕</button></div>
   <div class="st-body">
@@ -3167,7 +3405,7 @@
   const endDrag=()=>{const rotating=drag&&!drag.picker;if(rotating)inertia=drag.velocity||0;drag=null;els.wrap.classList.remove('dragging');commitChange();if(rotating&&Math.abs(inertia)<.05){const ax=nearestAxis();if(ax&&ax.deg<5&&ax.deg>=0.01)snapToAxis(ax)}};
   $('#snapBtn').addEventListener('click',()=>snapToAxis());els.wrap.addEventListener('pointerleave',()=>{if(tracing&&!drag){tracing=null;drawLineage()}});
   els.wrap.addEventListener('pointerup',e=>{if(drag&&!drag.picker&&!drag.moved&&e.pointerType!=='mouse'){const p=eventToSvg(e),hit=pickAt(p.x,p.y);tracing=hit===tracing?null:hit;drawLineage()}endDrag()});els.wrap.addEventListener('pointercancel',endDrag);
-  function animate(now){const dt=Math.min(40,now-lastFrame);lastFrame=now;const K=figure(),isSpatial=SPATIAL.includes(state.pattern)||!!(K.sym&&vis(K.sym[0],state.step-1));if(!drag&&state.mode!=='plan'&&state.app!=='perspective'){let changed=false;if(state.autoRotate&&isSpatial){state.rotation=((state.rotation+dt*.008+180)%360+360)%360-180;changed=true}else if(Math.abs(inertia)>.002){state.rotation=((state.rotation+inertia*dt+180)%360+360)%360-180;inertia*=Math.pow(.93,dt/16);changed=true}else inertia=0;if(changed){els.rotation.value=state.rotation;syncValues();render()}}requestAnimationFrame(animate)}requestAnimationFrame(animate);
+  function animate(now){const dt=Math.min(40,now-lastFrame);lastFrame=now;const K=figure(),isSpatial=SPATIAL.includes(state.pattern)||!!(K.sym&&vis(K.sym[0],state.step-1));if(!drag&&state.mode!=='plan'&&state.app!=='perspective'&&!$('#bench').open){let changed=false;if(state.autoRotate&&isSpatial){state.rotation=((state.rotation+dt*.008+180)%360+360)%360-180;changed=true}else if(Math.abs(inertia)>.002){state.rotation=((state.rotation+inertia*dt+180)%360+360)%360-180;inertia*=Math.pow(.93,dt/16);changed=true}else inertia=0;if(changed){els.rotation.value=state.rotation;syncValues();render()}}requestAnimationFrame(animate)}requestAnimationFrame(animate);
   function downloadableSvg(){return finishSvg(captureSvg())}
   // the same, for a heavy scene: the two heavy steps (the scene drawn on the canvas, the file written) each get their own turn, with the page free between them
   async function downloadableSvgSliced(){const c=captureSvg();await pause();return finishSvg(c)}
@@ -4063,8 +4301,947 @@
   }else{syncAllControls();updateHistoryButtons();render()}
   if(launchRef&&state.app==='perspective')PV.setRef(true);
   // on a touch screen Perspective opens on Stage, the moving picture, unless you last worked in the editor (or the address says ?face=edit); a mouse opens the editor, Stage one button away
-  else if(state.app==='perspective')stageFirst(launchFace);
+  else if(state.app==='perspective'&&!launch.has('draw'))stageFirst(launchFace);
   keepTell();
+  /* Free draw • measurements are inches. The viewport never changes exported coordinates. */
+  (function freeDraw(){
+    const B=id=>document.getElementById('b'+id), root=$('#bench'), pad=B('Pad'), sheet=B('Sheet'), board=B('Board');
+    const pi=Math.PI, rad=pi/180, eps=1e-8, clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+    const plus=([x,y],[u,v])=>[x+u,y+v], sub=([x,y],[u,v])=>[x-u,y-v], mul=([x,y],k)=>[x*k,y*k];
+    const dot=(a,b)=>a[0]*b[0]+a[1]*b[1], cross=(a,b)=>a[0]*b[1]-a[1]*b[0];
+    const length=a=>Math.hypot(...a),dist=(a,b)=>length(sub(a,b)),mix=(a,b,t)=>plus(a,mul(sub(b,a),t));
+    const polar=(r,ang)=>[r*Math.cos(ang*rad),r*Math.sin(ang*rad)];
+    const spin=([x,y],angle)=>{const [c,s]=polar(1,angle);return [x*c-y*s,x*s+y*c]};
+    const point=a=>({k:'p',a}),line=(a,b)=>({k:'l',a,b}),circle=(a,r)=>({k:'c',a,r});
+    const arc=(a,r,p,q,s)=>({k:'a',a,r,p,q,s});
+    const inArc=(o,p)=>o.k!=='a'||(dot(sub(o.p,o.a),sub(p,o.a))>=-eps&&dot(sub(o.q,o.a),sub(p,o.a))>=-eps);
+    const anchors=o=>o.k==='l'?[o.a,o.b]:o.k==='a'?[o.a,o.p,o.q]:o.k==='t'?[]:[o.a];
+    function intersections(u,v){
+      if(['p','t'].includes(u.k)||['p','t'].includes(v.k))return [];
+      if(v.k==='l'&&u.k!=='l')return intersections(v,u);
+      const a=u.a,b=v.a,d=sub(b,a);
+      let pts=[];
+      if(u.k==='l'){
+        const m=sub(u.b,a),m2=dot(m,m);if(m2<eps*eps)return [];
+        if(v.k==='l'){
+          const n=sub(v.b,b),den=cross(m,n);
+          if(Math.abs(den)<1e-12*length(m)*length(n)||!den)return [];
+          const t=cross(d,n)/den,s=cross(d,m)/den;
+          return t>=-eps&&t<=1+eps&&s>=-eps&&s<=1+eps?[plus(a,mul(m,t))]:[];
+        }
+        const t=dot(d,m)/m2,foot=plus(a,mul(m,t)),h2=v.r*v.r-dist(foot,b)**2;
+        if(h2 < -1e-10)return [];
+        const s=Math.sqrt(Math.max(h2,0)/m2);
+        pts=(s<eps?[t]:[t-s,t+s]).filter(z=>z>=-eps&&z<=1+eps).map(z=>plus(a,mul(m,z)));
+      }else{
+        const gap=length(d);
+        if(gap<eps||gap>u.r+v.r+eps||gap<Math.abs(u.r-v.r)-eps)return [];
+        const x=(u.r*u.r-v.r*v.r+gap*gap)/(2*gap),mid=plus(a,mul(d,x/gap));
+        const h=Math.sqrt(Math.max(0,u.r*u.r-x*x)),delta=mul([-d[1],d[0]],h/gap);
+        pts=h<eps?[mid]:[plus(mid,delta),sub(mid,delta)];
+      }
+      return pts.filter(p=>inArc(u,p)&&inArc(v,p));
+    }
+    function nearest(o,p){
+      if(o.k==='p')return o.a;
+      if(o.k==='l'){const m=sub(o.b,o.a);return mix(o.a,o.b,clamp(dot(sub(p,o.a),m)/(dot(m,m)||1),0,1))}
+      const d=sub(p,o.a),n=length(d);return plus(o.a,n<eps?[o.r,0]:mul(d,o.r/n));
+    }
+    function transform(o,fn,scale,flip=false){
+      if(o.k==='t')return {k:'t',pts:o.pts.map(fn)};
+      const out={...o,a:fn(o.a)};
+      if(o.k==='l')out.b=fn(o.b);
+      if(o.r)out.r=o.r*scale;
+      if(o.k==='a'){out.p=fn(o.p);out.q=fn(o.q);out.s=flip?1-o.s:o.s}
+      return out;
+    }
+    const native=['seed','flower','metatron','vesica','fibonacci'];
+    const inks=['#c23333','#136d76','#181922','#fff7e2','#ab358b','#c37e12'];
+    const units={in:1,cm:2.54,mm:25.4};
+    function baseGuide(kind){return {kind,x:0,y:0,size:100,angle:0,flip:false,levels:1,ratio:1/PHI,twist:0,opacity:86}}
+    function fresh(kind='none',w=8,h=5){
+      return {w,h,unit:'in',items:[],guide:baseGuide(kind),art:null,notes:{},grid:.5}
+    }
+    const mid=d=>[d.w/2,d.h/2];
+    function sourceShapes(d){
+      const g=d.guide,side=Math.min(d.w,d.h);
+      if(g.kind==='none')return [];
+      if(g.kind==='trace')return g.trace;
+      if(g.kind==='fibonacci'){
+        const f=buildFibonacci({fibW:d.w,fibH:d.h,fibY:g.up||false,fibRings:g.rings||0}).fib;
+        const p=a=>[a.x/f.scale,a.y/f.scale];
+        return [...f.edges.map(([a,b])=>line(p(a),p(b))),...f.centres.map(a=>circle(p(a),f.u)),
+          ...f.arcs.slice(0,g.count??5).map(v=>arc(p(v.c),v.radius/f.scale,p(v.a),p(v.b),+f.flip))];
+      }
+      if(g.kind==='vesica'){const r=side*.29;return [circle([-r/2,0],r),circle([r/2,0],r)]}
+      const r=side*(g.kind==='seed'?.22:g.kind==='flower'?.147:.207);
+      const ring=(radius,start=-90)=>Array.from({length:6},(_,i)=>polar(radius,start+60*i));
+      const centres=[[0,0],...ring(r)];
+      if(g.kind!=='seed')centres.push(...ring(2*r));
+      if(g.kind==='metatron')return centres.flatMap((a,i)=>centres.slice(i+1).map(b=>line(a,b)));
+      if(g.kind==='flower')centres.push(...ring(Math.sqrt(3)*r,-60));
+      return centres.map(p=>circle(p,r));
+    }
+    function guides(d){
+      const g=d.guide,raw=sourceShapes(d),ctr=plus(mid(d),[g.x,g.y]),out=[];
+      for(let i=0;i<g.levels;i++){
+        const scale=g.size/100*g.ratio**(g.grow?g.levels-1-i:i);
+        const fn=p=>plus(ctr,spin(mul(g.flip?[-p[0],p[1]]:p,scale),g.angle+i*g.twist));
+        for(const o of raw)out.push({...transform(o,fn,scale,g.flip),level:i});
+      }
+      return out;
+    }
+    function snapNodes(objects,w,h){
+      const pts=new Map(),inside=([x,y])=>x>=-eps&&x<=w+eps&&y>=-eps&&y<=h+eps;
+      const put=(p,kind)=>{if(!inside(p))return;
+        const k=p.map(x=>Math.round(x*1e7)).join();
+        if(!pts.has(k)||kind==='Crossing')pts.set(k,{p,kind})};
+      for(const o of objects)anchors(o).forEach(p=>put(p,'Node'));
+      const lines=objects.filter(o=>o.k!=='p'&&o.k!=='t');
+      let clipped=false;
+      outer:for(let i=0;i<lines.length;i++)for(let j=0;j<i;j++){
+        for(const p of intersections(lines[i],lines[j]))put(p,'Crossing');
+        if(pts.size>10000){clipped=true;break outer}
+      }
+      return {points:Array.from(pts.values()),clipped};
+    }
+    function inspect(objects){
+      const rows=new Map(),ratios=[[1,'equal'],[Math.SQRT2,'√2'],[1.5,'3 : 2'],[1.6,'8 : 5'],[PHI,'φ'],[5/3,'5 : 3'],[Math.sqrt(3),'√3'],[2,'2 : 1'],[3,'3 : 1']];
+      const add=(label,i,j)=>{if(!rows.has(label))rows.set(label,[]);rows.get(label).push([i,j])};
+      for(let i=0;i<objects.length;i++)for(let j=0;j<i;j++){
+        const u=objects[i],v=objects[j],a=u.a,b=v.a;
+        if(u.k==='p'&&v.k==='p'){
+          if(Math.abs(a[0]-b[0])<eps)add('Vertical alignment',i,j);
+          if(Math.abs(a[1]-b[1])<eps)add('Horizontal alignment',i,j);
+        }
+        if(u.k!==v.k||u.k==='p')continue;
+        const L=o=>o.k==='l'?dist(o.a,o.b):o.r,r=Math.max(L(u),L(v))/Math.min(L(u),L(v));
+        const hit=ratios.find(([t])=>Math.abs(r/t-1)<.005);
+        if(hit)add((u.k==='l'?'Lengths':'Radii')+' · '+hit[1],i,j);
+        if(u.k==='l'){
+          const m=sub(u.b,a),n=sub(v.b,b),tol=length(m)*length(n)*.008727;
+          if(Math.abs(dot(m,n))<=tol)add('Perpendicular',i,j);
+          if(Math.abs(cross(m,n))<=tol)add('Parallel',i,j);
+        }else{
+          const l=dist(a,b);
+          if(l<eps)add('Concentric circles',i,j);
+          else if(Math.min(Math.abs(l-u.r-v.r),Math.abs(l-Math.abs(u.r-v.r)))<eps)add('Tangent circles',i,j);
+        }
+      }
+      return rows;
+    }
+    // Artwork edges. Vote for straight lines in a reduced luminance image.
+    // Only long, supported runs are offered. An artist explicitly accepts each mark.
+    function edgeRuns(img,w,h){
+      const m=Math.hypot(w,h),r=Math.ceil(m),stride=2*r+1,bins=new Uint16Array(180*stride);
+      const grey=new Float32Array(w*h),edges=[];
+      for(let i=0;i<w*h;i++){
+        const j=4*i,a=img[j+3]/255;
+        grey[i]=a*(.3*img[j]+.59*img[j+1]+.11*img[j+2])+(1-a)*255;
+      }
+      const axes=Array.from({length:180},(_,i)=>polar(1,i));
+      for(let y=2;y<h-2;y++)for(let x=2;x<w-2;x++){
+        const i=y*w+x,dx=grey[i+1]-grey[i-1],dy=grey[i+w]-grey[i-w];
+        if(Math.hypot(dx,dy)<34)continue;
+        const p=[x+.5,y+.5],dir=Math.round(Math.atan2(dy,dx)/rad);
+        edges.push(p);
+        for(let k=-4;k<=4;k++){const a=(dir+k+360)%180;bins[a*stride+r+Math.round(dot(p,axes[a]))]++}
+      }
+      const candidates=[],out=[],min=Math.max(10,m*.072);
+      bins.forEach((v,i)=>{if(v>min)candidates.push(i)});
+      for(const i of candidates.sort((a,b)=>bins[b]-bins[a]).slice(0,100)){
+        const n=axes[Math.floor(i/stride)],d=i%stride-r,u=[-n[1],n[0]];
+        if(out.some(t=>Math.abs(dot(n,t.n))>.996&&Math.abs(d-dot(n,t.n)*t.d)<5))continue;
+        const along=edges.filter(p=>Math.abs(dot(p,n)-d)<1.5).map(p=>dot(p,u)).sort((a,b)=>a-b);
+        let best=0,start=0,a,b;
+        for(let j=1;j<along.length;j++){
+          if(along[j]-along[j-1]>4)start=j;
+          if(along[j]-along[start]>best){best=along[j]-along[start];a=along[start];b=along[j]}
+        }
+        if(best<m*.16)continue;
+        const at=t=>plus(mul(n,d),mul(u,t));
+        out.push({n,d,a:at(a),b:at(b)});
+        if(out.length===8)break;
+      }
+      return out;
+    }
+    // End of the pure compass and inspection routines.
+    const compact=matchMedia('(max-width:860px) and (orientation:portrait),(max-width:539px)');
+    const fields={Levels:['levels',''],Ratio:['ratio','%',100],Twist:['twist','°'],Size:['size','%'],Angle:['angle','°'],Opacity:['opacity','%'],
+      Fade:['opacity','%',1,true],Scale:['size','%',1,true],Turn:['angle','°',1,true]};
+    let doc=fresh('seed'),past=[],future=[],loaded=false,busy=false,folder=null,db=null;
+    let tool='c',ink=inks[0],anchor=null,cursor=null,selected=null,highlight=[],scan=[],locked=0,snap=true,grid=false,pins=true;
+    let zoom=1,offset=[0,0],fitScale=1,px=1,origin=[0,0],pointer=null,pinch=null,contacts=new Map(),pending=null;
+    let layer=[],nodes=[],limited=false,tab='draw',spinId=0,spinningFrom=null,proj=false,projTime,messageTimer;
+    const val=x=>+x.toFixed(4),fac=()=>units[doc.unit],fmt=x=>val(x*fac())+' '+doc.unit,pair=p=>p.map(x=>val(x*fac())).join(', ');
+    const pressed=(id,on)=>B(id).setAttribute('aria-pressed',String(on));
+    const say=t=>{clearTimeout(messageTimer);B('Message').textContent=t;B('Message').hidden=false;messageTimer=setTimeout(()=>B('Message').hidden=true,3700)};
+    const listen=(id,fn)=>B(id).addEventListener('click',fn);
+    const instruction={
+      c:['Compass','M12 2v4m0 0L4 21m8-15 8 15M6 14q6 4 12 0','Tap a center, then a point on the rim. Enter a fixed radius to repeat the same opening.'],
+      l:['Line','M6 18 18 6M2 18a2 2 0 1 0 4 0 2 2 0 1 0-4 0M18 5a2 2 0 1 0 4 0 2 2 0 1 0-4 0','Tap the two ends of a segment. Use crossings to build on other lines.'],
+      p:['Point','M12 2v5m0 10v5M2 12h5m10 0h5M9 12a3 3 0 1 0 6 0 3 3 0 1 0-6 0','Tap to mark a point on the sheet. Grid and construction nodes are magnetic when Snap is on.'],
+      m:['Measure','M3 16 16 3l5 5L8 21ZM7 12l3 3m1-7 2 2m2-6 3 3','Tap two points to read their distance and angle clockwise from horizontal. Measurements stay off the print.'],
+      e:['Erase','M3 14 14 3l7 7-11 11H7ZM8 9l7 7m-4 5h10','Tap a drawn point, circle or segment to remove it. Guide geometry is on its own layer.'],
+      pan:['Pan','M12 2v20M2 12h20M9 5l3-3 3 3M9 19l3 3 3-3M5 9l-3 3 3 3m14-6 3 3-3 3','Drag the sheet. Pinch or use the wheel to zoom. Tap the percentage to fit.'],
+      art:['Move artwork','','Drag your reference image beneath the ink. Choose a drawing tool when aligned.'],
+      guide:['Move guide','','Drag the geometry layer over your image. Choose a drawing tool when aligned.']
+    };
+    for(const k of ['c','l','p','m','e','pan']){
+      const [name,d]=instruction[k],btn=document.createElement('button');
+      btn.dataset.tool=k;btn.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+d+'"/></svg>'+name;
+      btn.onclick=()=>{selectTool(k);if(compact.matches)collapse()};
+      B('Tools').append(btn);
+    }
+    inks.forEach((color,i)=>{
+      const btn=document.createElement('button');btn.setAttribute('aria-label',['Vermilion','Teal','Charcoal','Ivory','Magenta','Gold'][i]);
+      btn.innerHTML='<i style="background:'+color+'"></i>';btn.onclick=()=>{ink=color;syncTools()};B('Inks').append(btn);
+    });
+    function validStudy(raw){
+      const ok=x=>{if(!x)throw Error('Invalid study')};
+      const n=(v,lo=-50000,hi=50000)=>{ok(Number.isFinite(v)&&v>=lo&&v<=hi);return v};
+      const pt=v=>{ok(Array.isArray(v)&&v.length===2);return [n(v[0]),n(v[1])]};
+      ok(raw?.format==='locus-draw'&&raw.version===1);
+      const t=raw.study,g=t.guide,d=fresh('none',n(t.w,.25,480),n(t.h,.25,480));
+      ok(Object.keys(units).includes(t.unit));d.unit=t.unit;d.grid=n(t.grid,.001,480);
+      ok(Array.isArray(t.items)&&t.items.length<=300);
+      d.items=t.items.map(o=>{
+        ok(['p','l','c'].includes(o.k)&&inks.includes(o.ink));const a=pt(o.a);
+        const mark=o.k==='l'?line(a,pt(o.b)):o.k==='c'?circle(a,n(o.r,eps,50000)):point(a);
+        if(o.k==='l')ok(dist(mark.a,mark.b)>eps);
+        return {...mark,ink:o.ink};
+      });
+      ok([...native,'none','trace'].includes(g.kind));
+      const place=(o,max)=>({x:n(o.x),y:n(o.y),angle:n(o.angle,-180,180),size:n(o.size,10,max),opacity:n(o.opacity,0,100)});
+      d.guide={...baseGuide(g.kind),...place(g,300),levels:n(g.levels,1,6),ratio:n(g.ratio,.2,.95),twist:n(g.twist,-180,180),flip:!!g.flip,
+        grow:!!g.grow,up:!!g.up,rings:n(g.rings??0,0,2),count:n(g.count??5,0,5)};
+      ok([d.guide.levels,d.guide.rings,d.guide.count].every(Number.isInteger));
+      if(g.kind==='trace'){
+        let total=0;ok(Array.isArray(g.trace)&&g.trace.length<=2000);
+        d.guide.trace=g.trace.map(o=>{ok(Array.isArray(o.pts)&&o.pts.length>1&&(total+=o.pts.length)<=50000);return {k:'t',pts:o.pts.map(pt)}});
+        ok(Object.hasOwn(FIG,g.from)||g.from==='perspective');d.guide.from=g.from;
+      }
+      if(t.art){
+        const a=t.art;
+        ok(typeof a.src==='string'&&a.src.length<=36000000&&/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/]+=*$/.test(a.src));
+        d.art={...place(a,400),src:a.src,w:n(a.w,1,2560),h:n(a.h,1,2560),hidden:!!a.hidden};
+      }
+      for(const key of Object.keys(FIG))if(typeof t.notes?.[key]==='string')d.notes[key]=t.notes[key].slice(0,12000);
+      return d;
+    }
+    const packageStudy=()=>({format:'locus-draw',version:1,study:doc});
+    const saved=t=>B('Saved').textContent=t;
+    function connect(){
+      return new Promise((resolve,reject)=>{
+        const req=indexedDB.open('locus-draw-v1',1);
+        req.onupgradeneeded=()=>req.result.createObjectStore('work');
+        req.onerror=()=>reject(req.error);req.onblocked=()=>reject(Error('blocked'));
+        req.onsuccess=()=>{db=req.result;const get=db.transaction('work').objectStore('work').get('latest');
+          get.onsuccess=()=>resolve(get.result);get.onerror=()=>reject(get.error)};
+      });
+    }
+    let saveNumber=0;
+    function persist(){
+      const number=++saveNumber;
+      const failed=()=>{if(number===saveNumber){saved('Save file to keep');say('Browser storage unavailable. Use Files → Save study to keep a copy.')}};
+      try{
+        const tx=db.transaction('work','readwrite');tx.objectStore('work').put(packageStudy(),'latest');saved('Saving…');
+        tx.oncomplete=()=>{if(number===saveNumber)saved('Saved locally')};tx.onabort=failed;
+      }catch{failed()}
+    }
+    function cancel(){anchor=cursor=selected=null;highlight=[];B('Cancel').hidden=true;B('Pos').textContent='';hover();hint()}
+    function remember(old){
+      past.push(old);if(past.length>70)past.shift();future=[];
+      // Bound memory even after replacing many large reference photos.
+      const refs=new Set();for(let i=past.length-1;i>=0;i--){if(past[i].art)refs.add(past[i].art.src);if(refs.size>3){past.splice(0,i+1);break}}
+      persist();
+    }
+    function change(patch,fit=false){
+      settle();const old=doc;doc={...doc,...patch};remember(old);afterChange(fit);
+    }
+    function afterChange(fit=false){
+      scan=[];cancel();if(fit){zoom=1;offset=[0,0]}
+      if((tool==='art'&&(!doc.art||doc.art.hidden))||(tool==='guide'&&doc.guide.kind==='none'))tool='c';
+      sync();paint();layout();if(tab==='find')discover();
+    }
+    function travel(undo){
+      settle();if(anchor||selected){cancel();return}
+      const from=undo?past:future,to=undo?future:past;if(!from.length)return;
+      to.push(doc);doc=from.pop();persist();afterChange(true);
+    }
+    function syncTools(){
+      for(const el of B('Tools').children)el.setAttribute('aria-pressed',el.dataset.tool===tool);
+      Array.from(B('Inks').children).forEach((el,i)=>el.setAttribute('aria-pressed',inks[i]===ink));
+      B('Brief').textContent=instruction[tool][2];
+      pressed('MoveGuide',tool==='guide');pressed('MoveArt',tool==='art');
+      pressed('Snap',snap);pressed('Dots',grid);pressed('Pins',pins);
+      B('Undo').disabled=!past.length&&!anchor;B('Redo').disabled=!future.length;
+    }
+    function hint(text){
+      const hints={c:locked?'Tap the center · '+fmt(locked):anchor?'Tap a point on the rim':'Tap the center of a circle',l:anchor?'Tap the other end':'Tap the first endpoint',
+        m:anchor?'Tap the second point':'Tap two points to measure',p:'Tap to place a point',e:'Tap a mark to erase',pan:'Drag to pan · pinch to zoom',guide:'Drag the guide into place',art:'Drag the image into place'};
+      B('Hint').textContent=text||hints[tool];B('Cancel').hidden=!(anchor||selected);B('Undo').disabled=!past.length&&!anchor;
+    }
+    function selectTool(k){settle();tool=k;cancel();syncTools();pad.classList.toggle('moving',['pan','guide','art'].includes(k))}
+    function sync(){
+      const g=doc.guide,a=doc.art;
+      syncTools();B('Width').value=val(doc.w*fac());B('Height').value=val(doc.h*fac());B('Units').value=doc.unit;
+      B('GridSize').value=val(doc.grid*fac());B('Radius').value=locked?val(locked*fac()):'';
+      B('ArtSettings').hidden=!a;B('Visible').textContent=a?.hidden?'Show artwork':'Hide artwork';
+      B('MoveArt').disabled=!!a?.hidden;B('Scan').disabled=!a||a.hidden;B('WithArt').disabled=!a||a.hidden;
+      if(!a||a.hidden)B('WithArt').checked=false;
+      B('Kind').value=g.kind;B('GuideSettings').hidden=B('MoveGuide').disabled=g.kind==='none';pressed('Mirror',g.flip);
+      B('FibOptions').hidden=g.kind!=='fibonacci';B('Rings').value=g.rings||0;
+      pressed('FlipY',!!g.up);pressed('Grow',!!g.grow);
+      B('ScaleLabel').textContent=g.grow?'Inner / outer size':'Next size';
+      B('Blank').textContent=g.kind==='none'?'Add guide':'Remove guide';
+      for(const [id,[key,suffix,factor=1,art]] of Object.entries(fields)){
+        const o=art?a:g;if(!o)continue;
+        B(id).value=o[key]*factor;B(id+'Value').textContent=val(o[key]*factor)+suffix;
+      }
+      B('GuideInfo').textContent=g.kind==='trace'?'Flat snapshot of the displayed view. Snap applies to your ink.':
+        g.kind==='none'?'Choose a template or take the current Locus drawing.':
+        g.kind==='fibonacci'?'Five quarter-circles · unit '+fmt(Math.min(Math.max(doc.w,doc.h)/8,Math.min(doc.w,doc.h)/5)*g.size/100)+'. Outer rings may extend past the page.':
+        g.grow?'Build outward from the center. Size sets the outermost level.':'Each inner layer scales around the same center. Twist turns it relative to the previous layer.';
+      B('Summary').textContent=fmt(doc.w)+' × '+fmt(doc.h)+' · '+doc.items.length+' marks · '+(a?'with artwork':'no artwork');
+      B('Clear').disabled=!doc.items.length;B('Animate').textContent=spinningFrom?'Pause':'Animate';
+      B('Note').value=doc.notes[B('Entry').value]||'';
+      pad.classList.toggle('moving',['pan','guide','art'].includes(tool));hint();
+    }
+    const panelClosed=()=>compact.matches&&B('Panel').classList.contains('collapsed');
+    function tabState(){
+      for(const b of B('Tabs').children)b.setAttribute('aria-pressed',!panelClosed()&&b.dataset.panel===tab);
+      for(const e of B('Panel').children)e.hidden=e.dataset.page!==tab;
+    }
+    function collapse(){B('Panel').classList.add('collapsed');tabState()}
+    function show(k){
+      if(tab!==k){settle();highlight=[];hover();if(!selected)hint()}
+      tab=k;B('Panel').classList.remove('collapsed');tabState();B('Panel').scrollTop=0;
+      if(k==='find')discover();
+      if(k==='book')reading();
+      if(k==='file')sync();
+    }
+    compact.addEventListener('change',tabState);
+    for(const b of B('Tabs').children)b.onclick=()=>{if(compact.matches&&!panelClosed()&&tab===b.dataset.panel)collapse();else show(b.dataset.panel)};
+    listen('File',()=>show('file'));listen('Undo',()=>travel(true));listen('Redo',()=>travel(false));listen('Cancel',cancel);
+    listen('Snap',()=>{snap=!snap;syncTools()});listen('Dots',()=>{grid=!grid;syncTools();drawGrid()});listen('Pins',()=>{pins=!pins;syncTools();drawNodes()});
+    listen('Clear',()=>change({items:[]}));listen('New',()=>{locked=0;change(fresh(),true);selectTool('c');show('draw')});
+    B('GridSize').onchange=e=>{const x=+e.target.value/fac();if(x>=.001&&x<=480){grid=true;change({grid:x})}else{sync();say('Choose a grid spacing between '+fmt(.001)+' and '+fmt(480))}};
+    B('Radius').onchange=e=>{const x=+e.target.value/fac();locked=x>=.001&&x<=480?x:0;selectTool('c');sync();if(x&&!locked)say('Choose a radius between '+fmt(.001)+' and '+fmt(480))};
+    B('Units').onchange=e=>{const f=units[e.target.value]/fac();for(const id of ['X','Y'])B(id).value=val(+B(id).value*f);change({unit:e.target.value})};
+    function resize(w,h){
+      if(![w,h].every(x=>Number.isFinite(x)&&x>=.25&&x<=480)){sync();say('Sides must be between '+fmt(.25)+' and '+fmt(480));return}
+      const s=Math.min(w/doc.w,h/doc.h),fn=p=>plus([w/2,h/2],mul(sub(p,mid(doc)),s));
+      const reposition=o=>({...o,x:o.x*s,y:o.y*s});
+      // Artwork and ink must remain registered when the aspect ratio changes.
+      const art=doc.art&&reposition(doc.art);
+      if(art){
+        art.size*=s*Math.min(doc.w/art.w,doc.h/art.h)/Math.min(w/art.w,h/art.h);
+        if(art.size<9.999999){say('That resize would shrink the artwork below 10%. Choose a closer aspect ratio.');sync();return}
+        art.size=clamp(art.size,10,400);
+      }
+      const guide=reposition(doc.guide);if(guide.trace)guide.trace=guide.trace.map(o=>transform(o,p=>mul(p,s),s));
+      const resized={...doc,w,h,guide,art,items:doc.items.map(o=>transform(o,fn,s))};
+      try{validStudy({format:'locus-draw',version:1,study:resized})}
+      catch{say('Choose a closer canvas size to keep the study editable.');sync();return}
+      change(resized,true);
+    }
+    listen('Resize',()=>resize(+B('Width').value/fac(),+B('Height').value/fac()));
+    listen('FlipSheet',()=>resize(doc.h,doc.w));
+    B('Preset').onchange=e=>{if(!e.target.value)return;resize(...e.target.value.match(/\d+/g).map(Number));e.target.value=''};
+    function artBox(){
+      const a=doc.art,k=a.size/100*Math.min(doc.w/a.w,doc.h/a.h);
+      return {w:k*a.w,h:k*a.h,center:plus(mid(doc),[a.x,a.y]),k};
+    }
+    function paintArt(){
+      const photo=B('Photo'),a=doc.art;
+      photo.hidden=!a||a.hidden;
+      if(!a){photo.removeAttribute('src');return}
+      if(photo.getAttribute('src')!==a.src)photo.src=a.src;
+      const {w,h,center}=artBox();
+      Object.assign(photo.style,{width:w/doc.w*100+'%',height:h/doc.h*100+'%',left:(center[0]-w/2)/doc.w*100+'%',
+        top:(center[1]-h/2)/doc.h*100+'%',transform:'rotate('+a.angle+'deg)',opacity:a.opacity/100});
+    }
+    // Using the same primitives for screen and SVG keeps the compass openings exact.
+    function shape(o,color,width,screen=true){
+      const attr={fill:'none',stroke:color,'stroke-width':width,'stroke-linecap':'round','stroke-linejoin':'round'};
+      if(screen)attr['vector-effect']='non-scaling-stroke';
+      if(o.k==='t')return svgEl('polyline',{...attr,points:o.pts.map(p=>p.join(',')).join(' ')});
+      const [x,y]=o.a;
+      if(o.k==='p')return svgEl('circle',{cx:x,cy:y,r:screen?3.3/px:.023,fill:color,'data-dot':''});
+      if(o.k==='c')return svgEl('circle',{...attr,cx:x,cy:y,r:o.r});
+      if(o.k==='l')return svgEl('line',{...attr,x1:x,y1:y,x2:o.b[0],y2:o.b[1]});
+      return svgEl('path',{...attr,d:'M'+o.p.join(' ')+' A'+o.r+' '+o.r+' 0 0 '+o.s+' '+o.q.join(' ')});
+    }
+    function drawGuide(){
+      layer=guides(doc);
+      B('Pattern').style.opacity=doc.guide.opacity/100;
+      B('Pattern').replaceChildren(...layer.map(o=>{
+        const el=shape(o,o.k==='a'?'var(--accent)':o.level%2?'var(--z-axis)':'var(--focus)',o.k==='a'?2:1.2);
+        el.setAttribute('opacity',Math.max(.32,1-.11*o.level));return el;
+      }));
+    }
+    function drawGrid(){
+      const g=B('Grid');g.replaceChildren();if(!grid)return;
+      const step=doc.grid*Math.max(1,Math.ceil(8/(doc.grid*px)));
+      let str='';for(let i=1;i*step<doc.w;i++)str+='M'+i*step+' 0V'+doc.h;
+      for(let i=1;i*step<doc.h;i++)str+='M0 '+i*step+'H'+doc.w;
+      g.append(svgEl('path',{d:str,stroke:'var(--strong)',opacity:.5,'stroke-width':.8,'vector-effect':'non-scaling-stroke'}));
+    }
+    function drawNodes(){
+      const g=B('Marks');g.replaceChildren();
+      if(!pins||spinningFrom||proj||!px)return;
+      const r=2/px,parts=[];
+      for(const {p:[x,y]} of nodes.slice(0,1000))parts.push('M'+(x-r)+' '+y+'h'+2*r+'m-'+r+' -'+r+'v'+2*r);
+      g.append(svgEl('path',{d:parts.join(' '),stroke:'var(--ink)','stroke-width':1.15,opacity:.72,'vector-effect':'non-scaling-stroke'}));
+    }
+    function paint(){
+      paintArt();drawGuide();
+      const found=snapNodes([...doc.items,...layer],doc.w,doc.h);
+      nodes=found.points;limited=found.clipped;
+      const c=mid(doc);for(const p of [c,[0,0],[doc.w,0],[0,doc.h],[doc.w,doc.h]])nodes.push({p,kind:'Canvas'});
+      if(limited)say('Dense drawing. Snap includes the first 10,000 nodes.');
+      B('Lines').replaceChildren(...doc.items.map(o=>shape(o,o.ink,1.85)));
+      board.setAttribute('viewBox','0 0 '+doc.w+' '+doc.h);drawNodes();drawGrid();hover();
+    }
+    function layout(){
+      if(!root.open||!pad.clientWidth||!pad.clientHeight)return;
+      const w=pad.clientWidth,h=pad.clientHeight,margin=proj?2:Math.min(34,w*.045,h*.09);
+      fitScale=Math.min((w-margin*2)/doc.w,(h-margin*2)/doc.h);
+      px=fitScale*zoom;
+      origin=[(w-doc.w*px)/2+offset[0],(h-doc.h*px)/2+offset[1]];
+      Object.assign(sheet.style,{width:doc.w*px+'px',height:doc.h*px+'px',left:origin[0]+'px',top:origin[1]+'px'});
+      B('Fit').textContent=Math.round(zoom*100)+'%';
+      drawGrid();drawNodes();hover();
+      doc.items.forEach((o,i)=>{if(o.k==='p')B('Lines').children[i]?.setAttribute('r',3.3/px)});
+    }
+    new ResizeObserver(layout).observe(pad);
+    function zoomAt(z,focus=[pad.clientWidth/2,pad.clientHeight/2]){
+      z=clamp(z,.25,12);
+      const delta=sub(focus,[pad.clientWidth/2,pad.clientHeight/2]);
+      offset=plus(delta,mul(sub(offset,delta),z/zoom));zoom=z;layout();
+    }
+    listen('Out',()=>zoomAt(zoom/1.3));listen('In',()=>zoomAt(zoom*1.3));listen('Fit',()=>{offset=[0,0];zoom=1;layout()});
+    const local=e=>{const rect=pad.getBoundingClientRect();return [e.clientX-rect.left,e.clientY-rect.top]};
+    const world=p=>mul(sub(p,origin),1/px),inPage=([x,y])=>x>=-eps&&y>=-eps&&x<=doc.w+eps&&y<=doc.h+eps;
+    function target(p){
+      let found=p,label='',best=12/px;
+      if(snap&&tool!=='e'){
+        for(const node of nodes){const d=dist(p,node.p);if(d<best){found=node.p;best=d;label=node.kind}}
+        if(!label&&grid){
+          const step=doc.grid*Math.max(1,Math.ceil(8/(doc.grid*px)));
+          const near=p.map(x=>Math.round(x/step)*step);
+          if(inPage(near)&&dist(p,near)<best){found=near;label='Grid'}
+        }
+        if(!label)for(const o of doc.items){const q=nearest(o,p),d=dist(p,q);if(d<best*.65&&inPage(q)){found=q;best=d;label='On ink'}}
+      }
+      B('Pos').textContent=(label?label+' · ':'')+pair(found)+' '+doc.unit;
+      return found;
+    }
+    function hover(){
+      const g=B('Hover');g.replaceChildren();
+      const mark=(o,c='var(--accent)',w=2)=>g.append(shape(o,c,w));
+      for(const o of highlight)mark(o,'#ff418a',3.5);
+      if(selected){mark(line(...selected),'var(--z-axis)');selected.forEach(p=>mark(point(p)))}
+      if(anchor)mark(point(anchor));
+      if(!cursor||!inPage(cursor)||proj)return;
+      if(locked&&tool==='c')mark(circle(cursor,locked),ink,1);
+      if(anchor){
+        const r=dist(cursor,anchor);
+        if(tool==='c')mark(circle(anchor,r),ink,1.5);
+        mark(line(anchor,cursor),'var(--z-axis)',1.35);
+      }
+      g.append(svgEl('circle',{cx:cursor[0],cy:cursor[1],r:6/px,fill:'none',stroke:'var(--accent)','stroke-width':1.7/px}));
+    }
+    function add(item){
+      if(doc.items.length>=300){say('This sheet holds 300 marks. Save a copy before starting another.');return}
+      change({items:[...doc.items,{...item,ink}]});
+    }
+    function place(p){
+      if(!inPage(p)){say('Choose a point inside the canvas.');return}
+      if(tool==='e'){
+        let idx=-1,best=12/px;
+        doc.items.forEach((o,i)=>{const d=dist(p,nearest(o,p));if(d<=best){idx=i;best=d}});
+        if(idx>=0)change({items:doc.items.filter((_,i)=>idx!==i)});else say('Tap a drawn line or point. Guides are separate.');return;
+      }
+      if(tool==='p'){add(point(p));return}
+      if(tool==='c'&&locked){add(circle(p,locked));return}
+      if(!['c','l','m'].includes(tool)){say('Select Compass, Line, Point or Measure.');return}
+      if(!anchor){anchor=p;selected=null;cursor=null;hint();hover();return}
+      const d=dist(anchor,p);
+      if(d<=eps){say('Pick a different second point.');return}
+      if(tool==='m'){
+        const [dx,dy]=sub(p,anchor);selected=[anchor,p];anchor=cursor=null;
+        hint(fmt(d)+' · '+val(Math.atan2(dy,dx)/rad)+'° · Δ '+pair([dx,dy])+' '+doc.unit);hover();return;
+      }
+      add(tool==='c'?circle(anchor,d):line(anchor,p));
+    }
+    listen('Place',()=>{if(B('X').value&&B('Y').value)place([+B('X').value/fac(),+B('Y').value/fac()])});
+    pad.addEventListener('wheel',e=>{e.preventDefault();zoomAt(zoom*Math.exp(-e.deltaY*.0014),local(e));if(proj)wake()},{passive:false});
+    const centerOf=()=>{const [a,b]=contacts.values();return {center:mix(a,b,.5),gap:Math.max(1,dist(a,b))}};
+    pad.onpointerdown=e=>{
+      if(e.target.closest('button')||e.button!==0||busy)return;
+      if(proj)wake();
+      settle();const p=local(e);pad.setPointerCapture(e.pointerId);contacts.set(e.pointerId,p);
+      if(contacts.size>1){pointer=null;if(contacts.size===2)pinch=centerOf();return}
+      pointer={p,offset,doc,tool:proj||e.shiftKey?'pan':tool};cursor=target(world(p));hover();
+    };
+    pad.onpointermove=e=>{
+      const p=local(e);
+      if(contacts.has(e.pointerId))contacts.set(e.pointerId,p);
+      if(pinch&&contacts.size===2){
+        const n=centerOf();offset=plus(offset,sub(n.center,pinch.center));zoomAt(zoom*n.gap/pinch.gap,n.center);pinch=n;return;
+      }
+      if(!pointer){
+        if(e.pointerType==='mouse'&&!proj&&!spinningFrom&&!e.target.closest('button')){cursor=target(world(p));hover()}
+        return;
+      }
+      const delta=sub(p,pointer.p),k=pointer.tool;
+      if(k==='pan'){offset=plus(pointer.offset,delta);layout();return}
+      if(['art','guide'].includes(k)){
+        if(!pending)pending=pointer.doc;
+        const old=pointer.doc[k];
+        doc={...doc,[k]:{...old,x:clamp(old.x+delta[0]/px,-4800,4800),y:clamp(old.y+delta[1]/px,-4800,4800)}};
+        if(k==='art')paintArt();else{drawGuide();B('Marks').replaceChildren()}
+        return;
+      }
+      cursor=target(world(p));hover();
+    };
+    function finishPointer(e){
+      if(!contacts.has(e.pointerId))return;
+      contacts.delete(e.pointerId);
+      if(pinch){if(!contacts.size)pinch=null;return}
+      const t=pointer;pointer=null;
+      if(!t)return;
+      if(pending){if(e.type==='pointercancel')doc=pending;settle();return}
+      if(e.type==='pointerup'&&!['art','guide','pan'].includes(t.tool))place(target(world(local(e))));
+      cursor=null;hover();
+    }
+    pad.onpointerup=pad.onpointercancel=finishPointer;
+    pad.onpointerleave=()=>{if(!pointer){cursor=null;hover()}};
+    board.onkeydown=e=>{
+      if(proj)return;
+      const delta={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]}[e.key];
+      if(delta){e.preventDefault();const p=plus(cursor||mid(doc),mul(delta,e.shiftKey?.01:doc.grid));cursor=[clamp(p[0],0,doc.w),clamp(p[1],0,doc.h)];B('Pos').textContent=pair(cursor)+' '+doc.unit;hover()}
+      if(e.key==='Enter'){e.preventDefault();place(target(cursor||mid(doc)))}
+    };
+    // Commit a slider gesture, a drag or a live rotation as a single edit.
+    function settle(){
+      if(spinningFrom){
+        cancelAnimationFrame(spinId);pending=spinningFrom;spinningFrom=null;
+      }
+      if(pending){
+        const before=pending;pending=null;
+        if(doc!==before)remember(before);afterChange();
+      }
+    }
+    for(const [id,[key,suffix,factor=1,art]] of Object.entries(fields)){
+      const input=B(id),group=art?'art':'guide';
+      input.oninput=()=>{
+        const value=+input.value;
+        if(spinningFrom)settle();
+        pending=pending||doc;
+        doc={...doc,[group]:{...doc[group],[key]:value/factor}};
+        B(id+'Value').textContent=val(value)+suffix;
+        if(art)paintArt();else{drawGuide();B('Marks').replaceChildren()}
+      };
+      input.onchange=input.onblur=settle;
+    }
+    const modifyGuide=patch=>change({guide:{...doc.guide,...patch}});
+    const modifyArt=patch=>change({art:{...doc.art,...patch}});
+    function useGuide(kind){
+      if(!native.includes(kind)&&kind!=='none')return;
+      change({guide:kind==='fibonacci'?{...baseGuide(kind),rings:1}:baseGuide(kind)});selectTool('c');
+      if(kind!=='none')B('Entry').value=kind;
+    }
+    B('Kind').onchange=e=>useGuide(e.target.value);
+    listen('Blank',()=>doc.guide.kind!=='none'?useGuide('none'):show('guide'));
+    listen('MoveGuide',()=>{selectTool(tool==='guide'?'c':'guide');if(compact.matches)collapse()});
+    listen('MoveArt',()=>{selectTool(tool==='art'?'c':'art');if(compact.matches)collapse()});
+    listen('Visible',()=>modifyArt({hidden:!doc.art.hidden}));
+    listen('Remove',()=>change({art:null}));
+    listen('Refit',()=>modifyArt({x:0,y:0,size:100,angle:0,hidden:false}));
+    listen('Nested',()=>modifyGuide({levels:4,ratio:1/PHI,twist:18}));
+    listen('Phi',()=>modifyGuide({ratio:1/PHI}));listen('Half',()=>modifyGuide({ratio:.5}));
+    listen('Grow',()=>modifyGuide({grow:!doc.guide.grow}));
+    listen('FlipY',()=>modifyGuide({up:!doc.guide.up}));
+    B('Rings').onchange=e=>modifyGuide({rings:+e.target.value});
+    listen('Mirror',()=>modifyGuide({flip:!doc.guide.flip}));
+    listen('ResetGuide',()=>modifyGuide(baseGuide(doc.guide.kind)));
+    listen('Animate',()=>{
+      if(spinningFrom){settle();return}
+      settle();cancel();spinningFrom=doc;
+      const start=performance.now(),g=doc.guide;
+      // Animate the SVG groups as a unit. Recompute exact coordinates and snap
+      // nodes once when the artist pauses, including on large traced scenes.
+      const pivot=plus(mid(doc),[g.x,g.y]);
+      const batches=Array.from({length:g.levels},()=>svgEl('g'));
+      Array.from(B('Pattern').children).forEach((el,i)=>batches[layer[i].level].append(el));
+      B('Pattern').replaceChildren(...batches);
+      B('Animate').textContent='Pause';B('Marks').replaceChildren();
+      const run=time=>{
+        if(!spinningFrom)return;
+        const delta=Math.max(0,time-start)*.014;
+        doc={...doc,guide:{...g,angle:(g.angle+delta+540)%360-180,
+          twist:g.levels===1?g.twist:(g.twist+delta*.65+540)%360-180}};
+        batches.forEach((el,i)=>el.setAttribute('transform','rotate('+delta*(1+i*.65)+' '+pivot.join(' ')+')'));
+        B('Angle').value=doc.guide.angle;B('Twist').value=doc.guide.twist;
+        for(const id of ['Angle','Twist'])B(id+'Value').textContent=Math.round(+B(id).value)+'°';
+        spinId=requestAnimationFrame(run);
+      };spinId=requestAnimationFrame(run);
+    });
+    function trace(){
+      if(state.app==='geometry'&&state.pattern==='fibonacci'&&fibFlat()){
+        const g={...baseGuide('fibonacci'),rings:state.fibRings,up:state.fibY,flip:state.mirror,count:state.step-1};
+        if(doc.w!==state.fibW||doc.h!==state.fibH){
+          if(!doc.items.length&&!doc.art){change({w:state.fibW,h:state.fibH,unit:state.fibUnits,guide:g},true)}
+          else{
+            const f=figure().fib,scale=Math.min(doc.w/f.w,doc.h/f.h);
+            const raw=sourceShapes({guide:g,w:f.w,h:f.h});
+            // Fit a differently proportioned canvas without rotating its original orientation.
+            const trace=raw.map(o=>{
+              if(o.k==='l')return {k:'t',pts:[o.a,o.b].map(p=>mul(p,scale))};
+              const start=o.p?Math.atan2(o.p[1]-o.a[1],o.p[0]-o.a[0])/rad:0;
+              const sweep=o.p?(o.s?90:-90):360;
+              return {k:'t',pts:Array.from({length:129},(_,i)=>mul(plus(o.a,polar(o.r,start+sweep*i/128)),scale))};
+            });
+            change({guide:{...baseGuide('trace'),trace,from:'fibonacci',flip:g.flip}});
+          }
+        }else change({guide:g});
+      }else{
+        const paths=harvest(1).filter(o=>['figure','accent','construction'].includes(o.layer));
+        if(!paths.length||paths.length>2000||paths.reduce((n,o)=>n+o.pts.length+1,0)>50000){say('Choose a simpler view with visible linework.');return}
+        const box=[Infinity,Infinity,-Infinity,-Infinity];
+        for(const o of paths)for(const [x,y] of o.pts){box[0]=Math.min(box[0],x);box[1]=Math.min(box[1],y);box[2]=Math.max(box[2],x);box[3]=Math.max(box[3],y)}
+        const center=mix(box.slice(0,2),box.slice(2),.5);
+        const s=.9*Math.min(doc.w/Math.max(eps,box[2]-box[0]),doc.h/Math.max(eps,box[3]-box[1]));
+        const trace=paths.map(o=>({k:'t',pts:(o.closed?[...o.pts,o.pts[0]]:o.pts).map(p=>mul(sub(p,center),s))})).filter(o=>o.pts.length>=2);
+        change({guide:{...baseGuide('trace'),trace,from:state.app==='perspective'?'perspective':state.pattern}});
+      }
+      selectTool('c');say('View placed on the guide layer.');
+    }
+    listen('Trace',trace);
+    function foundButton(title,fn){
+      const btn=document.createElement('button');btn.textContent=title;btn.onclick=fn;B('Findings').append(btn);return btn;
+    }
+    function discover(){
+      highlight=[];scan=[];hover();B('Findings').replaceChildren();
+      const inkNodes=snapNodes(doc.items,doc.w,doc.h),hits=inkNodes.points.filter(v=>v.kind==='Crossing');
+      const rows=inspect(doc.items);
+      B('FindInfo').textContent=doc.items.length+' marks · '+hits.length+(inkNodes.clipped?'+':'')+' crossings. Compares ink lengths and radii within 0.5%, angles within 0.5°. Tap a result to highlight it. Tap again for the next pair.';
+      if(hits.length)foundButton('Show ink crossings',()=>{highlight=hits.map(o=>point(o.p));hover();hint(hits.length+' ink crossings')});
+      for(const [key,list] of rows){
+        let index=0;
+        foundButton(key+'  × '+list.length,()=>{
+          const [i,j]=list[index];highlight=[doc.items[i],doc.items[j]];hover();
+          const size=o=>o.k==='c'?o.r:o.b?dist(o.a,o.b):0;
+          const [u,v]=highlight.map(size);
+          hint('#'+(i+1)+' + #'+(j+1)+' · '+(u&&v?fmt(u)+' / '+fmt(v)+' · '+val(Math.max(u,v)/Math.min(u,v)):key));
+          index=(index+1)%list.length;
+        });
+      }
+      if(!rows.size&&!hits.length)foundButton('Draw two lines or circles to compare',()=>{selectTool('l');if(compact.matches)collapse();else show('draw')});
+    }
+    function scanPhoto(){
+      const img=B('Photo'),a=doc.art;if(!a||!img.naturalWidth||a.hidden){say('Show your artwork first.');return}
+      const k=200/Math.max(a.w,a.h),canvas=document.createElement('canvas');
+      const w=canvas.width=Math.max(1,Math.round(a.w*k)),h=canvas.height=Math.max(1,Math.round(a.h*k)),ctx=canvas.getContext('2d');
+      ctx.drawImage(img,0,0,w,h);
+      const frame=artBox(),map=([x,y])=>plus(frame.center,spin([(x/w-.5)*frame.w,(y/h-.5)*frame.h],a.angle));
+      scan=edgeRuns(ctx.getImageData(0,0,w,h).data,w,h).map(t=>line(map(t.a),map(t.b))).filter(o=>inPage(o.a)&&inPage(o.b));
+      B('Findings').replaceChildren();B('FindInfo').textContent=scan.length?
+        'Candidate straight edges from local contrast. Choose one to preview, then keep it as an editable line. Review each suggestion.':
+        'No long, high-contrast lines within the canvas. Try fitting the image or mark an edge by hand.';
+      highlight=scan;hover();
+      let accept;
+      scan.forEach((o,i)=>foundButton('Edge '+(i+1)+' · '+fmt(dist(o.a,o.b)),()=>{
+        highlight=[o];hover();accept.disabled=false;accept.textContent='Keep edge '+(i+1);accept.onclick=()=>add(o);
+      }));
+      if(scan.length){accept=foundButton('Choose an edge',()=>{});accept.className='bHot';accept.disabled=true;B('Findings').prepend(accept)}
+    }
+    listen('Scan',scanPhoto);listen('Discover',discover);listen('ScanJump',()=>{show('find');scanPhoto()});
+    // Local-only reference. Decode as an image, then store raster pixels, never active SVG markup.
+    async function artwork(file){
+      if(!file||busy)return;
+      if(file.size>32*1024*1024||!/^image\/(jpeg|png|webp|svg\+xml)$/.test(file.type)){say('Use a JPG, PNG, WebP or SVG under 32 MB.');return}
+      busy=true;settle();const url=URL.createObjectURL(file);
+      try{
+        const img=new Image();img.src=url;await img.decode();
+        const w=img.naturalWidth,h=img.naturalHeight;if(!w||!h||w*h>120000000)throw Error();
+        const c=document.createElement('canvas'),k=Math.min(1,2560/Math.max(w,h));
+        c.width=Math.max(1,Math.round(w*k));c.height=Math.max(1,Math.round(h*k));c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+        const src=c.toDataURL('image/png');if(!src.startsWith('data:image/')||src.length>36000000)throw Error();
+        B('WithArt').checked=false;
+        change({art:{src,w:c.width,h:c.height,angle:0,x:0,y:0,size:100,opacity:70,hidden:false}});
+        selectTool('c');show('art');say('Artwork fitted. Drag with Move artwork to align.');
+      }catch{say('Could not read this artwork. Try a smaller PNG or JPG.')}
+      finally{URL.revokeObjectURL(url);busy=false}
+    }
+    function pick(id,fn){B(id).onchange=async e=>{const f=e.target.files[0];e.target.value='';if(f)await fn(f)}}
+    listen('Choose',()=>B('Upload').click());listen('AddArt',()=>B('Upload').click());pick('Upload',artwork);
+    root.ondragover=e=>e.preventDefault();root.ondrop=e=>{e.preventDefault();if(!proj)artwork(e.dataTransfer.files[0])};
+    function saveFile(name,blob){
+      const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;root.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),30000);
+    }
+    listen('Save',()=>{settle();saveFile('locus-study.json',new Blob([JSON.stringify(packageStudy())],{type:'application/json'}))});
+    listen('Load',()=>B('Import').click());
+    pick('Import',async file=>{
+      if(busy)return;busy=true;
+      try{
+        if(file.size>40000000)throw Error();
+        const data=validStudy(JSON.parse(await file.text()));
+        if(data.art){const img=new Image();img.src=data.art.src;await img.decode();if(img.naturalWidth!==data.art.w||img.naturalHeight!==data.art.h)throw Error()}
+        locked=0;B('WithArt').checked=false;change(data,true);selectTool('c');say('Study opened. Undo restores the previous one.');
+      }catch{say('Invalid Locus study. Your drawing is unchanged.')}
+      finally{busy=false}
+    });
+    function outputSVG(d,withGuide,proof=false){
+      const s=svgEl('svg',{width:d.w+'in',height:d.h+'in',viewBox:'0 0 '+d.w+' '+d.h,overflow:'hidden'});
+      if(withGuide){
+        const g=svgEl('g',{id:'Guides',opacity:d.guide.opacity/100});
+        const colors=proof?getComputedStyle(root):null;
+        for(const o of guides(d)){
+          const stroke=proof?colors.getPropertyValue(o.k==='a'?'--accent':o.level%2?'--z-axis':'--focus').trim():
+            o.k==='a'?'#bb412b':o.level%2?'#97660e':'#136d76';
+          const el=shape(o,stroke,o.k==='a'?.013:.009,false);
+          if(proof)el.setAttribute('opacity',Math.max(.32,1-.11*o.level));
+          g.append(el);
+        }
+        s.append(g);
+      }
+      const l=svgEl('g',{id:'Ink'});for(const o of d.items)l.append(shape(o,o.ink,.014,false));s.append(l);
+      return new XMLSerializer().serializeToString(s);
+    }
+    function exportReady(){settle();return !!doc.items.length||B('WithGuide').checked&&doc.guide.kind!=='none'}
+    listen('SVG',()=>{
+      if(!exportReady()){say('Add ink or include a guide first.');return}
+      saveFile('locus-lines.svg',new Blob([outputSVG(doc,B('WithGuide').checked)],{type:'image/svg+xml'}));
+    });
+    listen('PNG',async()=>{
+      const art=B('WithArt').checked&&doc.art&&!doc.art.hidden;
+      if(!exportReady()&&!art){say('Choose something to export.');return}
+      const d=doc,canvas=document.createElement('canvas'),k=3000/Math.max(d.w,d.h),c=canvas.getContext('2d');
+      canvas.width=Math.round(d.w*k);canvas.height=Math.round(d.h*k);
+      const url=URL.createObjectURL(new Blob([outputSVG(d,B('WithGuide').checked,true)],{type:'image/svg+xml'}));
+      try{
+        B('PNG').disabled=true;B('PNG').textContent='Making PNG…';
+        c.fillStyle=getComputedStyle(sheet).backgroundColor;c.fillRect(0,0,canvas.width,canvas.height);
+        if(art){
+          const frame=artBox(),img=new Image();img.src=d.art.src;await img.decode();
+          c.save();c.translate(...mul(frame.center,k));c.rotate(d.art.angle*rad);c.globalAlpha=d.art.opacity/100;
+          c.drawImage(img,-frame.w*k/2,-frame.h*k/2,frame.w*k,frame.h*k);c.restore();
+        }
+        const pic=new Image();pic.src=url;await pic.decode();c.drawImage(pic,0,0,canvas.width,canvas.height);
+        const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
+        if(!blob)throw Error();
+        saveFile('locus-proof.png',blob);
+      }catch{say('PNG could not be made. Try the SVG.')}finally{
+        URL.revokeObjectURL(url);B('PNG').disabled=false;B('PNG').textContent='PNG preview';
+      }
+    });
+
+    // The public reader and the artist's own Codex remain separate. Only an explicit
+    // link opens the other site. The address is never part of a study or drawing.
+    const sources={
+      circles:['Euclid · Elements I.1','https://math.clarku.edu/~djoyce/java/elements/bookI/propI1.html'],
+      solids:['Euclid · Elements XIII.18','https://math.clarku.edu/~djoyce/java/elements/bookXIII/propXIII18.html'],
+      plato:['Stanford Encyclopedia · Timaeus','https://plato.stanford.edu/entries/plato-timaeus/'],
+      dee:['Library of Congress · Monas Hieroglyphica','https://www.loc.gov/item/11023473/'],
+      leonardo:['St Andrews · Leonardo Pisano','https://mathshistory.st-andrews.ac.uk/Biographies/Fibonacci/'],
+      sri:['Further reading · Sri Yantra','https://spiegelbull.com/?page_id=487']
+    };
+    const chapters={perspectiva:'Perspective',conscientia:'Consciousness',temporis:'Time',fluxus:'Flow'};
+    // Geometry, context, source, related chapter, and an interpretive studio exercise.
+    const book={
+      continuum:['Carry one radius through intersecting circles. Change which centers you connect and the same points describe different figures.',
+        'John Dee assembled a glyph from simpler signs in his 1564 Monas Hieroglyphica. The sequence here is a Locus construction.','dee','fluxus','At which step does the figure become a symbol for you? Leave the previous step faintly visible.'],
+      vesica:['Two circles of radius r with centers r apart share a lens. Its long axis measures √3 × r and its short axis measures r.',
+        'Euclid used these two crossings to construct an equilateral triangle on a given segment.','circles','perspectiva','Paint a different scene in each circle. Which scene owns the overlap?'],
+      seed:['Six steps of one radius close a regular hexagon. Put a circle at each vertex and one at the center.',
+        'The repeated operation is the equal-circle construction in Euclid I.1. Seed of Life is the name used for the seven-circle motif here.','circles','conscientia','Try leaving only the central circle unpainted. Does the eye rest there or keep moving?'],
+      flower:['A center and two hexagonal rings give 1 + 6 + 12 centers. All 19 circles have the same radius.',
+        'The triangular grid repeats the compass interval used for Euclid’s equilateral triangle. The decorative pattern extends that operation.','circles','fluxus','Follow one arc across the petals until it returns home. Give that path a second color.'],
+      fibonacci:['Draw quarter-circles in squares of side 5, 3, 2, 1 and 1 units. Adjacent arcs meet tangentially. Their radii change in steps.',
+        'Leonardo of Pisa described a rabbit problem in Liber abaci. The square-and-arc drawing is a later way to visualize the sequence.','leonardo','temporis','Let each square hold a different moment. What belongs in the two equal final beats?'],
+      metatron:['Join every pair of 13 centers. That makes 78 segments, some on top of one another.',
+        'Compare the outlines you find with Euclid’s five regular solids. The connecting diagram here is a separate construction.','solids','conscientia','Choose a hidden solid. Remove enough chords that someone else can discover it.'],
+      metatron3d:['Turn the nested cubes away from a body diagonal. Vertices that shared a position on the page separate in space.',
+        'Euclid’s final book compares solids in a sphere. This rotating view explores what happens to their outlines in projection.','solids','perspectiva','Draw two views a few degrees apart. Keep the edges that seem to cross through the surface.'],
+      tetrahedron:['Four equilateral faces meet along six edges. Connecting the face centers gives another tetrahedron.',
+        'Plato’s Timaeus associates the tetrahedron with fire.','plato','fluxus','Turn one edge toward the viewer. Where would a flame split in two?'],
+      cube:['The cube has six square faces and eight vertices. Connecting neighboring face centers makes an octahedron.',
+        'In the Timaeus, Plato chose the cube for earth.','plato','perspectiva','Place one horizon inside the cube and another outside it. Which space feels solid?'],
+      octahedron:['Two square pyramids share a base. Their eight triangular faces form the dual of the cube.',
+        'Plato’s Timaeus pairs this solid with air.','plato','fluxus','Treat the shared square as a waterline. What rises when the lower half sinks?'],
+      icosahedron:['Twenty triangles meet five at each of twelve vertices. Its dual has twelve pentagonal faces.',
+        'Plato used the icosahedron for water in the Timaeus.','plato','temporis','Treat one face as a ripple and each neighbor as its next instant.'],
+      dodecahedron:['Twelve regular pentagons enclose the solid. The diagonal of each face is φ times its side.',
+        'The Timaeus relates a fifth construction to the decoration of the cosmos.','plato','conscientia','Turn each face into a window. Which view makes the whole object feel like a single room?'],
+      yantra:['Four upward and five downward triangles interlock around a central point. Small changes can split a three-line junction.',
+        'The Sri Yantra is a diagram used in Hindu Tantric meditation and worship. Locus studies its triangular construction.','sri','conscientia','Follow the eye inward through alternating triangles. Try changing only the innermost color.']
+    };
+    const linkKey='locus-monas-origin';
+    function originOf(text){
+      try{
+        const u=new URL(text);
+        if(!u.username&&!u.password&&/^https:\/\/[a-z0-9-]+\.[a-z0-9-]+\.chatgpt\.site$/.test(u.origin))return u.origin;
+      }catch{}
+      return '';
+    }
+    let codex='';
+    try{codex=originOf(localStorage.getItem(linkKey))}catch{}
+    const supplied=new URLSearchParams(location.hash.slice(1)).get('monas');
+    if(supplied){
+      const proposed=originOf('https://'+supplied);
+      if(proposed&&!codex){
+        B('ConnectOptions').open=true;B('BookURL').value=proposed;
+        B('ConfirmLink').hidden=false;
+      }
+      try{history.replaceState(history.state,'',location.pathname+location.search)}catch{}
+    }
+    if(codex)B('BookURL').value=codex;
+    for(const f of REGISTRY)B('Entry').add(new Option(f.title,f.id));
+    function reading(){
+      const id=B('Entry').value,[math,context,ref,key,question]=book[id];
+      const target=B('Reading');target.replaceChildren();
+      for(const [label,copy] of [['Geometry',math],['Historical context',context]]){
+        const h=document.createElement('h4'),p=document.createElement('p');
+        h.textContent=label;p.textContent=copy;target.append(h,p);
+      }
+      const link=document.createElement('a');link.textContent=sources[ref][0]+' ↗';link.href=sources[ref][1];
+      link.rel='noopener noreferrer';link.target='_blank';target.append(link);
+      B('Lens').textContent=chapters[key]+' · '+question;
+      B('Note').value=doc.notes[id]||'';B('UseGuide').hidden=!native.includes(id);
+      B('Monas').hidden=!codex;
+      if(codex){
+        B('Monas').href=codex+'/#codex/'+key;
+        B('Monas').textContent='Open '+chapters[key]+' in MONAS ↗';
+      }else B('Monas').removeAttribute('href');
+    }
+    B('Entry').onchange=reading;
+    listen('Connect',()=>{
+      const url=B('BookURL').value.trim(),next=originOf(url);
+      if(url&&!next){say('Enter a Symbol Lab HTTPS address ending in .chatgpt.site');return}
+      codex=next;B('BookURL').value=codex;B('ConfirmLink').hidden=true;reading();
+      try{
+        if(codex)localStorage.setItem(linkKey,codex);else localStorage.removeItem(linkKey);
+        say(codex?'Symbol Lab connected.':'Symbol Lab disconnected.');
+      }catch{say('Connection changed for this session only.')}
+    });
+    B('Note').oninput=e=>{
+      pending??=doc;
+      doc={...doc,notes:{...doc.notes,[B('Entry').value]:e.target.value}};
+    };
+    B('Note').onblur=settle;
+    document.addEventListener('visibilitychange',()=>{if(document.hidden&&root.open)settle()});
+    listen('AddChapter',()=>B('Chapter').click());
+    pick('Chapter',async file=>{
+      const id=B('Entry').value;
+      try{
+        if(file.size>48000||!/[.](txt|md)$/i.test(file.name))throw Error();
+        const entry=[doc.notes[id],await file.text()].filter(Boolean).join('\n\n');
+        if(entry.length>12000||entry.includes('\0'))throw Error();
+        change({notes:{...doc.notes,[id]:entry}});say('Chapter added to the study.');
+      }catch{say('Choose a TXT or MD chapter. Each figure holds up to 12,000 characters.')}
+    });
+    listen('UseGuide',()=>{useGuide(B('Entry').value);show('guide')});
+    listen('GoFigure',()=>{
+      closeDraw();beginChange();state.app='geometry';setPattern(B('Entry').value);
+      state.step=stepCount();syncAllControls();render();commitChange();
+      if(document.body.classList.contains('pv-touch'))PV.setSheet('peek');
+    });
+
+    let previousView=null,enteredFull=false;
+    function wake(){
+      if(!proj)return;
+      clearTimeout(projTime);B('ProjectBar').classList.remove('idle');
+      projTime=setTimeout(()=>B('ProjectBar').classList.add('idle'),2600);
+    }
+    function leave(){
+      if(!proj)return;
+      proj=false;clearTimeout(projTime);root.classList.remove('projecting','inverse','only-ink');
+      sheet.classList.remove('framed');B('ProjectBar').hidden=true;
+      ({zoom,offset}=previousView);
+      if(enteredFull&&document.fullscreenElement)document.exitFullscreen().catch(()=>{});
+      enteredFull=false;layout();B('Project').focus();
+    }
+    listen('Project',()=>{
+      settle();cancel();
+      if(!doc.items.length&&doc.guide.kind==='none'){say('Add a guide or draw a mark to project.');return}
+      previousView={zoom,offset};zoom=1;offset=[0,0];proj=true;
+      sheet.classList.add('framed');root.classList.add('projecting');B('ProjectBar').hidden=false;
+      for(const k of ['Align','Only','Invert'])pressed(k,k==='Align');
+      board.focus();wake();layout();
+      if(!document.fullscreenElement&&document.documentElement.requestFullscreen){
+        enteredFull=true;
+        document.documentElement.requestFullscreen().catch(()=>{enteredFull=false});
+      }
+      say('Drag to align · pinch or scroll to scale · tap for controls');
+    });
+    listen('Leave',leave);
+    for(const [id,el,cls] of [['Align',sheet,'framed'],['Only',root,'only-ink'],['Invert',root,'inverse']]){
+      listen(id,()=>{pressed(id,el.classList.toggle(cls));board.focus();wake()});
+    }
+    pad.addEventListener('pointermove',wake);
+    document.addEventListener('fullscreenchange',()=>{if(proj&&enteredFull&&!document.fullscreenElement)leave()});
+    root.addEventListener('keydown',e=>{
+      e.stopPropagation();
+      if(proj){
+        if(e.key==='Escape'){e.preventDefault();leave();return}
+        const d={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]}[e.key];
+        if(d){e.preventDefault();offset=plus(offset,mul(d,e.shiftKey?10:1));layout()}
+        if(['+','=','-'].includes(e.key))zoomAt(zoom*(e.key==='-'?.99:1/.99));
+        if(e.key==='Tab')wake();
+        return;
+      }
+      if(!(e.ctrlKey||e.metaKey)||e.target.matches('input,textarea,select'))return;
+      const k=e.key.toLowerCase();
+      if(k==='z'||k==='y'){e.preventDefault();travel(k==='z'&&!e.shiftKey)}
+    });
+    function routeDraw(active){
+      const u=new URL(location.href);
+      if(active)u.searchParams.set('draw','1');else u.searchParams.delete('draw');
+      try{history.replaceState(history.state,'',u)}catch{}
+    }
+    async function openDraw(view){
+      if(root.open)return;
+      stopPlayback();
+      if(!loaded){
+        folder??=connect();
+        try{
+          const data=await folder;
+          if(!loaded&&data)doc=validStudy(data);
+          else if(!loaded&&fibFlat()){
+            doc=fresh('fibonacci',state.fibW,state.fibH);doc.unit=state.fibUnits;
+            Object.assign(doc.guide,{rings:state.fibRings,up:state.fibY,flip:state.mirror,count:state.step-1});
+          }
+          saved(data?'Saved locally':'Local study');
+        }catch{saved('Save file to keep')}
+        loaded=true;
+      }
+      if(root.open)return;
+      root.showModal();routeDraw(true);
+      const kind=doc.guide.kind;
+      B('Entry').value=view==='book'?state.pattern:native.includes(kind)?kind:FIG[doc.guide.from]?.id||state.pattern;
+      show(view);if(compact.matches&&view==='draw')collapse();
+      sync();paint();layout();
+      if(view==='book'&&!B('ConfirmLink').hidden)B('ConnectOptions').scrollIntoView({block:'nearest'});
+      if(!db)say('Browser storage unavailable. Use Files → Save study.');
+    }
+    function closeDraw(){
+      leave();settle();cancel();contacts.clear();pointer=pinch=null;
+      B('Message').hidden=true;root.close();routeDraw(false);
+    }
+    root.addEventListener('cancel',e=>{
+      e.preventDefault();
+      if(proj)leave();else if(anchor||selected)cancel();else closeDraw();
+    });
+    window.addEventListener('pagehide',()=>{if(root.open)settle()});
+    listen('Exit',closeDraw);listen('Open',()=>openDraw('draw'));listen('Codex',()=>openDraw('book'));
+    listen('PV',()=>openDraw('guide'));
+    if(launch.has('draw'))openDraw(supplied?'book':'draw');
+  })();
+
   // as an installed app: offline, and an Install offer (only where Locus is served on its own, never inside another page)
   {const own=window.top===window&&(location.protocol==='https:'||/^(localhost|127\.0\.0\.1)$/.test(location.hostname));
     // the offline worker starts when the page has loaded, or after 3 s if something (a fonts request that never answers) keeps "loaded" from coming

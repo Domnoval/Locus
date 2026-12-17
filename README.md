@@ -1,15 +1,16 @@
 # Locus
 
-A locus is the set of points a rule allows. Locus has two modes:
+A locus is the set of points a rule allows. Locus has two construction modes and a shared drawing workspace.
 
 - **Geometry** draws sacred geometry one compass-and-straightedge step at a time.
 - **Perspective** plans a painting before you paint it: stand in front of a canvas, put boxes in the room around you, and see exactly where every edge and vanishing point lands on the canvas, in inches, including scenes that wrap over your head.
+- **Free draw** layers a compass, ruler and geometric guides over your own artwork. It opens from either mode.
 
-Either way, the Studio panel sends the result off the screen at real size: print, pen plotter or hand-cut stencil, from A3 up to a wall.
+The Studio panel sends the result off the screen at real size: print, pen plotter or hand-cut stencil, from A3 up to a wall.
 
 Started September 2026. One HTML file, no dependencies, no build step.
 
-[Open Locus](https://domnoval.github.io/Locus/) · [Draw a Fibonacci spiral](https://domnoval.github.io/Locus/?figure=fibonacci) · [Original prototype](https://claude.ai/artifact/Dd9YXEXD7ixMpePpwSpnHo)
+[Open Locus](https://domnoval.github.io/Locus/) · [Open Free draw](https://domnoval.github.io/Locus/?draw=1) · [Draw a Fibonacci spiral](https://domnoval.github.io/Locus/?figure=fibonacci) · [Original prototype](https://claude.ai/artifact/Dd9YXEXD7ixMpePpwSpnHo)
 
 For local use, open `index.html` in a browser.
 
@@ -20,6 +21,7 @@ Locus installs as an app: an icon on your home screen that opens full screen, st
 1. On the phone or tablet, open **https://domnoval.github.io/Locus/** in Chrome.
 2. Tap **Install** on the banner. If you dismissed the banner, use the **⤓ Install Locus** button in the Scene tab, or Chrome's ⋮ menu → **Install app**.
 3. Open it from the home screen. Long-press the icon for its shortcuts:
+   - **Free draw** opens the most recent local study.
    - **At the easel** opens straight into Reference view.
    - **Fibonacci** opens the five compass arcs in Plan.
    - **Perspective** and **Geometry** open in those modes.
@@ -46,6 +48,24 @@ Once installed, Locus keeps the screen awake in Reference view, and snaps give a
     - The Sri Yantra's sheet prints its nine levels as a table and places the triangles from them. The Continuum's prints the heights that lift its plane figure into the cubes.
     - **A scene** gets its canvas size, centre of vision and viewing distance, the horizon, the squaring grid, the vanishing point of every direction any shape's edges run in (with how far off the canvas each one is), and every visible corner of every shape, across and up, keyed to a numbered drawing. A curvilinear scene gets its corners and a plain note that straight-line vanishing points do not apply.
     - Crowded places on a key drawing are enlarged beside it, so no two names sit on top of each other.
+
+## Free draw
+
+[Start a study](https://domnoval.github.io/Locus/?draw=1) or use **Free draw** in Geometry or Perspective. On a phone, tap a bottom tab for settings and tap again to fold it away. Choose **Files → Save study** before starting another piece. The browser keeps just the latest study, and a saved file lets you take it to another device.
+
+1. **Draw** lets you choose inches, cm or mm and a canvas from 0.25 to 480 inches per side. The default sheet is 8 × 5 inches. Use two taps for a line, circle or measurement. Enter a fixed compass radius for repeated circles. Coordinates run right and down from the top left. With the sheet focused, use arrows and Enter. Shift + arrows move by 0.01 inch. Escape cancels an unfinished mark. Use Undo and Redo for edits.
+2. **Art → Choose artwork** fits a JPG, PNG, WebP or SVG under the geometry. Adjust opacity, rotation, size and position. Drop images on the sheet on desktop. The working copy is rasterized locally to at most 2,560 pixels per side. Keep your original.
+3. **Guides** adds a Seed, Flower, Vesica, Metatron or Fibonacci construction. Try **Fibonacci → Flower · 19**, then flip the spiral. **Nest × 4** starts a sequence at 1/φ with 18° of twist. Adjust up to six levels, reverse the order with **Outward**, or animate and pause to freeze a design. Native guides refit when the page changes. Set the canvas size before aligning them.
+4. **Use Locus view** transfers visible linework into the guide layer. A matching flat Fibonacci layout preserves exact arcs. Spatial views, Perspective and differently proportioned overlays are fitted polylines. Use the original Studio for calibrated perspective output. Snapping uses native guides and ink. Snap calculations stop around 10,000 nodes on dense sheets and the display shows the first 1,000.
+5. **Inspect** compares up to 300 ink marks. Tap a result repeatedly to cycle through matching pairs. The tolerance for length or radius ratios is 0.5% and for perpendicular or parallel lines is about 0.5°. **Scan artwork** suggests long, straight contrast edges from a small grayscale sample. Preview and keep each line deliberately. These are estimates, and a ratio match alone says nothing about the artist’s intent.
+6. **Project** hides the artwork and shows high-contrast linework. Line up the frame with the physical canvas, drag to align, and pinch or scroll to scale. Arrow keys nudge the image, and + and − change scale. Tap for controls. Check dimensions with a ruler. Projection depends on the device and projector setup.
+7. **MONAS** pairs each of the 13 constructions with geometry notes, historical context, a source and a studio prompt. Store your own notes or append a TXT or Markdown chapter per figure. Use **Connect Symbol Lab** to set your own ChatGPT Site address locally. The related links open one of four Codex entries. Notes and artwork do not sync to another site.
+
+### What leaves the browser
+
+The latest study is saved in IndexedDB when available. Save the JSON separately before clearing site data or switching devices. The JSON includes the working image and notes, even when the image is hidden. Keep it private. The optional Symbol Lab address stays in local browser settings.
+
+**Actual-size SVG** contains the ink and optionally guides. It excludes the photo, notes and snap markers. Print at 100% and verify dimensions. **PNG preview** makes a 3,000-pixel proof on the long side. Including artwork requires the checkbox. External reading links need a connection.
 
 ## Fibonacci at the easel
 
@@ -319,6 +339,7 @@ tools/                  Playwright checks (see below)
 ## Checks
 
 ```
+node tools/free-draw-check.js     # compass, layers, inspection, image edges, study validation and Codex coverage
 node tools/fibonacci-check.js     # 144 configurations, 864 SVG steps, no dependencies
 npm i -D playwright       # or set PLAYWRIGHT to an existing install
 node tools/verify.js              # Geometry and behavior checks including kernel provenance, 78 chords, Flower r = d, √3, the Sri Yantra, planner VPs and arcs, hidden lines, drag, export, and the planner on an emulated Galaxy S24 and Galaxy Tab S9 (upright and on its side) driven by real touch events …
