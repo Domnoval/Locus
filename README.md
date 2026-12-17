@@ -9,7 +9,9 @@ Either way, the Studio panel sends the result off the screen at real size: print
 
 Started September 2026. One HTML file, no dependencies, no build step.
 
-**Live:** https://claude.ai/artifact/Dd9YXEXD7ixMpePpwSpnHo  ·  **App:** https://domnoval.github.io/Locus/ (once GitHub Pages is on, see below)  ·  **Local:** open `index.html` in any browser.
+[Open Locus](https://domnoval.github.io/Locus/) · [Draw a Fibonacci spiral](https://domnoval.github.io/Locus/?figure=fibonacci) · [Original prototype](https://claude.ai/artifact/Dd9YXEXD7ixMpePpwSpnHo)
+
+For local use, open `index.html` in a browser.
 
 ## Install on Android
 
@@ -19,6 +21,7 @@ Locus installs as an app: an icon on your home screen that opens full screen, st
 2. Tap **Install** on the banner. If you dismissed the banner, use the **⤓ Install Locus** button in the Scene tab, or Chrome's ⋮ menu → **Install app**.
 3. Open it from the home screen. Long-press the icon for its shortcuts:
    - **At the easel** opens straight into Reference view.
+   - **Fibonacci** opens the five compass arcs in Plan.
    - **Perspective** and **Geometry** open in those modes.
 
 Once installed, Locus keeps the screen awake in Reference view, and snaps give a small vibration under your finger. It updates itself when you're online: the newest version loads when the network answers within 3 seconds, and otherwise the saved copy opens.
@@ -46,9 +49,13 @@ Once installed, Locus keeps the screen awake in Reference view, and snaps give a
 
 ## Fibonacci at the easel
 
-Choose **Geometry → Construction → Fibonacci**, or open the app with
-`?figure=fibonacci`. The full drawing opens first. Use **Start over** and the
-timeline to draw the squares, then one quarter circle at a time. The numbered
+In Geometry, tap **Construction** on a phone, then **Fibonacci**. The panel
+folds down to show the full drawing. Tap **Construction** again for settings.
+On a desktop,
+use the Fibonacci shortcut beside Construction or choose it in the menu.
+[Open the full drawing](https://domnoval.github.io/Locus/?figure=fibonacci) directly.
+The shortcut keeps your last canvas dimensions. **Reset 8 × 5** restores the
+starter drawing. Use **Start over** and the timeline to draw the squares, then one quarter circle at a time. The numbered
 buttons jump straight to an arc. Each move gives the radius, the pin location,
 the start and end points, and the direction to swing. All pairs in the Fibonacci
 panel and its actual-size setting-out sheet go **right and down from the upper
@@ -314,7 +321,8 @@ tools/                  Playwright checks (see below)
 ```
 node tools/fibonacci-check.js     # 144 configurations, 864 SVG steps, no dependencies
 npm i -D playwright       # or set PLAYWRIGHT to an existing install
-node tools/verify.js              # 403 pass/fail checks: kernel provenance, 78 chords, Flower r = d, √3, the Sri Yantra, planner VPs and arcs, hidden lines, drag, export, and the planner on an emulated Galaxy S24 and Galaxy Tab S9 (upright and on its side) driven by real touch events …
+node tools/verify.js              # Geometry and behavior checks including kernel provenance, 78 chords, Flower r = d, √3, the Sri Yantra, planner VPs and arcs, hidden lines, drag, export, and the planner on an emulated Galaxy S24 and Galaxy Tab S9 (upright and on its side) driven by real touch events …
+node tools/keep-check.js          # Save, reopen, restore, undo, and recover from damaged settings
 node tools/output-check.js        # Checks on what leaves the Studio, read from the real downloaded files: the same file at any magnification, slide, lock or window size; every line in a print, plotter or stencil file is a line on screen (every figure, four scenes); the grid's letters; thin things hiding what is behind them, against an independent ray cast; PNG shape, name and dpi; depth ink; millimetres (Inkscape reads the size too, if it is installed)
 node tools/sweep.js               # every figure × view × step × overlay, looking for script errors and for a step that does not show its own label; fails if it finds one
 node tools/studio-sweep.js        # print / plotter / stencil for every figure × view × primitive; fails on a script error or a number that is not finite

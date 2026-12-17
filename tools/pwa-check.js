@@ -216,8 +216,15 @@ const server = http.createServer((req, res) => {
   await page.goto(base + '?app=geometry', { waitUntil: 'load' }); await page.waitForTimeout(200);
   check('The Geometry shortcut opens Geometry', await page.evaluate(() => !document.body.classList.contains('pv-app')));
 
-  // offline at the easel
+  // The actual manifest shortcut must work with no network and leave a clean URL.
   await ctx.setOffline(true);
+  const shortcut = M.shortcuts.find(item => item.url.includes('figure=fibonacci'));
+  if (shortcut) await page.goto(new URL(shortcut.url, base).href, { waitUntil: 'load' });
+  check('Fibonacci shortcut opens all five arcs offline', !!shortcut && await page.evaluate(() =>
+    !location.search && !document.body.classList.contains('pv-app') &&
+    document.querySelector('#pattern').value === 'fibonacci' &&
+    document.querySelectorAll('#shapeLayer [data-kind="fib-arc"]').length === 5));
+  // offline at the easel
   await page.goto(base + '?app=perspective', { waitUntil: 'load' }); await page.waitForTimeout(400);
   const off = await page.evaluate(() => ({ app: document.body.classList.contains('pv-app'), boxes: document.querySelectorAll('#geometry .pv-face').length }));
   check('With the network off, Locus still opens and draws', off.app && off.boxes > 0, off);

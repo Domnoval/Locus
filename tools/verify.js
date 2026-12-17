@@ -198,7 +198,11 @@ const wrapA = a => ((a + 180) % 360 + 360) % 360 - 180;
 
   // lineage
   await go('flower'); await setStep('max');
-  const pt = await page.evaluate(() => { const q = window.__k().pts.find(p => p.name === 'D3'), s = document.querySelector('#geometry').getBoundingClientRect(), pr = window.__proj(q); return { x: s.left + pr.x * s.width / 900, y: s.top + pr.y * s.height / 700 }; });
+  const pt = await page.evaluate(() => {
+    const q = window.__k().pts.find(p => p.name === 'D3'), pr = window.__proj(q);
+    const {x,y} = new DOMPoint(pr.x,pr.y).matrixTransform(document.querySelector('#geometry').getScreenCTM());
+    return {x,y};
+  });
   await page.mouse.move(pt.x, pt.y); await page.waitForTimeout(100);
   const tip = await page.textContent('#lineageTip');
   check('Hovering a point shows its lineage', tip.startsWith('D3 = circle at P3') && (await page.$$eval('#lineageLayer path', p => p.length)) > 0, tip);
